@@ -1,0 +1,2105 @@
+T E C H N I C A L & E C O N O M I C S P E C I F I C AT I O N — I NT E R N E T C O M P U T E R P R OTO C O L ( I C P )
+
+
+Ten Thousand Immortals (TTI)
+Complete A-to-Z Protocol Specification, Design Review & 66-Test Integration Conformity
+Suite (v2.4)
+Version: v2.4 Realigned Working Draft (supersedes v2.3) | Date: 26 November 2026 | Platform: ICP Motoko canisters (EOP stable
+memory), standard ICRC-1/2/3 TTI ledger & React/TypeScript frontend
+Normative keywords: MUST = mandatory invariant or contract rule; LAUNCH DEFAULT = day-1 parameter bounded by timelocked
+governance; REFERENCE = illustrative numerical walkthrough; PHASE n = rollout stage in which a module ships (Section 0.2).
+
+
+
+     v2.4 at a glance. The v2.3 architecture stays: fractional Dual-Path minting, a single Global IS , crowdsourced on-
+     demand pools, the batched 15-minute router, and second-loss credit with proportional seizure sub-vaults and lazy
+     revival. Ten points are realigned:
+
+      1. Creator revenue restored: a 1% gross margin on a $20,000 × q base for both mint paths ( $202.02 per TTI), a
+         fixed 0.000001 TTI transfer fee, and a 70 / 20 / 10 swap-fee split between LPs, the creator and Protocol
+         Permanent Liquidity.
+
+      2. One-way ckBTC Reserve: non-ckBTC assets convert into ckBTC through internal pools only — at mint, later for
+         assets held passively, and for foreclosed collateral.
+
+      3. No TTI is retired: TTI extracted in a Tier-2 burn returns to the Returned-TTI Vault.
+
+      4. Sealed pay-as-bid Returned-TTI auctions are back, settled by the mint rule.
+
+      5. Phase-2 redemption pays 95% of b.
+
+      6. Clean genesis: legacy TTTI-T holders are settled manually, off-protocol.
+
+      7. Reference pseudo-code made async-safe and completed.
+
+      8. Staged rollout in Phases 1–4 and E.
+
+      9. Fair default: 3% once per default, 24 h to take the position back at the seizure price, then +3% per day.
+
+     10. Self-financed loans: tranche A at 0% against your own TTI, tranche B guaranteed by the lending machine.
+
+
+
+Contents Overview
+ 0. Change Log & Rollout Phases (Section 0).
+ 1. Part I — Complete A-to-Z Protocol Specification (Sections 1–18): Vision & Canister Topology; Native Asset, Precision,
+     Fixed Fee & Supply Cap; Fee Economics & Creator Revenue; Dual-Path Fractional Minting; Guarantee Reserve, Look-
+     Through b, One-Way ckBTC Conversion & Redemption; Global IS , 14-Pair Blueprint, On-Demand Pools, Admission &
+     Delisting; Liquidity Routing; Dual Valuation; Fee Engine & Batched Router; Second-Loss Credit & Revival; Auctions;
+     Treasury FX, Scarcity APR & Headroom; Satellite Pools & Phase E; Async Safety, Governance & Genesis; Interfaces,
+     Events & UI; Reference Pseudo-Code; Invariants ( I-01 – I-38 ); Launch Defaults ( D-01 – D-26 ).
+ 2. Part II — Design Review & Integration Conformity Suite (Sections 19–22): Design Rationale & Known Trade-Offs;
+     Adversarial Security Matrix; Engineering Checklist by Phase; Acceptance Test Suite ( T-01 – T-66 ).
+
+
+
+0. Change Log (v2.3 → v2.4) & Rollout Phases
+0.1 Change Log
+ #     Area                     v2.3                                       v2.4                                                  Basis
+
+ 1     Creator mint             1% on the $10,000 Reserve leg only         1% gross on the fee base $20,000 × q , identical      Creator decision
+       margin                   ( $101.01 per TTI)                         for Path A and Path B ( $202.02 per TTI;              (restored)
+                                                                            $2,020,202.02 over 10,000 TTI)
+
+ 2     Fixed TTI fee            Absent                                      0.000001 TTI per TTI ledger transfer and per         Restored
+                                                                           internal debit of a user's TTI, paid to the creator
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                 Page 1 of 30
+ #     Area                   v2.3                                     v2.4                                                 Basis
+
+ 3     Swap-fee protocol      30% to a treasury; creator share         70% LPs (21 bps) / 20% creator (6 bps) / 10%         Restored
+       share                  unspecified                              Protocol Permanent Liquidity (3 bps)
+
+ 4     Operations &           Funded by the treasury stream            Funded by the creator margin; never by the           Restored
+       cycles                                                          Reserve
+
+ 5     Reserve asset          Passive multi-asset vault; ckBTC         One-way conversion into ckBTC through internal       Creator decision
+       policy                 hook off by default                      Core pools only: at mint (on by default), deferred
+                                                                       for passively held assets, and for foreclosed
+                                                                       collateral
+
+ 6     Tier-2 extracted       "Permanently retired"                    Moved to the Returned-TTI Vault and re-issued        Spec fix (intent)
+       TTI                                                             only by auction; no protocol flow destroys TTI
+
+ 7     Returned-TTI           Unspecified resale into Aliquid          Sealed pay-as-bid auctions after the primary mint    Restored
+       auctions                                                        closes; settlement by the mint rule ( 2B ÷ 0.99 ,
+                                                                       pooled)
+
+ 8     Phase-2                100% of b                                95% of b; the 5% retained raises b for remaining     Creator decision
+       redemption                                                      holders
+
+ 9     Legacy TTTI-T          1:1 migration through Motoko EOP         Clean genesis; legacy holders settled manually       Creator decision
+                              maps ( I-26 , T-45 )                     off-protocol
+
+ 10    Rollout                Everything at once; "no roadmap"         Phases 1–4 and E (Section 0.2)                       Creator decision
+
+ 11    Revival wording        "Zero free-option leakage"               The revival right is an option granted by the        Spec fix
+                                                                       Reserve; its modeled value stays below the 3%
+                                                                       default fee (row 22)
+
+ 12    Third-party revival    Code released the guarantor's            Seized IS returns to the guarantor; the portion      Spec & code fix
+                              seized IS to the borrower; the           the guarantor already bought back is refunded to
+                              portion already recovered by the         the guarantor
+                              guarantor was credited to the
+                              Reserve a second time
+
+ 13    Reference pseudo-      State change after await ; pop-          Fixed and completed (Section 16)                     Code fix
+       code                   then- trap rolled back; Tier-2 burn
+                              truncated; third-party expiry moved
+                              guarantor IS
+
+ 14    T-13                   Mint reverts when the conversion         Mint succeeds; the asset is held and queued for      Spec fix
+                              exceeds the slippage cap,                conversion
+                              contradicting Section 5.2
+
+ 15    TTI as loan            Valuation unspecified                    Valued at rredeem , its claim value on the Reserve   Clarification
+       collateral
+
+ 16    Tier-2 sizing          "Minimum required IS "                   Sized on the non-TTI value per IS , since TTI        Clarification
+                                                                       slices cannot fund a payout
+
+ 17    Tier-3 queue           Denomination unspecified                 Entries fixed in ckBTC at redemption time and        Clarification
+                                                                       booked as Reserve liabilities
+
+ 18    Pair delisting         Absent                                   5-day notice; delisted reserves claimable pro rata   Restored
+                                                                       by IS holders; PPL share re-deposited
+
+ 19    Epoch length           Allowed anytime                          Only while no default record is open, or with an     Spec fix
+       change                                                          upgrade that converts stored epochs
+
+ 20    Part II                Self-graded scorecard (A+ on every       Design rationale with the trade-offs accepted        Editorial
+                              pillar)
+
+ 21    Notation               Pool reserves (a, b) clashed with        Pool reserves written (u, v)                         Editorial
+                              intrinsic value b
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                               Page 2 of 30
+ #     Area                      v2.3                                    v2.4                                                   Basis
+
+ 22    Default fee &             3% penalty on foreclosed non- IS        3% default fee on every default, charged once to       Creator decision
+       revival schedule          collateral only; revival at +3%/day     the borrower (non- IS collateral first, then the
+                                 from the seizure, closing at +100%      borrower's own IS ; never a guarantor); revival at
+                                 (33 d 8 h)                              the seizure price for 24 h, then +3%/day, closing at
+                                                                         +100% (34 d 8 h)
+
+ 23    Self-financed loans       Self-pledged IS loans at 80% LTV,       Tranche A (≤ 80% × rredeem × TTI contained,            Creator decision
+                                 60 / 40 interest                        ckBTC, no interest, liquidity-neutral) + tranche B
+                                                                         (to 80% LTV; beyond the locked TTI's redemption
+                                                                         value only from the Reserve excess; guaranteed by
+                                                                         the lending machine; interest 50% rebated to the
+                                                                         borrower, 50% to the machine's participants,
+                                                                         borrower excluded; 0% to the Reserve); borrow–
+                                                                         mint loop allowed
+
+
+Confirmed unchanged from v2.3 (creator decisions): no LP lock; Path B structure (TTI to the wallet + a non-TTI pair at $10,000 per side +
+IS ); second-loss credit design, including external blue-chip collateral and guarantor IS seizure; lazy 3%/day revival; one Global IS across
+all Core pools; 15-minute epochs; name and ticker TTI .
+
+
+0.2 Rollout Phases
+ Phase                 Ships                          Modules
+
+ 1 — Launch            Genesis                        TTI ledger (ICRC-1/2/3, fixed fee); Path A & Path B fractional mint; Reserve with ckBTC
+                                                      conversion (at mint + Deferred Conversion Queue); redemption Tier 1 + Tier 3;
+                                                       dex-is-core : on-demand Core pools, Bootstrapping Vaults, swaps, Netted Zap, Global
+                                                       IS with token × time fees, Out-Zap; fee split & Protocol Permanent Liquidity; cross-
+                                                      stable firewall & quarantine; XRC cache.
+
+ 2 — Auctions          Before the primary mint        Returned-TTI sealed auctions; primary-mint close and Phase-2 redemption switch.
+                       can close
+
+ 3 — Credit            After Phase 1 runs stable       lending-core (80 / 87 / 90), second-loss IS guarantees, seizure sub-vaults, Tier-2 auto-
+                       and lending-core is            burn, lazy revival, Auto-Recovery (router Pass 1), seized- IS auctions, foreclosed-collateral
+                       audited                        conversion.
+
+ 4 — Yield &           On demand                      Auto-Compound (router Pass 2), Satellite pools, Core asset expansion
+ assets                                               ( MAX_CORE_ASSETS = 8 ).
+
+ E — Machines          Separate specification         Margin, futures and perpetual machines under the aggregate Reserve risk budget.
+
+
+A module that has not shipped is disabled: its endpoints reject calls and its invariants hold vacuously. Each phase ships as a
+timelocked upgrade.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                 Page 3 of 30
+PA RT I
+
+
+Complete A-to-Z Protocol Specification (v2.4)
+
+1. Protocol Vision, Core Philosophy & Architecture Overview
+Ten Thousand Immortals ( TTI ) is a user-sovereign liquidity, reserve and credit protocol built natively on the Internet
+Computer. It unites two instruments in one economic loop:
+
+     TTI (Ten Thousand Immortals): a hard-capped asset ( 10,000 units, mintable from 0.0001 TTI ). Every 1.0000 TTI
+    minted deposits exactly $10,000.00 of backing into the Guarantee Reserve, converted one-way into ckBTC through
+    internal pools whenever a route exists. TTI is a proportional claim on the Reserve (b): capped at $10,000 per TTI while
+    primary minting is open (Phase 1 of redemption), and paying 95% of b once it closes (Phase 2). TTI is not pegged: b
+    follows the Reserve's assets, mostly ckBTC.
+
+    Global IS (Immortal Soul): one protocol-wide, unlocked, fungible liquidity index token (genesis anchor 1 IS = $20,000
+    LP NAV; 0.0001 IS = $2.00 ) representing pro-rata ownership of every live, demand-instantiated constant-product
+    ( x · y = k ) Core pool (up to 14 canonical pairs across 6 NNS assets at launch, no direct ckUSDT/ckUSDC pool). It earns
+    70% of swap fees through an O(1) token × time epoch engine and, from Phase 3, serves as a non-liquidating second-
+    loss guarantee for lending and future Phase-E machines.
+
+
+Core Engineering Principles
+    Crowdsourced organic liquidity: accepted assets are pre-whitelisted, but no pool exists at $0 . A pool instantiates when
+    one deposit, or a refundable Bootstrapping Vault, supplies at least $100.00 per side ( $200.00 total) at XRC oracle
+    parity.
+
+    Uniform math, fees kept in-house: every Core pool runs the same closed-form constant-product math ( x · y = k ,
+     30 bps ). No StableSwap solvers, no DCA, no LP locks. Reserve conversions into ckBTC run only through internal pools,
+    so their fees stay inside the protocol.
+
+    Non-punitive recovery and revival (Phase 3): seizing IS transfers ledger title in O(1) without selling pool liquidity.
+    Impaired guarantors buy back seized IS at 0% penalty through 15-minute batched fee routing. Every default costs the
+    borrower a 3% default fee, once and non-refundable. The defaulted borrower can then take the position back at the
+    seizure price for 24 h, and afterwards at a price rising 3% / day ( ÷ 3,200 epochs) up to +100% . This revival right is an
+    option granted by the Reserve; its modeled value stays below the 3% fee even in volatile markets, so defaulting on
+    purpose loses money, and the Reserve keeps every fee earned meanwhile.
+
+    Non-circular solvency and contagion isolation: DEX share minting uses conservative market NAV ( VISmarket ); every
+    Reserve-connected operation uses the Reserve-affecting value ( VISreserve ). Separate ckUSDC and ckUSDT pools plus
+    automatic quarantine keep healthy pools running 24/7.
+
+    Acquisition coverage: the Reserve, valued in ckBTC, never falls below the ckBTC acquired with the principal of active
+    TTI, except through credit losses beyond second-loss guarantees or relative moves of assets not yet converted ( I-34 ).
+    The ratio is published live.
+
+ Canister              Core modules                            Primary responsibility
+
+  tti-ledger           Standard ICRC-1/2/3 ledger              TTI balances and ICRC-3 history; minting account held by reserve-core ; fixed
+                       (DFINITY ledger suite)                  fee 0.000001 TTI with CREATOR_FEE_ACCOUNT as fee collector. Clean
+                                                               genesis (no initial balances).
+
+  dex-is-core           is-ledger.mo , dex.mo ,                Custom ICRC-1/ICRC-3 Global IS ledger; on-demand x · y = k Core pools
+ (atomic DEX +          is-zap.mo ,                            ( $100 + $100 threshold); Bootstrapping Vaults; Satellite pools;
+  IS )                  bootstrap-vault.mo ,                    swapExactOutCore ; Netted 50/50 In-Zap; 100% Out-Zap; fee split (LP / creator
+                        fee-split.mo , ppl.mo                  / PPL) and fixed TTI fee on internal debits; Protocol Permanent Liquidity; 15-
+                                                               minute epoch engine and batched router; quarantine.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                              Page 4 of 30
+ Canister               Core modules                           Primary responsibility
+
+  reserve-core          liquidity-mint.mo ,                    10,000 TTI cap; fractional Dual-Path minting with the creator margin; one-way
+ (Reserve, mint,        reserve-valuation.mo ,                 ckBTC conversion (at mint, Deferred Conversion Queue, foreclosed collateral);
+ risk kernel, vaults,   ckbtc-conversion.mo ,                  XRC timer cache and risk kernel; Returned-TTI Vault; priority seizure sub-vaults
+ auctions)              guarantee.mo ,                         ( ReserveFreeIS , BorrowerDefaultVault , LenderRecoveryVault ); two-
+                        seizure-vaults.mo ,                    phase, three-tier redemption; sealed Returned-TTI auctions and seized- IS
+                        treasury-fx.mo ,                       auctions.
+                        credit-liquidity.mo ,
+                        auction.mo , is-auction.mo ,
+                        protocol-fees.mo
+
+  lending-core          loans.mo ,                             Segregated borrower collateral (80% origination / 87% Yellow-Zone margin call
+ (Phase 3)              collateral-assets.mo ,                 / 90% seizure), guarantor IS subaccounts, lazy revival (24 h at the seizure
+                        currency-rates.mo                      price, then 3% / day , FIFO closure at +100% ), 0%-penalty guarantor recovery,
+                                                               scarcity APRs, FIFO guarantor exit queues, self-financed loans (tranches A and
+                                                               B) and the lending machine (pooled guarantor).
+
+ Phase-E                margin-core , futures-core ,           Independent canisters integrating only through reserve-valuation.mo , under
+ machines               perps-core                             aggregate Reserve risk budgets, with first-loss insurance funds + ADL and no
+                                                               cross-machine IS rehypothecation.
+
+
+
+
+2. Native Asset ( TTI ), Fractional Precision, Fixed Fee, Supply Cap & Public
+Nomenclature
+ 1. Name and ticker: TTI — Ten Thousand Immortals. TTTI and TTTI-T are earlier test tokens; nothing from them is
+    imported (Section 14.3).
+
+ 2. Token standard and granularity: standard ICRC-1, ICRC-2 ( approve / transfer_from ) and ICRC-3 ledger, 8 decimals
+    ( 1.00000000 TTI = 108 base units). Primary minting is open down to MIN_MINT_TTI = 0.00010000 TTI ( 10,000 base
+    units = $1.00 of Reserve backing + a $2.00 Global IS liquidity commitment), so retail can start from about $2.02 .
+
+ 3. Fixed transfer fee: every TTI ledger transfer pays a fixed 0.000001 TTI ( 100 base units, $0.01 at $10,000 per TTI) to
+     CREATOR_FEE_ACCOUNT through the ledger's fee collector. dex-is-core charges the same fixed amount on every internal
+    operation that debits a user's TTI (swap input, zap leg, liquidity deposit). Protocol moves recorded in canister state pay
+    nothing; on-ledger transfers by protocol accounts pay the standard fee like any account.
+
+ 4. Immutable 10,000 TTI cap:
+         The monotonic counter TotalMinted tracks cumulative issuance and MUST NEVER exceed 10,000.00000000 TTI
+         ( 1012 base units).
+
+         The active-claim counter Cactive tracks TTI holding live redemption rights. Redeemed, foreclosed and Tier-2-
+         extracted TTI leaves Cactive and moves to the Returned-TTI Vault. Returned-TTI auctions (Section 11.1) restore
+         Cactive without incrementing TotalMinted .
+
+         No protocol flow destroys TTI. Once the primary mint closes, Cactive + Returned-TTI Vault = 10,000 TTI .
+
+         At ledger level, a transfer to the minting account is a burn (standard ICRC-1 behavior). The frontend MUST refuse that
+         destination.
+
+ 5. Public framing and disclosure: every UI and quote screen MUST describe TTI as "a proportional claim on the ckBTC-
+    based Guarantee Reserve (Current Intrinsic Backing b: $X,XXX | Phase-1 cap: $10,000 | Phase-2 payout: 95% of b)", with
+    a live Reserve breakdown and the acquisition-coverage ratio. Never as a USD-pegged stablecoin, never with a price
+    promise.
+
+
+
+3. Fee Economics & Creator Revenue
+3.1 Primary Mint Creator Margin: 1% Gross on $20,000 × q , Both Paths
+For any mint quantity q ≥ 0.0001 TTI , the Guarantee Reserve MUST receive exactly Rtarget = $10,000.00 × q . The creator
+margin is a true 1.00% gross margin on the fee base Bfee = $20,000.00 × q — the two $10,000 sides of the minted
+position (TTI side + counterpart side). Bfee is the same for Path A and Path B. Path B's additional $10,000 × q of liquidity is
+outside the fee base.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                             Page 5 of 30
+  Grossfee = ⌈ Bfee × 100 / 99 ⌉ , Feecreator = Grossfee − Bfee
+  Computed in 8-decimal USD units with ceiling division, then converted to the reserve-leg asset at the cached XRC
+  rate, again with ceiling to base units. The margin is paid in the asset the minter uses for the reserve leg; it is never
+  converted.
+
+
+    Scale: at q = 0.0001 TTI , Bfee = $2.00 and Feecreator = $0.02020203 (about $0.0202 ). At q = 1.0000 TTI ,
+     Bfee = $20,000.00 and Feecreator = $202.02 (1.0000% of $20,202.02 ). Over 10,000 TTI the Reserve principal reaches
+    exactly $100,000,000.00 and creator mint revenue totals $2,020,202.02 (plus ceiling dust).
+
+    Path parity: Path A and Path B pay the same margin per TTI minted.
+
+    Use of the margin: the margin is the creator's revenue and funds operations: canister cycles, hosting, maintenance and
+    the ledger fees of redemption payouts ( REDEMPTION_FEE_BUFFER , Section 5.4). Operating costs never draw on the
+    Reserve.
+
+
+3.2 Ongoing DEX, Zap, Lending, Revival & Auction Fees
+ Fee / revenue source             Rate ( LAUNCH DEFAULT )                  Allocation & rule
+
+ Core pool swaps, internal        Uniform 30 bps on every live Core        70% ( 21 bps ) → Global IS epoch fee pot; 20% ( 6 bps ) →
+ conversions & exactOut           pool                                     CREATOR_FEE_ACCOUNT ; 10% ( 3 bps ) → Protocol Permanent
+                                                                           Liquidity. Skimmed outside pool reserves; split remainders stay with
+                                                                           LPs.
+
+ Netted 50/50 In-Zap              fref · (1 − wk) , fref = 30 bps          Same 70 / 20 / 10 split.
+ weight-deviation fee             ( 0 bps on the batched Auto-
+                                  Compound deposit and on PPL
+                                  deposits)
+
+ Fixed TTI fee                    0.000001 TTI per TTI ledger              100% → CREATOR_FEE_ACCOUNT .
+                                  transfer or internal debit of a user's
+                                  TTI
+
+ Returned-TTI auction             1% gross on 2B per TTI                   100% → CREATOR_FEE_ACCOUNT (Section 11.1).
+ settlement                       ( 2B ÷ 0.99 )
+
+ Redemption                       No fee to the redeemer                   Prepaid by the mint margin; payout ledger fees come from
+                                                                           REDEMPTION_FEE_BUFFER .
+
+ Second-loss lending              Dynamic scarcity APR (Section 12)        60% → participating IS guarantor (auto-routed to Auto-Recovery if
+ interest, third-party loans                                               impaired); 40% → Guarantee Reserve.
+ (Phase 3)
+
+ Self-financed loan, tranche      No interest: it cancels                  Nothing to route.
+ A (Phase 3)
+
+ Self-financed loan, tranche      Scarcity APR on tranche B                50% rebated to the borrower; 50% → the lending machine's
+ B (Phase 3)                                                               participants pro rata, the borrower's own shares excluded; 0% →
+                                                                           Reserve.
+
+ Default fee (Phase 3)            3% of the debt, once per default,        100% → Reserve: from foreclosed non- IS collateral first, any
+                                  non-refundable                           remainder from the borrower's own seized IS (into
+                                                                           ReserveFreeIS ); never charged to a third-party guarantor.
+
+ Borrower revival penalty         None for 24 h after seizure, then        Paid in fresh cash on revival only: 60% → impaired third-party
+ (Phase 3)                        3.00% / day ( 3.125 bps per              guarantor / 40% → Reserve (100% → Reserve if self-guaranteed).
+                                  epoch) up to +100%
+
+ Guarantor Auto-Recovery          0.00% penalty                            Applied guarantor fees replenish Reserve cash ( Aliquid ) while
+ buyback (Phase 3)                                                         releasing seized IS at VISreserve .
+
+
+
+3.3 Protocol Permanent Liquidity (PPL)
+    The 3 bps PPL share accumulates per token in pplBasket . At each epoch close the batched router (Section 9.2, Pass
+    3) deposits the basket into the live healthy Core pool with the lowest USD depth, as a directed, ratio-preserving deposit
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                Page 6 of 30
+    with at most one netted swap per deficit token, and mints IS to PROTOCOL_LIQUIDITY_ACCOUNT .
+
+    PPL IS is permanent: non-transferable and non-burnable. It deepens markets and does not back TTI, so it is excluded
+    from Reserve accounting ( αres ). Its own epoch fees are re-deposited the same way.
+
+    PPL only adds depth: its deposits never move a pool price ( I-35 ). Using protocol funds to push a price is prohibited.
+
+    On pair delisting (Section 6.4), PPL's share of the delisted pool is re-deposited into the remaining live pools.
+
+
+
+4. Dual-Path Fractional Minting ( ≥ 0.0001 TTI ) & Open LP Entry
+Primary minting is a capital commitment. The minter keeps 100% of the minted Global IS (plus wallet TTI in Path B); the
+net cost is the creator margin plus swap and zap fees. Once a target pool is live, any user may mint any q ≥ 0.0001 TTI . If
+the target pool is dormant, the direct liquidity leg must meet the $100 + $100 opening threshold (Section 6.3) or join that
+pair's Bootstrapping Vault.
+
+                                                                                                   Total outlay (+
+ Mint                        Reserve leg       Creator margin        Liquidity leg (Global IS )    zap fees)         Owned after mint
+
+ Path A — minimum             $1.00             +$0.0202              0.0001 TTI + $1.00 = $2.00   ~ $2.0202         $2.00 Global IS
+ ( 0.0001 TTI , pooled)
+
+ Path B — minimum             $1.00             +$0.0202              $1.00 + $1.00 non-TTI pair   ~ $3.0202         0.0001 TTI in
+ ( 0.0001 TTI , wallet)                                               = $2.00                                        wallet + $2.00
+                                                                                                                     IS ( $3.00 )
+
+ Path A — 1 TTI (pooled)      $10,000.00        +$202.02              1 TTI + $10,000 = $20,000    $20,202.02        $20,000 Global
+                                                                                                                     IS
+
+ Path B — 1 TTI (wallet)      $10,000.00        +$202.02              $10,000 + $10,000 non-TTI    $30,202.02        1 TTI ( $10k ) +
+                                                                     pair = $20,000                                  $20,000 IS
+                                                                                                                     ( $30k )
+
+
+REFERENCE values assume the TTI side is priced at $10,000 ; IS is credited at VISmarket .
+
+    Path A ( mintTTIPooledPathA ): routes exactly $10,000 × q to the Reserve (converted to ckBTC per Section 5.2) and
+     Feecreator to CREATOR_FEE_ACCOUNT , pairs the newly minted q TTI with $10,000 × q of counterpart in a live (or newly
+    threshold-opened) TTI/* pool through the Netted 50/50 Zap, and credits unlocked Global IS .
+
+    Path B ( mintTTIUnpooledPathB ): routes exactly $10,000 × q to the Reserve (converted) and the same Feecreator to the
+    creator, delivers q TTI straight to the minter's wallet, and deposits $10,000 × q + $10,000 × q into a live (or newly
+    threshold-opened) non-TTI Core pair through the Netted 50/50 Zap, crediting Global IS .
+
+    Open non-holder LP entry ( mintISWith5050NettedZap ): any user, with or without TTI, can supply liquidity to any live Core
+    pool (or open or bootstrap a dormant pair) with no creator margin; swap and zap fees apply.
+
+    No LP lock: Global IS from any path is transferable and burnable after the one-epoch mintedInEp guard.
+
+    Primary-mint close: primary minting closes when the remaining mintable quantity falls below MIN_MINT_TTI . The
+    remainder joins the first Returned-TTI auction lot and is minted only at settlement, to the winner, so TotalMinted ends
+    at exactly 10,000 TTI (Section 11.1). Redemption switches to Phase 2 when primary minting closes.
+
+
+
+5. Guarantee Reserve, Look-Through b, One-Way ckBTC Conversion &
+Redemption
+5.1 Non-Circular Look-Through Intrinsic Value (b)
+Let Plive = PTTI,live ∪ PnonTTI,live be all instantiated Core pools; TTI pools hold (xp, yp) = (TTI, counterpart), non-TTI pools
+hold (uq, vq) . Let SIS be eligible Global IS supply and ISres,total = ISfree + ISborrowerVault + ISlenderVault the IS held in the
+Reserve's three seizure sub-vaults (PPL IS excluded), giving the Reserve fraction αres = ISres,total / SIS . TTI reached
+through the Reserve's own IS is a claim on the Reserve itself: it is removed from the claim base instead of being counted
+as an asset.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                        Page 7 of 30
+  Reff = Σa Aliquid[a]·Pa + Atransit + Lnet − Liabilitiesop + αres · [ Σp ∈ P                         yp,safe·Py,p + Σq ∈ P                 ( uq,safe·Pu,q +
+                                                                                           TTI,live                           nonTTI,live
+
+  vq,safe·Pv,q ) ]
+  Ceff = Cactive − αres · Σp ∈ P               xp,safe , b = Reff / Ceff (for Ceff > 0)
+                                    TTI,live
+
+
+
+
+Strict accounting rules: (1) every safe reserve uses min(live, 4-epoch TWAP) ; (2) segregated borrower collateral never
+enters Aliquid or Reff ; (3) unpaid revival penalties are never booked — they enter Aliquid only when fresh cash is paid; (4) the
+Returned-TTI Vault is outside Cactive ; (5) Atransit counts assets in conversion or settlement transit at XRC value, so b does
+not dip during an await ; (6) Liabilitiesop include Tier-3 queue entries and reserved, unpaid payouts.
+
+
+5.2 One-Way ckBTC Conversion Policy
+    Target asset: ckBTC . The Reserve's only autonomous trade converts non-ckBTC assets into ckBTC. It sells ckBTC only
+    to pay a redemption or disburse a loan in an asset the user requests (Section 12). No DCA, no rebalancing out of ckBTC,
+    no per-asset ceilings.
+
+    Internal routes only: conversions run exclusively through live, healthy Core pools of dex-is-core — the direct
+     ckBTC/Asset pair, or at most two hops through live Core pools — never through third-party venues. The 30 bps fee stays
+    inside the protocol (70 / 20 / 10).
+
+    Price guard: every conversion executes within maxConversionSlippageBps = 150 bps of the cached XRC cross rate, with
+    an explicit minOut .
+
+    (a) At mint ( autoConvertMintReserveToCkBTC , LAUNCH DEFAULT true ): the reserve leg converts through
+     swapExactOutCore for exactly $10,000 × q of ckBTC; the minter supplies the input and bears the 30 bps and price
+    impact. If no internal route exists, or the guard would be breached, reserve-core accepts exactly $10,000 × q of the
+    paid asset, holds it and enqueues it under (b). A mint never reverts for lack of a route.
+    (b) Deferred Conversion Queue: non-ckBTC Reserve assets held passively convert as soon as a route exists — at most
+    one slice per asset per epoch, each slice sized so its price impact stays within maxDeferredSliceImpactBps = 100 bps ,
+    under the 150 bps price guard. The Reserve bears these costs; they are part of acquiring ckBTC.
+
+    (c) Foreclosed collateral (Phase 3): non- IS borrower collateral retained by the Reserve after foreclosure enters the
+    same queue; foreclosed TTI collateral moves to the Returned-TTI Vault.
+
+    Proceeds: loan repayments, penalties, auction settlements and seized- IS auction proceeds received in another asset
+    also join the queue.
+
+
+5.3 Two-Phase Redemption Entitlement
+    Phase 1 (primary mint open): rredeem = min($10,000, b) .
+
+    Phase 2 (primary mint closed): rredeem = 0.95 × b . The 5% retained stays in the Reserve and raises b for every
+    remaining holder.
+
+    Payout: ckBTC by default; the redeemer may request another Reserve asset through bounded internal treasury FX, or an
+    in-kind basket of Afree . Redemptions that need a USD conversion pause while the XRC cache is stale (> 120 s).
+
+    Redeemed TTI leaves Cactive and moves to the Returned-TTI Vault.
+
+
+5.4 Priority-Ordered Three-Tier Waterfall
+ 1. Tier 1 — Free Reserve cash ( Rliquid ): paid first from unencumbered Afree[a] , ckBTC first. The redeemer receives the full
+    amount; the ledger fee of the payout transfer is drawn from REDEMPTION_FEE_BUFFER , which the creator keeps funded
+    from the mint margin.
+
+ 2. Tier 2 — Priority seizure-vault burn (Phase 3; only when Rliquid = 0 ): first pops expired head entries ( Δe ≥ 3,296 ) from
+     BorrowerDefaultVault into ReserveFreeIS , then burns the minimum IS in strict protection order:
+         Burn order 1 — ReserveFreeIS (expired defaults): consumed fully first, so abandoned defaults never dilute active
+         borrowers or guarantors.
+
+         Burn order 2 — BorrowerDefaultVault (active defaulted borrowers): only once ReserveFreeIS = 0 ; lowers the
+         vault's survival index σborrower uniformly in O(1).
+
+         Burn order 3 — LenderRecoveryVault (impaired guarantors): last, only once both prior vaults are empty; lowers
+         σlender uniformly in O(1).
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                             Page 8 of 30
+    The IS to burn is sized on its non-TTI value, since only non-TTI assets can fund a payout. The burned IS dissolves into
+    a pro-rata slice of every live pool (ratios and spot prices unchanged). Non-TTI assets fund the payout; any excess joins
+     Aliquid and the conversion queue. TTI extracted from TTI/* slices moves to the Returned-TTI Vault, together with the
+    redeemer's TTI, and is re-issued only by auction. The burn itself leaves b unchanged; since rredeem ≤ b , the redemption
+    leaves b' ≥ b .
+
+ 3. Tier 3 — Deterministic FIFO redemption queue: engaged for any remainder when Rliquid = 0 and the three sub-vaults
+    are empty (or credit is not yet shipped). Entries are fixed in ckBTC at redemption time, booked in Liabilitiesop , and
+    paid in strict FIFO order as cash arrives (loan repayments, conversions, auction settlements).
+
+
+
+6. Global IS , 14-Pair Blueprint, On-Demand Pools, Admission & Delisting
+6.1 Global IS Ledger & Whitelisted Assets
+Global IS : 8 decimals, genesis unit 1 IS = $20,000 LP NAV, MINIMUM_LIQUIDITY = 1,000 base units burned at genesis,
+strictly internal tracked reserves, no LP lock. It spans whitelisted NNS ICRC-1/ICRC-2 assets, launching with 6 configured
+wallets and XRC feeds: TTI (native), ckBTC ( mxzaz-hqaaa-aaaar-qaada-cai ), ckETH ( ss2fx-dyaaa-aaaar-qacoq-cai ), ICP
+( ryjl3-tyaaa-aaaaa-aaaba-cai ), ckUSDC ( xevnm-gaaaa-aaaar-qafnq-cai ) and ckUSDT ( cngnf-vqaaa-aaaar-qag4q-cai );
+expandable to MAX_CORE_ASSETS = 8 through hub-anchored pairs (Phase 4).
+
+
+6.2 Eligible 14-Pair Uniform Blueprint (Configured vs. Instantiated)
+ Blueprint layer          Whitelisted pairs (created strictly on demand)       Max pairs   Role once instantiated
+
+  TTI hub                  TTI/ckBTC , TTI/ckETH , TTI/ICP ,                   5           Path A pooled minting, auction settlement, TTI
+                           TTI/ckUSDC , TTI/ckUSDT                                         price discovery
+
+ ckBTC Reserve hub         ckBTC/ckETH , ckBTC/ICP , ckBTC/ckUSDC ,            4           Internal one-way Reserve conversion into ckBTC
+                           ckBTC/ckUSDT                                                    (mint, deferred queue, foreclosed collateral)
+
+ Non-TTI cross pairs       ckETH/ICP , ckETH/ckUSDC , ckETH/ckUSDT ,           5           Blue-chip volume, Path B minting, one-hop zap and
+                           ICP/ckUSDC , ICP/ckUSDT                                         FX
+
+ Permanently               ckUSDT/ckUSDC (cross-stable firewall)               0           Prevents flat-curve depeg contagion between
+ excluded                                                                                  stablecoins
+
+
+
+6.3 Crowdsourced On-Demand Pool Instantiation ( $100 Each Side)
+ 1. No pre-created pools: at deployment, and whenever governance whitelists a new asset, no pool is created at $0 .
+    Dormant pairs are absent from active pool memory, receive 0% of zap routing and stay hidden from the active Pools
+    table until users fund them.
+
+ 2. Opening threshold ( Lminopen = $100.00 per side): instantiating a dormant pair (AssetA, AssetB) requires at least
+     $100.00 of each side ( $200.00 total), priced at the cached XRC rate within ±50 bps parity. For TTI/* pairs, TTI is
+    priced at P̄TTI if a TTI pool is live, else at rredeem . The XRC cache must be fresh.
+
+ 3. Two opening modes:
+         Mode 1 — single-transaction open: any mint or LP deposit whose direct allocation to dormant pair k supplies at
+         least $100 per side instantiates the pool atomically (e.g., 0.01 TTI = $200 zap on the very first pool, where 100%
+         routes direct; 0.02 TTI = $400 once other pools exist, so the 50% direct leg equals $100 + $100 ).
+
+         Mode 2 — Crowdsourced Bootstrapping Vault ( bootstrap-vault.mo ): smaller contributions (e.g., $2 to $199 )
+         toward a dormant pair are pledged into its vault, fully withdrawable with no fee while dormant. When the vault holds
+         at least $100 of each side, any deposit (or a permissionless finalizeBootstrapPool(pairId) ) matches balanced
+         parity amounts, instantiates the pool, mints IS and credits contributors pro rata; unmatched single-sided excess
+         stays claimable. The UI shows a progress bar toward the threshold.
+
+ 4. Post-opening granularity: once live, the pool accepts mints and zaps of any size down to 0.0001 TTI ( $2.00 ).
+
+
+6.4 Asset Admission & Pair Delisting
+    Admission: a new Core asset or pair is admitted by governance after due diligence (48–72 h timelock). Unvetted tokens
+    trade only in Satellite pools (Section 13).
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                            Page 9 of 30
+    Delisting: announced 5 days in advance, leaving time to contest, justify and appeal. At the deadline the pool is dissolved.
+    Its reserves, excluding PPL's share, become claimable in kind by IS holders pro rata through the epoch claim index
+    (O(1), no mass transfers); PPL's share is re-deposited into the remaining live pools. A pair that still holds liquidity signals
+    demand, which governance weighs before delisting.
+
+
+
+7. Liquidity Routing: Netted Basket 50/50 In-Zap, 100% Out-Zap &
+Quarantine Continuity
+Across all instantiated, non-quarantined Core pools Phealthy ⊆ Plive , with depth weights wp = Vpmarket / Σm ∈ Phealthy Vmmarket :
+
+    Genesis single-pool rule: when |Phealthy| = 1 , wk = 1 and θk = 100% routes directly, with no swap and no imbalance
+    fee.
+
+    Multi-pool demand-adaptive split: when |Phealthy| ≥ 2 (or when opening a second pool with pre-deposit wk = 0 ), the
+    chosen pool receives θk = (1 + wk) / 2 and every other live healthy pool receives θj = 0.50 · wj ; dormant and
+    quarantined pools receive 0%.
+    Master shopping-list netting: aggregate token needs across Phealthy are computed, netted against the tokens supplied,
+    and settled with at most one netted swap per deficit token in canonical asset_id order — through a direct live pool, else
+    two hops via the deepest live ckBTC or TTI hub pool, within maxZapImpactBps = 100 bps .
+
+    Directed deposits: PPL deposits and auction settlements may target one pool with θk = 100% ; they pay no weight-
+    deviation fee.
+
+    Anti-arbitrage and quarantine continuity: weight-deviation fee fref · (1 − wk) (70 / 20 / 10 split), conservative market-
+    NAV share minting (quarantined pools' conservative value stays in the denominator Vtotalmarket ), one-epoch mintedInEp
+    burn guard, and 100% pro-rata Out-Zap (Modes A/B/C) delivering quarantined slices in kind.
+
+
+
+8. Universal Dual-Valuation Architecture & Shared Reserve Risk Kernel
+( reserve-valuation.mo )
+ Valuation                Formula over instantiated live pools                                                      Authoritative scope
+
+ DEX market value          (1 / SIS) · [ Σp (xp·P̄TTI + yp·Py,p) + Σq (uq·Pu,q + vq·Pv,q) ]                         DEX mintIS share
+ ( VISmarket )                                                                                                      issuance, batched
+                                                                                                                    Auto-Compound and
+                                                                                                                    PPL minting, UI spot
+                                                                                                                    LP NAV.
+
+ Reserve-affecting         (1 / SIS) · [ Σp (xp,safe·rredeem + yp,safe·Py,p) + Σq (uq,safe·Pu,q + vq,safe·Pv,q) ]   Every Reserve-
+ value ( VISreserve )                                                                                               connected operation:
+                                                                                                                    redemption, second-
+                                                                                                                    loss lending, guarantor
+                                                                                                                    Auto-Recovery, future
+                                                                                                                    Phase-E machines.
+
+ TTI as collateral         rredeem × (1 − hTTI)                                                                     TTI pledged directly to
+                                                                                                                    a loan is valued at its
+                                                                                                                    claim on the Reserve,
+                                                                                                                    never at market price.
+
+
+
+reserve-valuation.mo refreshes XRC feeds through a 30–60 s canister timer. If the cache is older than 120 s, new loan
+originations, asymmetric mints, redemptions and conversions pause, while loan repayments, revivals and raw-basket exits
+stay live. It also enforces the cross-machine non-rehypothecation registry (aggregate cap ≤ 80% of Reff ).
+
+
+
+9. Regulated token × time Fee Engine & Batched 15-Minute Router
+9.1 Base O(1) Epoch Engine ( T = 15 minutes , SCALE = 1024 )
+The LP share of Core swap fees is skimmed outside pool reserves and distributed across 15-minute epochs (96 per day),
+strictly proportional to Ha,e = ∫ ba(t) dt through a cumulative index Iek . User wallets, the three Reserve seizure sub-vaults
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                        Page 10 of 30
+(crediting RESERVE_ACCOUNT ), guarantor subaccounts, the Auto-Compound vault and PPL all accrue epoch fees; only
+MINTING_ACCOUNT is excluded.
+
+
+9.2 Batched Router (Every Epoch Close, at Most Once per Epoch)
+Each account sets FeeRoutingMode ∈ { ManualClaim, AutoCompound, AutoRecoveryThenCompound } . dex-is-core settles
+automated routing in single-batch passes at epoch close, each only when its batch is worth at least $1.00 ; a smaller batch
+rolls over to the next epoch. The router records the epoch as routed before its first await , so a duplicate timer call does
+nothing.
+
+ 1. Pass 1 — Guarantor Auto-Recovery (Phase 3, 0% penalty): takes the newly accrued fees, plus the 60% interest share, of
+    guarantors holding shares in LenderRecoveryVault , escrows them, and transfers the non-TTI part to the Reserve's liquid
+    cash under an idempotency key (the epoch). The TTI part is valued at rredeem and moved to the Returned-TTI Vault, since
+    TTI is a claim on the Reserve, not Reserve cash. The Reserve then releases the equivalent surviving IS from
+     LenderRecoveryVault to the guarantors at VISreserve , with 0% penalty and no AMM slippage. If a transfer fails, the
+    escrowed fees return to their owners and the batch is retried next epoch. A guarantor whose recovery balance reaches
+    zero rolls over to Pass 2 or ManualClaim .
+
+ 2. Pass 2 — Mutualized Auto-Compound (Phase 4): holders opting in own compounding shares tracking an increasing
+     autoCompoundMultiplier . The vault's whole multi-token fee pot is deposited in one netted deposit proportional to the
+    live healthy pool weights ( Σ wp = 1 , so the weight-deviation fee is 0 bps), minting ΔIScomp at VISmarket and updating the
+    index in O(1).
+
+ 3. Pass 3 — Protocol Permanent Liquidity: the PPL basket is deposited into the shallowest live healthy pool (Section 3.3).
+
+Inter-canister ledger transfers occur only in Pass 1, and only while some guarantor is impaired; Passes 2 and 3 are internal to dex-is-core .
+The 15-minute cadence therefore costs little beyond timer executions.
+
+
+
+10. Second-Loss Credit ( 80% / 87% / 90% ), Proportional Seizure Sub-Vaults &
+Lazy ÷ 3,200 Revival (Phase 3)
+10.1 Origination (80% LTV), Yellow-Zone Margin Call (87% LTV) & Seizure (90% LTV)
+    Origination bound (80% max LTV):
+     Dapproved ≤ min(0.80 · Vborrower, ISpledged · VISreserve · (1 − hIS), NewLoanHeadrooma(H), MachineExposureCaplending) .
+    Borrowers pledge external blue chips or TTI (backed by a third-party IS guarantor), or their own Global IS as non-
+    liquidating collateral. TTI collateral is valued at rredeem (Section 8).
+
+    Yellow-Zone margin call (87% ≤ LTV < 90%): entering the band, or missing an interest installment, flags the loan
+     YellowZoneMarginCall and emits real-time alerts so the borrower can top up or repay before seizure.
+
+    Seizure trigger (LTV ≥ 90% or unpaid maturity): every default charges the borrower a 3% default fee on the debt, once
+    and non-refundable ( D-10 ). Segregated non- IS collateral is foreclosed first to cover the debt, then the fee, without
+    selling it on a market; any surplus returns to the borrower. Retained non- IS collateral joins the Deferred Conversion
+    Queue; retained TTI collateral moves to the Returned-TTI Vault. For any remaining Deficit > 0 on the debt (or an IS -
+    collateralized loan), exactly ISseized = ⌈ Deficit / VISrecoverable ⌉ moves in O(1) inside is-ledger.mo , without
+    withdrawing a single token from the pools:
+         borrower-owned seized IS → BorrowerDefaultVault ; any unpaid part of the fee is seized from the borrower's own
+           IS into ReserveFreeIS ;
+
+         third-party guarantor seized IS → LenderRecoveryVault , for the deficit only (the fee is never charged to a
+         guarantor), while recording the defaulted borrower's revival right against that deficit.
+
+    The loan is then closed: nothing more is owed.
+
+
+10.2 Proportional Survival Index ( σvault )
+Each seizure sub-vault tracks totalIS and totalVaultShares . If a Tier-2 burn consumes a fraction (1 − σ) of a sub-vault
+(for instance 32%, leaving σ = 68% ), every entry scales proportionally in O(1) without touching individual records:
+
+
+  σvault = totalIScurrent / totalVaultShares , SurvivedISi = ⌊ Sharesi · σvault ⌋ , SurvivedDebti = ⌈ D0,i ·
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                        Page 11 of 30
+  SurvivedISi / IS0,i ⌉
+
+
+The burned 32% already extinguished 32% of the corresponding Reserve liability, so the owner keeps a fair right to buy back
+the surviving 68% (partially or fully) against 68% of the base deficit. Shares locked by a revival in progress are subject to σ
+like every other share.
+
+
+10.3 Lazy Borrower Revival (24 h at the Seizure Price, then 3% / day ) & FIFO Closure at +100%
+Defaulted borrower records sit in a chronological FIFO queue of static integers
+( borrower, baseDeficit, initialIS, sharesRemaining, recoveredCash, seizureEpoch, guarantorOpt ) — no per-epoch
+loops. For the first 96 epochs (24 h) after seizure, revival costs exactly the seizure value, with no premium. After that, at
+T = 15 min , 3.00% / day = 1 / 3,200 per epoch, reaching exactly +100% 3,200 epochs later; the window closes at
+Δe = 3,296 epochs (34 days 8 hours). Whenever quoted or invoked through reviveDefaultedPosition at epoch enow :
+
+
+  Δe = enow − eseizure (window open iff 0 ≤ Δe < 3,296) , Penalty(Δe) = ⌈ DebtBase × max(0, Δe − 96) / 3,200
+  ⌉ , TotalPay = DebtBase + Penalty(Δe)
+
+
+    Self-guaranteed loan ( IS collateral): DebtBase = SurvivedDebt . The payment goes 100% to the Reserve and the
+    surviving IS returns to the borrower.
+
+    Third-party guarantor: the seized IS belongs to the guarantor, so the revival makes the guarantor whole: shares still
+    seized return to the guarantor (their SurvivedDebt goes to the Reserve, replacing the IS ); the part the guarantor already
+    bought back through Auto-Recovery is refunded to the guarantor ( recoveredCash ), because the Reserve was already
+    paid for it; DebtBase = SurvivedDebt + refund ; the penalty splits 60% guarantor / 40% Reserve. The borrower receives
+    no IS (the collateral was already foreclosed); the revival clears the default record.
+    Interim fees: all DEX epoch fees earned by seized IS during [eseizure, enow) stay with the Reserve.
+
+    Async safety: the shares to revive are locked before the payment await ; after payment the quote is recomputed at the
+    current σ (which can only have fallen) and any overpayment is credited back (Section 16.6).
+
+    FIFO closure at Δe ≥ 3,296 : every record shares the same window, so expirations occur at the queue head;
+     popExpiredDefaultsFIFO pops them in O(1). A self-guaranteed record moves its surviving IS into ReserveFreeIS . A
+    third-party record only closes the borrower's revival right: the guarantor's IS stays in LenderRecoveryVault , which has
+    no expiry and keeps recovering at 0% penalty. A record whose shares are locked by a revival in progress is popped after
+    that revival settles.
+
+    Why 24 h, then 3% per day: the revival right is a call option granted by the Reserve, which keeps the downside and the
+    interim fees and gives up the upside beyond the price. Modeled with zero drift, the right is worth about 0.84% of the
+    seized value when IS moves 2% a day, and 2.64% when it moves 5% a day — below the 3% default fee in both cases, so
+    defaulting on purpose to hold the option loses money. A borrower caught by a flash crash still gets a full day to take the
+    position back at the seizure price. A sharp rebound right after a crash can make the first 24 h worth more than modeled;
+    the D-10 and D-20 bounds keep the fee above the option value.
+
+
+10.4 Self-Financed Loans (Tranches A & B) & the Lending Machine
+A holder of Global IS can borrow from the Reserve against his own pledged IS : he becomes his own lender. The loan has
+two tranches, sized on the TTI the pledged IS contains, measured by look-through like b: x = ISpledged × Σp xp,safe / SIS .
+
+ Tranche        Cap                                         Currency       Interest                 Guarantee         Redemption liquidity
+
+ A — risk-      0.80 × rredeem × x                          ckBTC only     None: the interest       The pledged TTI   Neutral by
+ free                                                                      cancels                  itself            construction
+
+ B — porte-     A + B ≤ 0.80 × VISreserve × ISpledged       Any Core       Scarcity APR (Section    The lending       Neutral while
+ à-faux                                                     asset          12): 50% rebated to      machine, 1:1      A + B ≤ rredeem × x ;
+                                                            accepted       the borrower, 50% to                       beyond, only from the
+                                                            by the         the machine's                              Reserve excess
+                                                            Reserve        participants pro rata,
+                                                                           the borrower's own
+                                                                           shares excluded; 0% to
+                                                                           the Reserve
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                           Page 12 of 30
+    Why tranche A carries no risk: in default, the Reserve seizes the pledged IS ; the TTI it contains is a claim on the
+    Reserve itself, extinguished at b per TTI, more than the loan. Even if the rest of the IS were worthless, b cannot fall. The
+    Reserve earns nothing on self-financed loans and lends its ckBTC at no risk; the ckBTC lent stays a Reserve asset,
+    counted at full principal, until a default. Book value is not liquidity, hence the next rule.
+
+    Redeemable-value rule (both tranches): let Q = rredeem × TTIfree + Σi max(0, rredeem × xi − Li) , where TTIfree is the
+    active TTI not locked by any loan, xi the TTI locked by loan i (look-through content of its pledged IS , plus any TTI
+    pledged directly) and Li its outstanding principal. The Reserve excess is E = Afree − Q − buffer ( D-13 ). TTI locked by
+    a loan cannot be redeemed until the loan is repaid, and the repayment brings the cash back first. So tranche A, and any
+    part of a loan up to rredeem × x , lowers Afree and Q by the same amount; only the part beyond rredeem × x draws on E ,
+    and a disbursement that would make E negative is refused. Once respected at origination, the rule holds by itself: each
+    redemption removes as much cash as value to cover, and each repayment returns at least what it adds to Q . Small
+    extractions of pool TTI by arbitrage, when a pool trades under rredeem (about 5% of a pool's TTI for a 10% discount), are
+    covered by the buffer.
+
+    Lending machine: participants deposit IS into MACHINE_ACCOUNT and receive machine shares (O(1) index). The
+    machine's IS keeps earning swap fees and receives 50% of tranche-B interest. It acts as one third-party guarantor in
+    Sections 10.1–10.3: it covers tranche B, a seizure lowers its survival index for all participants pro rata, and the seized
+       IS recovers through Auto-Recovery at 0% penalty. Capacity: outstanding tranche B ≤ the machine's IS at VISreserve (1:1,
+       D-07 ); a borrower's own machine shares do not count toward his own coverage. Exits go through the FIFO guarantor
+    exit queue and are served while the remaining capacity still covers outstanding tranche B.
+
+    Interest exclusion: the machine's 50% is credited to the participants' index with an offsetting entry on the borrower's
+    own machine shares, so he earns nothing on his own loan (O(1)).
+
+    Default: as for any self-guaranteed loan (Sections 10.1–10.3): at 90% LTV the borrower's pledged IS is seized for the
+    debt plus the 3% default fee, with the 24 h revival. Only a gap the borrower's IS cannot cover is taken from the machine.
+
+    Borrow–mint loop: allowed. Borrowing, minting, pledging the new IS and borrowing again sends about half of each
+    borrowed amount back into the Reserve as principal and the other half into pool depth. With tranche A only, the loop
+    converges at about 1.66× the TTI minted for the same capital (each turn: 8,000 ÷ 20,202.02 = 0.396 ); with tranche B,
+    up to about 4.8×, bounded by E and the machine's capacity.
+
+    Third-party loans (Section 10.1) keep their v2.4 rules: 60 / 40 interest split and the headroom of Section 12.
+
+REFERENCE — 1 IS = 1 TTI + $10,000 , rredeem = $10,000 , VISreserve = $20,000 : tranche A ≤ $8,000 in ckBTC at 0%; A + B ≤
+$16,000 . The first $10,000 (A $8,000 + B $2,000 ) leave redemption liquidity untouched; the last $6,000 of B also need
+E ≥ $6,000 ; the whole $8,000 of B needs $8,000 of machine capacity.
+
+
+
+11. Auctions: Sealed Returned-TTI Auctions & Seized- IS Reserve Auctions
+11.1 Returned-TTI Sealed Auctions (Phase 2)
+Once the primary mint closes, TTI held in the Returned-TTI Vault (redeemed, foreclosed or Tier-2-extracted) is re-issued to
+the highest bidders by sealed auction. Before that, returned TTI accumulates in the vault. The first lot also carries the
+primary-mint remainder (below MIN_MINT_TTI ), which is minted only at settlement.
+
+ Setting                          Rule
+
+ Format                           Sealed bid, multiple winners, pay-as-bid (each winner pays its own price).
+
+ Lot                              All Returned-TTI accumulated since the previous auction.
+
+ Duration                         24 h; a new auction opens as soon as a non-empty lot exists.
+
+ Bids                             Quantity and price per TTI; minimum 0.001 TTI ; up to 10 bids per principal; firm; never below $10,000
+                                  per TTI.
+
+ Deposit                          2 × price × quantity ÷ 0.99 at bid time, in any Core asset accepted by the Reserve; a bidder may
+                                  deposit more to mask its budget.
+
+ Secrecy                          Bids stay hidden until close; all bids are published at close.
+
+ Reserve price                    The highest of $10,000 , the 24-h average of the consolidated TTI price P̄TTI , and P̄TTI at close. Bids
+                                  below it lose.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                            Page 13 of 30
+ Setting                          Rule
+
+ Ranking                          Price first; at equal price, the larger volume (quantity × price); then the earlier bid.
+
+ Small remainder                  A lot smaller than the minimum bid sells as a block: the best price per TTI wins it all.
+
+ Settlement (mint rule)           For a winning price B per TTI, the winner pays 2B ÷ 0.99 per TTI: B → Reserve (converted to ckBTC per
+                                  Section 5.2a); the TTI + B of counterpart → TTI/* pool through a directed zap → Global IS to the winner
+                                  (pooled; no wallet option at auctions); the 1% gross margin → CREATOR_FEE_ACCOUNT . REFERENCE :
+                                  B = $15,000 costs $30,303.03 : $15,000 to the Reserve, 1 TTI + $15,000 into IS , $303.03 to the
+                                  creator.
+
+ Settlement order                 Winners settle one at a time in ranking order, each all-or-nothing. A failure does not affect the others: that
+                                  deposit becomes withdrawable and its quantity rolls into the next lot. Settlement is permissionless after
+                                  close.
+
+ Refunds                          Losing bids, unserved quantities and excess deposits are credited to the bidder's DEX balance,
+                                  withdrawable at any time.
+
+ Supply                           Settlement restores Cactive without incrementing TotalMinted (except the primary-mint remainder).
+                                  Nothing is re-issued below $10,000 ; unsold TTI stays in the vault for the next lot.
+
+ Price discovery                  The directed zap pulls the pool toward the price paid: a settlement above the pool price lifts it in proportion
+                                  to its size. Overbidding has a real cost: the pooled half follows the market.
+
+
+
+11.2 Seized- IS Reserve Auctions (Phase 3, is-auction.mo )
+Inventory comes exclusively from unencumbered ReserveFreeIS (expired defaults), never from BorrowerDefaultVault or
+LenderRecoveryVault while revival or recovery rights exist. Settlement only in non-TTI Core assets (TTI bids banned), at ≥
+95% of VISrecoverable . Proceeds credit Aliquid and join the conversion queue.
+
+
+
+12. Multi-Asset Treasury FX, Scarcity Interest Pricing, Dynamic Headroom
+& Run Resilience
+Unencumbered Reserve cash tracks Afree[i] = Aliquid[i] − Areserved[i] . Treasury FX routes strictly through live
+dex-is-core pools and is used only to pay a redemption or disburse a loan in an asset the user requests ( I-33 ). Borrow
+APR follows a kinked scarcity curve ( 2% base + 8% slope to the 80% kink + 60% jump + 3% second-loss fee, capped at
+100% APR), subordinated to the dynamic NewLoanHeadrooma(H) over a stressed 24 h redemption horizon H. The three
+Reserve IS sub-vaults are excluded from headroom. Self-financed loans follow the stricter redeemable-value rule of Section
+10.4.
+
+
+
+13. Isolated Satellite Pools & Phase-E Machine Framework
+Unvetted token pairs deploy only as isolated Satellite pools (Phase 4), outside Global IS , the Netted Zap and
+reserve-valuation.mo . Future Phase-E machines (margin, futures, perpetuals) must query the canonical VISreserve ,
+segregate trader margin, keep first-loss insurance funds and ADL ahead of IS guarantees, stay within the 80% aggregate
+Reserve risk budget, and never rehypothecate IS across machines.
+
+
+
+14. ICP/Motoko Async Safety, Governance & Genesis
+14.1 Async Safety & Protocol-Favor Rounding
+    Debit before await : every state change that commits value happens before the first await of a message; per-principal
+     inFlight locks are released on every path; ICRC-1 created_at_time + memo deduplication; idempotency keys for
+    cross-canister settlement (epoch, redemption id, revival key, auction id); retryClaimInternalSubaccount for paused
+    external ledgers.
+
+    No trap after a change that must persist: a trap rolls back every change since the last commit point (the last await ).
+    Validation failures return #err instead.
+
+    Escrow and rollback: value leaving a canister during an await is held in an explicit escrow or Atransit record and
+    restored if the call fails.
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                               Page 14 of 30
+    Rounding in the protocol's favor: ceiling on the creator margin and on exactOut inputs; floor on ΔIS , burns, exactIn
+    outputs and fee payouts; ceiling on IS seizure, SurvivedDebt and Penalty(Δe) ; floor on SurvivedIS ; split remainders
+    of swap fees stay with LPs.
+
+
+14.2 Governance
+Parameter updates within D-01 – D-26 , asset admission, pair delisting (5-day notice) and Phase-E registrations require
+multisig / SNS DAO approval with a 48–72 h timelock. The creator margin, the fee split, the fixed TTI fee, the Phase-2 payout
+ratio and the auction floor change only through an explicit protocol upgrade. The epoch length T may change only while no
+default record is open, or through an upgrade that converts stored epochs.
+
+
+14.3 Clean Genesis & Legacy Holders
+The TTI ledger, pools, Reserve, auction book and loan book start empty. No TTTI or TTTI-T balance, position, loan or auction
+is imported, and no import endpoint exists. Legacy TTTI-T holders are settled manually by the creator, off-protocol.
+
+
+
+15. Public Candid Interfaces, Audit Events & Frontend Flows
+     tti-ledger : standard ICRC-1/2/3 endpoints ( icrc1_fee = 100 base units; fee collector = CREATOR_FEE_ACCOUNT ).
+
+     dex-is-core : getGlobalISMetadata , listLiveCoreISPools , listDormantWhitelistedPairs , pledgeBootstrapPool ,
+     withdrawBootstrapPledge , finalizeBootstrapPool , listSatellitePools , getPoolWeightsAndTWAPs ,
+     getPoolQuarantineStatus , swapExactInCore , swapExactOutCore , mintISWith5050NettedZap , burnGlobalIS ,
+     setFeeRoutingMode , getAutoCompoundPosition , claimFeeBasket , claimFeesAs , retryClaimInternalSubaccount ,
+     getClosedEpochProof , getFeeSplitStats , getPPLStatus , ICRC-1/2/3 endpoints for IS .
+
+     reserve-core : getMintQuote , mintTTIPooledPathA , mintTTIUnpooledPathB , getIntrinsicB , getRedemptionRate ,
+     getAcquisitionCoverage , getISValuations , getSeizureVaultStats , getConversionQueue , redeemTTI ,
+     getRedemptionQueue , placeSealedBid , withdrawBidDeposit , getAuctionStatus , settleAuction , seized- IS auction
+    endpoints.
+     lending-core (Phase 3): getSelfFinancedQuote , originateSelfFinancedLoan , joinLendingMachine ,
+     requestMachineExit , getMachineStatus , originateLoan , repayLoan , liquidateOrSeizeLoan ,
+     getBorrowerRevivalQuote , reviveDefaultedPosition , getGuarantorRecoveryStatus , topUpGuarantorRecovery .
+
+    v2.4 audit events: SelfFinancedLoanOriginated , TrancheBInterestRouted , MachineGuaranteeSeized ,
+     PrimaryMintClosed , CreatorFeeAccrued , ReserveConversionExecuted , ReserveConversionDeferred , PPLDeposited ,
+     ReturnedTTIAuctionOpened , ReturnedTTIAuctionSettled , PairDelistingAnnounced , PairDelisted , RevivalLocked ,
+     RevivalRolledBack , alongside the v2.3 events ( CorePoolInstantiatedOnDemand , BootstrapPledgeUpdated ,
+     EpochAutoRecoveryExecuted , EpochAutoCompoundExecuted , LoanYellowZoneAlert , ISSeizedToProportionalVault ,
+     BorrowerPositionRevivedLazy , DefaultExpiredToReserveFreeIS , and the mint, swap, quarantine, redemption and
+    auction events).
+
+    Frontend: fractional mint slider from 0.0001 TTI ( $2.02 Path A / $3.02 Path B) up to the remaining cap, showing the
+    reserve leg, the creator margin and the liquidity leg; redemption panel showing the phase, the rate ( min($10,000, b) or
+    95% of b) and the tier; live Reserve breakdown with the acquisition-coverage ratio and the conversion queue; auction
+    view (lot, reserve price, countdown, published bids after close); dormant-pair indicator " $100 + $100 opens the pool (or
+    join the Bootstrapping Vault)" with a progress bar; Global IS dashboard; Phase-3 credit dashboard (Yellow-Zone alerts,
+    lazy revival quotes, guarantor recovery progress). Sending TTI to the minting account is refused.
+
+
+
+16. Reference Pseudo-Code (v2.4)
+Motoko-oriented pseudo-code, not compilable. Every await is a commit point: state written before it persists even if a later
+step fails, and a trap rolls back everything since the last await . Hence the pattern used throughout: validate, debit or lock,
+await , then settle or restore. Calls marked try ... catch distinguish a rejected call from an unknown outcome; an
+unknown outcome is never "restored" blindly but resolved through ledger deduplication (memo + created_at_time ) or ICRC-
+3 history.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                            Page 15 of 30
+16.0 Constants
+
+  T                       = 900_000_000_000                         // ns: 15-minute epoch (96 per day)
+  SCALE                   = 1_000_000_000_000_000_000_000_000       // 10^24 fixed point
+  USD                     = 100_000_000                             // $1 in 8-decimal USD units
+  TTI_UNIT                = 100_000_000                             // 1 TTI = 10^8 base units
+  CAP_TTI                 = 10_000 * TTI_UNIT                       // 10^12 base units
+  MIN_MINT_TTI            = 10_000                                  // 0.0001 TTI
+  TTI_FIXED_FEE           = 100                                     // 0.000001 TTI per transfer or internal debit
+  RESERVE_PER_TTI_USD     = 10_000 * USD                            // exact Reserve principal per TTI
+  FEE_BASE_PER_TTI_USD    = 20_000 * USD                            // creator-margin base: both $10,000 sides
+  SWAP_FEE_BPS            = 30                                      // split 7_000 / 2_000 / 1_000 (LPs / creator / PPL)
+  PHASE2_PAYOUT_BPS       = 9_500                                   // Phase 2 pays 95% of b
+  POOL_OPEN_SIDE_USD      = 100 * USD                               // $100 per side ($200 total)
+  BATCH_FLOOR_USD         = 1 * USD                                 // router batch floor
+  DEFAULT_FEE_BPS         = 300                                     // 3% of the debt, once per default, non-refundable
+  REVIVAL_GRACE_EPOCHS    = 96                                      // 24 h at the seizure price
+  REVIVAL_SLOPE_EPOCHS    = 3_200                                   // then 3% / day -> +100%
+  REVIVAL_MAX_EPOCHS    = 3_296                                     // window closes at +100% (34 d 8 h)
+  MAX_CONV_SLIPPAGE_BPS = 150                                       // conversion guard vs XRC
+  MAX_SLICE_IMPACT_BPS = 100                                        // deferred-conversion slice size
+  XRC_MAX_AGE             = 120_000_000_000                         // ns
+
+
+
+16.1 Fees: Creator Margin, Swap-Fee Split & Fixed TTI Fee
+  // Creator margin: identical for Path A and Path B (q in TTI base units)
+  creatorMarginUSD(q):
+    base = mulDiv(FEE_BASE_PER_TTI_USD, q, TTI_UNIT)               // $20,000 × q
+    gross = ceilDiv(base * 100, 99)                                 // true 1% gross margin
+    return gross - base                                             // 1 TTI -> $202.02020203 ; 0.0001 TTI -> $0.02020203
+    // converted to the reserve-leg asset at the cached XRC rate with ceilDiv; paid in that asset, never converted
+
+  // Swap-fee split: every Core swap, exactOut, internal conversion and weight-deviation fee
+  splitSwapFee(token, fee):                                         // fee = ceilDiv(amountIn * SWAP_FEE_BPS, 10_000)
+    toCreator = fee * 2_000 / 10_000                                // floor
+    toPPL     = fee * 1_000 / 10_000                                // floor
+    toLPs     = fee - toCreator - toPPL                             // split remainders stay with LPs
+    epochFeePot[token]    += toLPs
+    creatorAccrued[token] += toCreator
+    pplBasket[token]      += toPPL
+
+  // Fixed TTI fee on every internal debit of a user's TTI (swap input, zap leg, liquidity deposit)
+  chargeTTIFixedFee(account):
+    if isProtocolAccount(account): return
+    if internalTTI[account] < TTI_FIXED_FEE: return #err(#InsufficientTTIForFee)           // checked before any state change
+    internalTTI[account] -= TTI_FIXED_FEE
+    creatorAccrued[TTI]     += TTI_FIXED_FEE
+
+
+
+16.2 dex-is-core : On-Demand Pool Instantiation ( $100 + $100 )
+  ensureOrInstantiateCorePool(pairId, suppliedA, suppliedB, now):           // no await inside: checks and creation are atomic
+    if not isWhitelistedCorePair(pairId) or pairId == CKUSDT_CKUSDC: return #err(#NotEligible)
+    if isInstantiated(pairId):
+      if isQuarantined(pairId): return #err(#Quarantined)
+      return #ok(#liveReady)
+    if not (xrcFresh(pairId.tokenA, now) and xrcFresh(pairId.tokenB, now)): return #err(#OracleStale)
+    valA = usdValue(pairId.tokenA, suppliedA)        // TTI side: P̄_TTI if a TTI pool is live, else r_redeem
+    valB = usdValue(pairId.tokenB, suppliedB)
+    if valA < POOL_OPEN_SIDE_USD or valB < POOL_OPEN_SIDE_USD: return #err(#BelowThreshold)
+    if absDiffBps(valA, valB) > 50: return #err(#OffParity)         // ±0.50% oracle parity
+    instantiatePool(pairId, SWAP_FEE_BPS)                           // uniform 30 bps x·y=k
+    emit CorePoolInstantiatedOnDemand(pairId, suppliedA, suppliedB, now)
+    return #ok(#newlyInstantiated)
+
+
+
+16.3 dex-is-core : Batched 15-Minute Router (Idempotent)
+
+  runEpochRouter(closedEp, now):                                       // dex-is-core timer
+    if closedEp <= lastRoutedEpoch: return                             // idempotent: a duplicate timer call does nothing
+    lastRoutedEpoch := closedEp                                        // committed at the first await below
+
+    // Passes 2 and 3 run first: they are internal to dex-is-core (no await)
+    if autoCompoundEnabled:                                    // Pass 2, Phase 4
+      pot = accruedFeesOf(AUTO_COMPOUND_VAULT)
+      if usdValue(pot) >= BATCH_FLOOR_USD and liveHealthyPoolsCount() > 0:
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                         Page 16 of 30
+        takeFees(AUTO_COMPOUND_VAULT, pot)
+        autoCompoundTotalIS += depositProportionalAllHealthy(pot)           // weights sum to 1: 0 bps imbalance fee
+    if usdValue(pplBasket) >= BATCH_FLOOR_USD and liveHealthyPoolsCount() > 0:    // Pass 3
+      k = shallowestLiveHealthyPool()                          // lowest USD depth
+      pplIS += depositDirected(k, takeAll(pplBasket))          // ratio-preserving (I-35); IS to PROTOCOL_LIQUIDITY_ACCOUNT
+      emit PPLDeposited(closedEp, k)
+
+    // Pass 1 runs last: Auto-Recovery of impaired guarantors (Phase 3), the only pass with awaits
+    if not lendingEnabled: return
+    await retryPendingRecovery()                                       // earlier epochs: same memo / created_at_time, never re-built
+    basket = accruedFeesOfRecoveryAccounts(closedEp)                   // DEX fees + 60% interest share of impaired guarantors
+    if usdValue(basket) < BATCH_FLOOR_USD: return                      // rolls over to the next epoch
+    takeFeesOfRecoveryAccounts(closedEp, basket)               // debit before await
+    recoveryEscrow[closedEp] := basket
+    res = try await transferBasketToReserve(basket, memo = closedEp, createdAt = epochStart(closedEp))
+          catch _ { allUnknown(basket) }                               // per token: #ok | #duplicate | #rejected | #unknown
+    restoreFeesOfRecoveryAccounts(closedEp, res.rejected)              // definitively rejected tokens go back to their owners
+    pendingRecovery.addTransfers(closedEp, res.unknown)                // unknown outcome: retried identically; the ledger's
+                                                               //   dedup (memo + created_at_time) confirms or executes once
+    delivered = res.ok + res.duplicate
+    r = try await reserveCore.recordGuarantorRecovery(closedEp, delivered)   // idempotent by closedEp
+        catch _ { #err(#Unreachable) }
+    switch r:
+      case #ok(releases):                                              // Reserve: non-TTI part -> A_liquid (+ conversion queue);
+        creditReleasedIS(releases)                                     //   TTI part valued at r_redeem -> Returned-TTI Vault;
+        clearEscrow(closedEp, delivered)                               //   IS released at V_IS^reserve, 0% penalty
+      case #err(_):
+        pendingRecovery.addRecord(closedEp, delivered)                 // tokens are at the Reserve: retry the record only
+
+
+
+16.4 reserve-core : Deferred ckBTC Conversion
+
+  runDeferredConversion(now):                                          // reserve-core timer, once per epoch
+    if conversionInFlight or not xrcFresh(now): return
+    conversionInFlight := true
+    try:
+      for asset in conversionQueue (canonical asset_id order): // at most one slice per asset per epoch
+        if A_free[asset] == 0: continue
+        slice = sizeSliceForImpact(asset, ckBTC, A_free[asset], MAX_SLICE_IMPACT_BPS)   // latest depth snapshot
+        if slice == 0: continue                                // no internal route yet: keep holding
+        minOut = xrcConvert(slice, asset, ckBTC) * (10_000 - MAX_CONV_SLIPPAGE_BPS) / 10_000
+        A_liquid[asset] -= slice ; A_transit[asset] += slice   // debit before await; b keeps counting it (5.1, rule 5)
+        r = try await dexCore.reserveSwapExactIn(asset, slice, ckBTC, minOut, MAX_SLICE_IMPACT_BPS,
+                                                 memo = convKey(asset, epochOf(now)))
+            catch _ { #err(#Unreachable) }
+        A_transit[asset] -= slice
+        switch r:
+          case #ok(out): A_liquid[ckBTC] += out ; emit ReserveConversionExecuted(asset, slice, out)
+          case #err(_): A_liquid[asset] += slice ; emit ReserveConversionDeferred(asset, slice) // nothing lost
+    finally:
+      conversionInFlight := false
+
+  // dex-is-core side: pulls the slice (ICRC-2) from RESERVE_ACCOUNT, re-checks impact and minOut in RAM,
+  // swaps through live healthy Core pools only (direct pair or <= 2 hops), applies splitSwapFee,
+  // and sends ckBTC back; if a check fails it returns the slice and #err. No third-party venue is ever called.
+
+
+
+16.5 reserve-core : Two-Phase Redemption & Complete Tier-2 Burn
+  redeemTTI(caller, amount, clientNonce, clientCreatedAt, now):                 // reserve-core
+    rid = redemptionKey(caller, clientNonce)                   // stable across client retries
+    if redemptions.contains(rid): return #ok(redemptions.get(rid))     // already processed: never paid twice
+    if not inFlight.tryAdd(caller): return #err(#Busy)
+    try:
+      if not xrcFresh(now): return #err(#OracleStale)
+      got = try await tti.icrc2_transfer_from(caller, RETURNED_TTI_VAULT, amount, memo = rid, createdAt = clientCreatedAt)
+            catch _ { #unknown }                               // take the TTI first; nothing else has changed yet
+      if got is #rejected or #unknown: return #err(#RetryWithSameNonce)   // a retry with the same nonce is deduplicated
+      // #ok or #duplicate: the TTI is in the Returned-TTI Vault account
+      rate = primaryMintOpen ? min(RESERVE_PER_TTI_USD, intrinsicB())    // Phase 1
+                             : intrinsicB() * PHASE2_PAYOUT_BPS / 10_000 // Phase 2: 95% of b
+                                                               // b computed while the redeemed TTI still counts in C_active
+      owed = usdToCkBTCFloor(mulDiv(rate, amount, TTI_UNIT))           // the claim is fixed in ckBTC from here on
+      total = owed
+      C_active -= amount ; returnedVault += amount                     // claim extinguished; re-issued only by auction (§11.1)
+      pay = min(owed, ckbtcEquivalent(A_free))                         // Tier 1: free cash, ckBTC first
+      reservePayout(rid, caller, pay) ; owed -= pay            // reserved before any await
+      if owed > 0 and lendingEnabled:                          // Tier 2 (Phase 3): only once free cash is exhausted
+        covered = await burnReserveISByStrictPriority(owed, rid, now)
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                          Page 17 of 30
+        pay = min(covered, owed) ; reservePayout(rid, caller, pay) ; owed -= pay
+      if owed > 0: redemptionQueue.pushBack({rid; caller; owed})   // Tier 3: FIFO, fixed in ckBTC, in Liabilities_op
+      redemptions.put(rid, {total; queued = owed})
+      await payReservedPayouts(rid)                                    // ledger fees from REDEMPTION_FEE_BUFFER;
+                                                                       //   a failed transfer stays claimable, never lost
+      return #ok(redemptions.get(rid))
+    finally:
+      inFlight.remove(caller)
+
+  burnReserveISByStrictPriority(owed, rid, now):                       // Tier 2, inside redeemTTI's lock
+    popExpiredDefaultsFIFO(epochOf(now), 64)
+    perIS = nonTTIValuePerIS_ckBTC()                                   // safe reserves, x SCALE; TTI slices cannot pay out
+    needIS = ceilDiv(owed * SCALE, perIS)
+    fromFree     = min(needIS, reserveFreeIS.totalIS)                                       // 1st: expired defaults
+    fromBorrower = min(needIS - fromFree, borrowerVault.totalIS)                            // 2nd: σ_borrower falls
+    fromLender   = min(needIS - fromFree - fromBorrower, lenderVault.totalIS)      // 3rd: σ_lender falls
+    burnIS = fromFree + fromBorrower + fromLender
+    if burnIS == 0: return 0                                   // the remainder goes to the Tier-3 queue
+    reserveFreeIS.totalIS -= fromFree                                  // debit before await; records untouched (O(1) via σ)
+    borrowerVault.totalIS -= fromBorrower
+    lenderVault.totalIS   -= fromLender
+    r = try await dexCore.burnReserveISInKind(burnIS, memo = rid)           // pro-rata slice of every live pool: ratios unchanged
+        catch _ { #unknown }
+    switch r:
+      case #ok(slice):
+        returnedVault += slice[TTI] ; C_active -= slice[TTI]           // extracted TTI is kept, never retired: re-issued by auction
+        for asset != TTI: A_liquid[asset] += slice[asset]              // funds the payout; any excess joins the conversion queue
+        return ckbtcEquivalent(slice without TTI)
+      case #unknown:
+        pendingBurns.add(rid, fromFree, fromBorrower, fromLender)            // resolved by memo; totals stay debited meanwhile
+        return 0
+      case #err(_):
+        reserveFreeIS.totalIS += fromFree ; borrowerVault.totalIS += fromBorrower ; lenderVault.totalIS += fromLender
+        return 0
+
+
+
+16.6 Default Seizure (3% Fee) & Lazy Revival with Locked Shares, Re-Quote & Third-Party
+Settlement
+  seizeOnDefault(loan, now):                                           // at LTV >= 90% or unpaid maturity; idempotent by loan id
+    fee       = ceilDiv(loan.debt * DEFAULT_FEE_BPS, 10_000)           // 3% of the debt, once, non-refundable
+    recovered = forecloseNonISCollateral(loan, loan.debt + fee)     // oracle value, no market sale; surplus returned
+    debtGap   = max(0, loan.debt - recovered)                   // collateral covers the debt first,
+    feeGap    = fee - min(fee, max(0, recovered - loan.debt)) //     then the fee
+    v = V_IS_recoverable(now)                                  // IS amounts below are ceilDiv(usd, v) in IS base units
+    if loan.guarantor == null:                                 // self-guaranteed: the borrower's own IS
+      moveIS(loan.borrowerIS, reserveFreeIS, ceilDiv(feeGap, v))                     // unpaid fee: kept by the Reserve
+      shares = moveISToVault(loan.borrowerIS, borrowerVault, ceilDiv(debtGap, v))    // revivable part
+      // if the borrower's IS runs short, the remainder is a credit loss (I-34)
+    else:                                                      // third-party guarantor: the deficit only, never the fee
+      shares = moveISToVault(loan.guarantorIS, lenderVault, ceilDiv(debtGap, v))
+    if debtGap > 0:
+      openDefaultRecord(loan, baseDeficit = debtGap, initialIS = ceilDiv(debtGap, v), shares,
+                          seizureEpoch = epochOf(now))                 // pushed at the FIFO tail
+    closeLoan(loan)                                                    // the loan is closed: nothing more is owed
+
+  reviveDefaultedPosition(caller, defaultId, fraction, maxPay, now):            // fraction in (0, SCALE]
+    if not inFlight.tryAdd(caller): return #err(#Busy)
+    try:
+      rec = borrowerDefaults.get(defaultId)
+      if rec == null or rec.status != #Open or rec.borrower != caller or rec.lockedShares > 0:
+        return #err(#NotRevivable)
+      curEp = epochOf(now)
+      if curEp - rec.seizureEpoch >= REVIVAL_MAX_EPOCHS:
+        popExpiredDefaultsFIFO(curEp, 32)                              // kept: the call returns normally (a trap would undo it)
+        return #err(#WindowClosed)
+      shares = mulDiv(rec.sharesRemaining, fraction, SCALE)
+      q = quoteRevival(rec, shares, fraction, curEp, sigmaCap = MAX)
+      if q.total == 0: return #err(#NothingToRevive)
+      if q.total > maxPay: return #err(#QuoteAboveMax(q.total))
+      rec.lockedShares := shares                                // debit before await: no other revival or FIFO pop can use
+      emit RevivalLocked(defaultId, shares, q.total)            //   these shares; a Tier-2 burn still applies σ to them
+      paid = try await pullICRC2(caller, rec.debtAsset, q.total, memo = revivalKey(defaultId, curEp))
+             catch _ { #unknown }
+      switch paid:
+        case #rejected:
+          rec.lockedShares := 0 ; emit RevivalRolledBack(defaultId)
+          return #err(#PaymentFailed)
+        case #unknown:
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                          Page 18 of 30
+            rec.status := #PaymentPending                              // resolveRevival(defaultId) settles or unlocks it
+            return #err(#Pending)                                      //   after checking ICRC-3 history for the memo
+        case #ok or #duplicate: ()
+      q2 = quoteRevival(rec, shares, fraction, curEp, sigmaCap = q.sigma)            // σ now, never above the quoted σ
+      settleRevival(rec, shares, q2)
+      if q.total > q2.total: claimable[caller][rec.debtAsset] += q.total - q2.total   // overpayment refunded, no await
+      rec.sharesRemaining -= shares ; rec.recoveredCash -= q2.refund ; rec.lockedShares := 0
+      if rec.sharesRemaining == 0 and rec.recoveredCash == 0: rec.status := #Revived
+      emit BorrowerPositionRevivedLazy(defaultId, caller, q2.survivedIS, q2.survivedDebt, q2.penalty,
+                                       curEp - rec.seizureEpoch)
+      return #ok(q2)
+    finally:
+      inFlight.remove(caller)
+
+  quoteRevival(rec, shares, fraction, curEp, sigmaCap):
+    vault          = rec.guarantor == null ? borrowerVault : lenderVault      // the vault that holds the seized IS
+    sigma          = min(vault.totalIS * SCALE / vault.totalShares, sigmaCap)
+    survivedIS     = shares * sigma / SCALE                                   // floor
+    survivedDebt = ceilDiv(rec.baseDeficit * survivedIS, rec.initialIS)
+    refund       = rec.guarantor == null ? 0 : mulDiv(rec.recoveredCash, fraction, SCALE)
+                                                               // what the guarantor already paid back through Auto-Recovery
+    debtBase       = survivedDebt + refund
+    billable       = max(0, curEp - rec.seizureEpoch - REVIVAL_GRACE_EPOCHS)          // first 24 h at the seizure price
+    penalty        = ceilDiv(debtBase * billable, REVIVAL_SLOPE_EPOCHS)                 // then exactly 3% / day
+    return {sigma; survivedIS; survivedDebt; refund; penalty; total = debtBase + penalty}
+
+  settleRevival(rec, shares, q):                                       // effects in other canisters are idempotent messages keyed
+    if rec.guarantor == null:                                          //   by revivalKey; the record stays #Settling until acked
+      releaseISFromVault(borrowerVault, shares, q.survivedIS, to = rec.borrower)
+      A_liquid[rec.debtAsset] += q.survivedDebt + q.penalty    // self-guaranteed: 100% to the Reserve
+    else:
+      g = rec.guarantor
+      releaseISFromVault(lenderVault, shares, q.survivedIS, to = g)                 // g's seized IS returns to g, never to the borrower
+      toReserve = q.penalty * 40 / 100
+      A_liquid[rec.debtAsset] += q.survivedDebt + toReserve
+      claimable[g][rec.debtAsset] += q.refund + (q.penalty - toReserve)   // refund of fees already spent + 60% of the penalty
+    // cash received in a non-ckBTC asset joins the Deferred Conversion Queue (§5.2b)
+
+
+
+16.7 FIFO Expiry Sweep
+
+  popExpiredDefaultsFIFO(curEp, maxSteps):                             // O(1) per step; called by revivals and Tier-2 burns
+    steps = 0
+    while steps < maxSteps and not fifo.isEmpty():
+      rec = borrowerDefaults.get(fifo.peekFront())
+      if curEp - rec.seizureEpoch < REVIVAL_MAX_EPOCHS: break // FIFO: every later record is younger
+      if rec.lockedShares > 0 or rec.status == #PaymentPending: break  // a quoted revival settles first
+      fifo.popFront()
+      if rec.guarantor == null and rec.sharesRemaining > 0:    // self-guaranteed: surviving IS -> ReserveFreeIS
+        remIS = rec.sharesRemaining * borrowerVault.totalIS / borrowerVault.totalShares
+        moveISBetweenSubVaults(borrowerVault, rec.sharesRemaining, reserveFreeIS, remIS)
+        emit DefaultExpiredToReserveFreeIS(rec.id, remIS)
+      // third-party record: only the borrower's revival right ends;
+      // the guarantor's IS stays in LenderRecoveryVault (no expiry, keeps recovering at 0% penalty)
+      rec.status := #Expired
+      steps += 1
+
+
+
+16.8 Self-Financed Loans: Quote, Reserve Excess & Tranche-B Interest
+
+  selfFinancedQuote(caller, isPledged, wantA, wantB, now):           // lending-core; read-only quote
+    x       = isPledged * ttiPerIS_safe() / SCALE                     // TTI contained in the pledged IS (look-through)
+    r       = redemptionRate()                                        // min($10,000, b) in Phase 1; 0.95 × b in Phase 2
+    capA      = r * x * 80 / 100                                 // tranche A: ckBTC only, no interest
+    capAB     = V_IS_reserve(now) * isPledged / SCALE * 80 / 100 // A + B: 80% LTV on the whole IS
+    a         = min(wantA, capA)
+    bAmt    = min(wantB, capAB - a)
+    neutral = max(0, r * x - a)                                        // part of B that leaves redemption liquidity untouched
+    beyond = max(0, bAmt - neutral)                                    // part of B that draws on the Reserve excess
+    if beyond > reserveExcess(now): return #err(#LiquidityLimit)
+    if bAmt > machineCapacityExcluding(caller): return #err(#MachineCapacity)              // 1:1; caller's own shares excluded
+    return #ok({a; bAmt; neutral; beyond})
+
+  reserveExcess(now):                                          // E = A_free - Q - buffer (D-13)
+    // Q = r × TTI_free + Σ max(0, r × x_i - L_i), maintained incrementally on every mint, redemption,
+    // loan, repayment and seizure (O(1) per change); recomputed in full by the audit endpoint
+    return A_free_total() - Q - bufferD13()
+
+  routeTrancheBInterest(loan, paid):                                   // tranche-B interest, paid at the full scarcity APR
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                          Page 19 of 30
+      rebate    = paid / 2                                             // 50% back to the borrower
+      toMachine = paid - rebate                                        // 50% to the machine's participants
+      claimable[loan.borrower][loan.asset] += rebate
+      own   = machineShares[loan.borrower]
+      delta = toMachine * SCALE / (machineTotalShares - own)           // > 0: own shares never cover one's own loan
+      machineIndex += delta                                            // O(1) credit to every participant
+      machineOffset[loan.borrower] += own * delta / SCALE              // cancels the borrower's cut on his own loan
+      // the Reserve receives nothing from self-financed loans
+
+
+
+
+17. Complete Protocol Invariants ( I-01 – I-38 )
+ ID        Invariant                   Mandatory protocol requirement
+
+ I-01      Native Scarcity &            TotalMinted ≤ 10,000.00000000 TTI ; fractional mints from 0.0001 TTI . No protocol operation
+           Precision                   burns TTI; returned TTI is re-issued only by auction; once the primary mint closes, Cactive + Returned-
+                                       TTI Vault = 10,000 TTI .
+
+ I-02      Two-Phase Redemption        Only active TTI redeems: min($10,000, b) while the primary mint is open, 0.95 × b after it closes.
+                                       No redemption fee.
+
+ I-03      Reserve Principal &         Exactly $10,000 × q reaches the Reserve; creator margin = ⌈$20,000·q·100/99⌉ − $20,000·q for
+           Creator Margin              both paths, paid on top and never drawn from Reserve principal.
+
+ I-04      Crowdsourced On-            No Core pool pre-created at $0 ; dormant whitelisted pairs instantiate only on ≥ $100.00 per side at
+           Demand Pools                XRC parity (one-transaction deposit or refundable Bootstrapping Vault); unvetted tokens stay in
+                                       Satellite pools.
+
+ I-05      No LP Lock & Floor          No LP lock; MINIMUM_LIQUIDITY = 1,000 IS burned at genesis; tracked reserves ignore direct
+                                       ledger donations.
+
+ I-06      Cross-Stable Firewall        ckUSDT/ckUSDC permanently banned; a > 2% XRC stablecoin deviation quarantines only that
+                                       stablecoin's live pools.
+
+ I-07      Netted 50/50 Zap & Anti-    Allocates across live healthy pools only, runs ≤ 1 netted swap per deficit asset, skims fref(1 − wk) ,
+           Arb                         prices ΔIS at conservative market NAV (quarantined pools included) and enforces the one-epoch
+                                        mintedInEp guard.
+
+ I-08      Quarantine Continuity       Quarantined pools reject direct mints, skip In-Zaps, and deliver pro-rata slices in kind on burn and fee
+                                       claims.
+
+ I-09      100% Pro-Rata Out-Zap       Burning ΔIS unlocks σ = ΔIS / SIS of every live Core pool before shortest-hop RAM swaps (≤ 6
+                                       ledger transfers).
+
+ I-10      Constant-k Fee              Swap fees never enter pool reserves ( k' ≥ k ); every fee splits exactly 70% LPs / 20% creator / 10%
+           Skimming & Split            PPL, remainders to LPs; no double collection on burn.
+
+ I-11      token × time                Epoch payouts satisfy Σa Ra,ek ≤ Fek for every token and epoch, verifiable via ICRC-3 logs.
+           Conservation
+
+ I-12      Eligibility Completeness    Wallets, the 3 seizure sub-vaults, guarantor subaccounts, the Auto-Compound vault and PPL accrue
+                                       epoch fees; only MINTING_ACCOUNT is excluded.
+
+ I-13      Dual-Valuation Boundary     DEX mintIS , Auto-Compound and PPL use VISmarket ; Reserve, lending, Auto-Recovery and Phase-E
+                                       machines use VISreserve ; TTI collateral is valued at rredeem .
+
+ I-14      Non-Circular Look-          TTI reached through Reserve IS is removed from Ceff , not counted as an asset; the Returned-TTI
+           Through b                   Vault is outside Cactive ; unpaid revival penalties never enter Reff .
+
+ I-15      Segregated Property         Spendable cash ( Aliquid ), borrower and trader escrows, IS sub-vaults, PPL and the creator's accrued
+           Books                       fees never commingle.
+
+ I-16      80% / 87% / 90%             Loans originate ≤ 80% LTV, enter the Yellow Zone at 87% LTV, and are foreclosed or seized at 90% LTV.
+           Discipline
+
+ I-17      First-Loss / Second-        Guarantor IS is seized into LenderRecoveryVault only for a verified post-foreclosure
+           Loss                         Deficit > 0 .
+
+ I-18      Non-Liquidating Seizure      IS seizure moves ledger title to proportional sub-vaults in O(1) without burning IS or removing
+                                       AMM depth; foreclosure never sells collateral on a market.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                            Page 20 of 30
+ ID       Invariant                    Mandatory protocol requirement
+
+ I-19     Priority Tier-2 Burn         Triggered only when free cash = 0; burns ReserveFreeIS → BorrowerDefaultVault →
+                                        LenderRecoveryVault ; sized on non-TTI value; extracted pool TTI moves to the Returned-TTI Vault
+                                       (never retired).
+
+ I-20      ReserveFreeIS -Only         Seized- IS auctions draw only from unencumbered ReserveFreeIS and ban TTI bids.
+          Seized- IS Auctions
+
+ I-21     Non-Rehypothecation &        One IS unit never backs two machines at once; Σm ExposureCapm ≤ 80% of Reff .
+          Caps
+
+ I-22     Real Reserve Funding         Every loan disburses settled, unencumbered Reserve cash; no synthetic assets.
+
+ I-23     Atomic Shared-Route          Concurrent loans, redemptions, conversions and treasury swaps never double-reserve the same cash
+          Locks                        or AMM depth.
+
+ I-24     Rate Subordination           Scarcity APR premiums never override a NewLoanHeadrooma = 0 hard stop.
+
+ I-25     Async Idempotence            Debit or lock before await ; locks released on every path; ICRC-1 deduplication; idempotency keys for
+                                       every cross-canister settlement; no trap after a change that must persist; unknown outcomes
+                                       resolved, never blindly restored.
+
+ I-26     Clean Genesis                Ledger, pools, Reserve, auctions and loans start empty; no legacy state is imported and no import
+                                       endpoint exists.
+
+ I-27     Fractional Dual-Path         Path A (~ $2.0202 at 0.0001 TTI ) and Path B (~ $3.0202 ) keep exact $10,000 × q Reserve
+          Mint                         backing, the same creator margin per TTI, and 100% minter ownership of the committed capital.
+
+ I-28     Batched 15-Minute            Each epoch is routed at most once; Auto-Recovery buys back LenderRecoveryVault IS at 0%
+          Router                       penalty; Auto-Compound and PPL deposits are single-batch O(1).
+
+ I-29     Proportional Survival        Any Tier-2 burn scales surviving IS and base buyback debt identically through σvault , locked revival
+          Index                        shares included.
+
+ I-30     Lazy ÷ 3,200 Revival &       Every default charges the borrower a 3% fee once, never a guarantor. Revival costs the seizure value
+          FIFO                         for 24 h, then ⌈DebtBase × (Δe − 96) / 3,200⌉ more, computed on demand only; revived IS
+                                       goes to its owner (borrower if self-guaranteed, guarantor otherwise); the Reserve is never paid twice
+                                       for the same deficit; expiry at Δe = 3,296 in strict FIFO order moves only self-guaranteed IS to
+                                        ReserveFreeIS .
+
+ I-31     Fixed TTI Fee                 0.000001 TTI per TTI ledger transfer and per internal debit of a user's TTI, to
+                                        CREATOR_FEE_ACCOUNT .
+
+ I-32     Permanent Liquidity          PPL IS is non-transferable and non-burnable, is deposited only into live healthy pools, and is
+                                       excluded from Reserve accounting.
+
+ I-33     One-Way ckBTC                The Reserve converts only non-ckBTC → ckBTC, only through internal Core pools, within 150 bps of
+          Conversion                   XRC; it sells ckBTC only to pay a redemption or disburse a loan in a requested asset.
+
+ I-34     Acquisition Coverage         The Reserve valued in ckBTC ÷ the ckBTC acquired with the principal of active TTI ≥ 1, except through
+                                       credit losses beyond second-loss guarantees or relative moves of assets not yet converted; published
+                                       live.
+
+ I-35     Ratio Preservation           Only swaps move a pool price. Every liquidity add or remove (users, Auto-Compound, PPL, Tier-2
+                                       burns, delisting) preserves the pool ratio within rounding or reverts.
+
+ I-36     Auction Discipline           Returned-TTI auctions start only after the primary mint closes; nothing is re-issued below $10,000 or
+                                       the reserve price; settlement follows the mint rule ( 2B ÷ 0.99 , pooled).
+
+ I-37     Self-Financed Liquidity      Tranche A ≤ 80% × rredeem × the TTI contained in the pledged IS , in ckBTC, with no interest. The part
+          Neutrality                   of a self-financed loan beyond rredeem × the TTI it locks is disbursed only from the Reserve excess
+                                        E = Afree − Q − buffer ; no self-financed loan can leave the Reserve unable to pay the redemption
+                                       value of every free TTI.
+
+ I-38     Self-Financed Interest &     Self-financed loans pay the Reserve nothing; tranche-B interest splits 50% rebated to the borrower and
+          Machine                      50% to the machine's participants pro rata, the borrower's own shares excluded; outstanding tranche
+                                       B ≤ the machine's capacity at 1:1, a borrower's own shares not counted.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                          Page 21 of 30
+18. Launch Parameter Defaults & Governance Bounds ( D-01 – D-26 )
+ ID       Parameter                 LAUNCH DEFAULT (day-1 target)                                 Permitted bound
+
+ D-01     Fractional Mint &         MIN_MINT_TTI = 0.0001 TTI ( $1.00 Reserve); exact             10,000 TTI immutable; MIN_MINT_TTI
+          Creator Margin            $10,000 × q Reserve; 1% gross margin on $20,000 × q ,         10−5–10−2 TTI; margin: protocol upgrade
+                                   both paths; 1 IS = $20k genesis                                only
+
+ D-02     One-Way ckBTC            At mint: on; Deferred Conversion Queue: on (passive            Toggle via 48–72 h timelock; slippage cap ≤
+          Conversion               holdings, foreclosed collateral, non-ckBTC proceeds);          150 bps; slice impact 25–200 bps
+                                   internal Core pools only, ≤ 2 hops; ≤ 150 bps vs XRC; slice
+                                   impact ≤ 100 bps, one slice per asset per epoch
+
+ D-03     Eligible Core            6 NNS assets, up to 14 uniform x · y = k pairs created         MAX_CORE_POOLS = 16 (ceiling 20);
+          Blueprint                on demand (no $0 pools at genesis)                             MAX_CORE_ASSETS = 8 ; hub-anchored
+                                                                                                  expansion
+
+ D-04     Cross-Stable              ckUSDT/ckUSDC permanently excluded from PCore                 Explicit protocol upgrade
+          Firewall
+
+ D-05     Epoch Length ( T )       15 minutes ( 900,000,000,000 ns ; 96 epochs/day)               5 min ≤ T ≤ 24 h; only while no default
+                                                                                                  record is open, or with an upgrade
+                                                                                                  converting stored epochs;
+                                                                                                  REVIVAL_MAX_EPOCHS rescaled
+
+ D-06     Swap Fee, Split &         30 bps uniform; 70% LPs / 20% creator / 10% PPL;              Fee 5–100 bps; split: protocol upgrade only;
+          Zap Impact                maxZapImpactBps = 100                                         zap impact 25–300 bps
+
+ D-07     Second-Loss IS           Mandatory 1:1 IS guarantee (self-pledged or third-party)       Optional standalone tier ≤ 50% LTV via
+          Mandate                  at VISreserve                                                  governance
+
+ D-08     Loan & Revival Split     60% guarantor / 40% Reserve on loan interest and revival       40% ≤ guarantor share ≤ 80%
+                                   penalties
+
+ D-09     Haircuts & XRC            ckUSDC/ckUSDT : 2%; ckBTC/ckETH : 10%; TTI: 5% on             Collateral haircuts 0–40%; hIS 0–20%
+          Cache                     rredeem ; ICP: 15%; hIS : 0%; XRC timer 60 s, max age 120 s
+
+ D-10     Default Fee              3.0% of the debt, once per default, non-refundable →           3.0–8.0% (below 3%, the 24 h grace
+                                   Reserve: from non- IS collateral first, then the borrower's    becomes exploitable in volatile markets)
+                                   own IS ; never charged to a third-party guarantor
+
+ D-11     Quarantine Triggers      Volatile: density drop > 30% or XRC depeg > 15%;               Volatile 5–25%; stablecoin 1–5%
+                                   stablecoin leg: XRC deviation > 2% from $1.00
+
+ D-12      ReserveFreeIS           95% of VISrecoverable ; non-TTI Core assets only               Floor ≥ 80%; TTI bids permanently banned
+          Auction Floor
+
+ D-13     Credit Protection        24 h stressed window + 10% free-cash buffer                    1 h – 7 d; buffer 5–25%
+          Horizon (H)
+
+ D-14     Scarcity APR Curve       2% base + 8% slope to the 80% kink + 60% jump + 3%             Hard APR cap ≤ 100%
+                                   second-loss fee
+
+ D-15     TWAP Window              4 closed epochs (1 hour)                                       2–96 epochs
+
+ D-16     Aggregate DeFi Risk      Lending cap = 65% of Reff ; aggregate multi-machine cap ≤      Strictly ≤ 85% of Reff
+          Budget                   80% of Reff
+
+ D-17     Pool Opening              $100.00 per side ( $200.00 total) at XRC parity (±50 bps),    $50 ≤ SideUSD ≤ $10,000 ; parity 10–100
+          Threshold                one transaction or Bootstrapping Vault                         bps
+
+ D-18     Batched Router           Every 15 minutes, at most once per epoch; batch floor          Floor $0.10 – $50.00 ; Auto-Recovery
+                                    $1.00 ; Auto-Recovery penalty 0%; PPL pass on                 penalty fixed at 0%
+
+ D-19     Yellow-Zone Margin       87.0% LTV warning (80% origination / 90% seizure)              82% ≤ Yellow-Zone LTV ≤ 89%
+          Call
+
+ D-20     Lazy Revival Curve       24 h at the seizure price (96 epochs), then 3.00% / day        Grace ≤ 24 h; 3–5% / day; max premium
+                                   ( ÷ 3,200 epochs at 15 min); FIFO closure at +100% (34 d       50–200%
+                                   8 h)
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                          Page 22 of 30
+ ID         Parameter                  LAUNCH DEFAULT (day-1 target)                                   Permitted bound
+
+ D-21       Fixed TTI Fee              0.000001 TTI (100 base units) → creator                         Protocol upgrade only
+
+ D-22       Phase-2 Payout             95% of b                                                        Protocol upgrade only
+
+ D-23       Returned-TTI               Sealed, pay-as-bid, 24 h; min bid 0.001 TTI ; ≤ 10 bids per     Duration and bid limits via timelock; floor
+            Auctions                   principal; floor $10,000 ; reserve price = max( $10,000 ,       and settlement rule: protocol upgrade only
+                                       24-h average P̄TTI , P̄TTI at close); deposit
+                                       2 × price × qty ÷ 0.99
+
+ D-24       Pair Delisting Notice      5 days                                                          ≥ 5 days
+
+ D-25       Self-Financed              80% × rredeem × TTI contained in the pledged IS ; ckBTC         Ratio 50–80%; no interest: protocol upgrade
+            Tranche A                  only; no interest                                               only
+
+ D-26       Self-Financed              A + B ≤ 80% LTV on VISreserve ; scarcity APR; 50% rebated to    LTV ≤ 80%; split: protocol upgrade only;
+            Tranche B &                the borrower / 50% to the machine; machine coverage 1:1,        coverage ≥ 1:1
+            Machine                    borrower's own shares excluded; beyond the locked TTI's
+                                       redemption value only from E
+
+
+
+PA RT I I
+
+
+Design Review, Engineering Checklist & 66-Test Conformity
+Suite (v2.4)
+
+19. Design Rationale & Known Trade-Offs
+ Choice                             Why                                                    Trade-off accepted
+
+ Fractional Dual-Path mint          Entry from about $2.02 ; the same margin per TTI       Path B ties up 50% more capital; its extra liquidity
+                                    on both paths; Path B delivers wallet TTI at the       deepens non-TTI pools.
+                                    mint price.
+
+ One Global IS                      One fungible LP token, O(1) fee accounting, one        TTI minters share the impermanent loss of every Core
+                                    exit flow.                                             pool (judged small).
+
+ On-demand pools                    No dead pools in the UI or the zap math; any user      The first LPs of a pair carry thin-pool risk until depth
+ ( $100 + $100 )                    can open a whitelisted pair.                           grows.
+
+ One-way ckBTC Reserve              The Reserve tracks Bitcoin; internal routes keep       b follows BTC down as well as up; conversions cost 30
+                                    conversion fees in-house; no third-party slippage      bps plus impact, borne by the minter at mint and by the
+                                    or 0.30% fee leaves the protocol.                      Reserve afterwards.
+
+ Phase-2 payout at 95% of           Each exit leaves 5% behind, raising b for holders      At the Phase-1 → Phase-2 boundary, while b <
+ b                                  who stay.                                              $10,526.32 , redeeming just before the primary mint
+                                                                                           closes pays more than just after it.
+
+ Sealed pay-as-bid                  Price discovery after the mint; nothing re-issued      Bidders shade their bids; deposits of
+ auctions                           below $10,000 ; each settlement deepens TTI            2 × price × qty ÷ 0.99 stay locked for up to 24 h.
+                                    pools.
+
+ 15-minute epochs                   Fresh fee accrual and quick guarantor recovery.        More timer executions; inter-canister transfers happen
+                                                                                           only in Pass 1 while some guarantor is impaired, so the
+                                                                                           cost stays low.
+
+ Second-loss credit, 1:1            No liquidation cascades; borrowers keep a              Guarantee and collateral fall together in a crypto-wide
+  IS guarantee,                     forgiving path; guarantors earn 60% of interest.       crash. A Reserve loss needs the foreclosed collateral
+ foreclosure without                                                                       to recover less than the loan × the guarantee's own
+ selling                                                                                   drawdown (e.g., below 30% of the loan if IS fell 30%)
+                                                                                           — a gap well beyond the 90% trigger. Retained altcoins
+                                                                                           convert to ckBTC.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                  Page 23 of 30
+ Choice                          Why                                                       Trade-off accepted
+
+ 3% default fee + 24 h           A borrower caught by a flash crash takes the              The Reserve grants an option worth about 0.84%
+ revival at the seizure price    position back for 3%, once; the 3% goes to the            (2%/day volatility) to 2.64% (5%/day) of the seized
+                                 Reserve, not to a liquidator; O(1), no per-epoch          value, below the 3% fee; a sharp rebound right after a
+                                 loops.                                                    crash can make the first 24 h worth more than
+                                                                                           modeled.
+
+ Self-financed loans & the       An LP borrows against his own TTI at no cost and          The Reserve earns nothing on these loans; the loop
+ borrow–mint loop                no risk to holders; each loop turn sends half of the      concentrates mint supply on those who use it (about
+                                 loan back into the Reserve and half into pool             1.66× with tranche A, up to about 4.8× with B); tranche
+                                 depth, and fills the mint; the machine earns half the     B is bounded by the Reserve excess and the machine's
+                                 tranche-B interest for carrying the porte-à-faux.         capacity.
+
+ Clean genesis                   Standard ICRC-1/2/3 ledger from block 0; no               Legacy holders are settled manually, off-protocol.
+                                 legacy edge cases in the protocol.
+
+
+
+
+20. Security & Adversarial Audit Matrix
+ Attack surface                 Threat scenario                                   Mandatory defense
+
+ 1. Off-market pool             An attacker opens a dormant pair at a             XRC parity within ±50 bps on both sides with a fresh cache;
+ creation                       skewed ratio to arbitrage Global IS NAV.          conservative min(Poracle, Ppool) share pricing.
+
+ 2. Bootstrapping Vault         A user pledges into a dormant pair and            Fee-free withdrawal before instantiation; matched instantiation
+ griefing                       changes their mind.                               consumes only balanced parity amounts.
+
+ 3. Zombie default              Old abandoned defaults dilute recently            FIFO expiry into ReserveFreeIS ; Tier 2 burns ReserveFreeIS
+ dilution                       defaulted borrowers during a Tier-2 burn.         first.
+
+ 4. Premature seized- IS        Auctioning IS while a borrower or                 is-auction.mo draws only from ReserveFreeIS .
+ auction                        guarantor still holds revival or recovery
+                                rights.
+
+ 5. Micro-mint rounding         Spamming 0.0001 TTI mints or partial              Ceiling on the creator margin, SurvivedDebt and
+ siphon                         revivals to extract rounding dust.                Penalty(Δe) ; floor on ΔIS and SurvivedIS .
+
+ 6. Core defenses               First-depositor inflation, quarantine dilution,   MINIMUM_LIQUIDITY burn; quarantined NAV in the
+ retained                       stablecoin depeg, XRC staleness, async re-        denominator; no ckUSDT/ckUSDC pool; 60 s XRC cache with
+                                entrancy.                                         120 s max age; debit-before- await and inFlight locks.
+
+ 7. Revival payment race        A Tier-2 burn or a second revival call lands      Shares locked before the await ; σ still applies to them;
+                                while the revival payment is in flight.           settlement re-quotes at min(σnow, σquoted) and refunds
+                                                                                  overpayment; a rejected payment unlocks; an unknown one is
+                                                                                  resolved through ICRC-3 history.
+
+ 8. Rolled-back expiry          An expired revival pops the FIFO head and         The call returns #err(#WindowClosed) normally, so the pop
+                                then traps, undoing the pop.                      persists.
+
+ 9. Third-party expiry leak     A third-party record expires and the sweep        The sweep moves only self-guaranteed IS ; a third-party expiry
+                                moves the guarantor's IS out of                   ends the borrower's right only.
+                                LenderRecoveryVault .
+
+ 10. Reserve double             A borrower revives after the guarantor            The recovered part of the payment is refunded to the guarantor;
+ collection                     already bought back part of the seized IS ;       the revived IS goes to the guarantor, never to the borrower.
+                                the Reserve is paid twice for the same
+                                deficit.
+
+ 11. Router replay              A duplicate timer call routes the same            lastRoutedEpoch committed before any await ; settlement
+                                epoch twice.                                      idempotent by epoch; unknown transfers retried with the same
+                                                                                  memo and created_at_time .
+
+ 12. Conversion price           An attacker skews ckBTC/Asset just                Slice size bounded by impact; execution bounded by 150 bps vs
+ manipulation                   before a Reserve conversion slice.                XRC with explicit minOut ; one slice per asset per epoch; a
+                                                                                  failed check returns the slice untouched.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                               Page 24 of 30
+ Attack surface                Threat scenario                                   Mandatory defense
+
+ 13. Accidental TTI burn       A user sends TTI to the minting account,          The frontend refuses that destination; no protocol flow burns
+                               which the ICRC-1 ledger treats as a burn.         TTI.
+
+ 14. Auction sniping &         Late bids exploit visible order books; bids       Sealed bids published only after close; reserve price uses both
+ shading                       just above a stale price.                         the 24-h average and the closing P̄TTI ; firm bids with full
+                                                                                 deposits.
+
+ 15. Redemption retry          A client retries a redemption whose first             redemptionKey(caller, nonce) ; ledger deduplication; a
+ double-pay                    transfer outcome was unknown.                     processed key returns its first result.
+
+ 17. Liquidity drain           Loans lend out the cash that backs                Redeemable-value rule: tranche A and any part up to the locked
+ through loans                 redeemable TTI; redeemers end up in the           TTI's redemption value are neutral; only the part beyond draws
+                               Tier-3 queue.                                     on E , refused if E would go negative ( I-37 ).
+
+ 18. Self-dealing on           A borrower deposits into the machine to           Offsetting entry on his own shares; his shares never count
+ machine interest              collect part of his own tranche-B interest, or    toward his own coverage ( I-38 ).
+                               to cover his own loan.
+
+ 16. Strategic default         A borrower lets a loan default on purpose to      The 3% default fee is non-refundable and exceeds the modeled
+                               hold a cheap call on IS .                         value of the revival right (≤ 2.64% at 5%/day volatility); D-10 (≥
+                                                                                 3%) and D-20 (grace ≤ 24 h, ≥ 3%/day) keep it that way.
+
+
+
+
+21. Engineering Checklist by Phase
+ 1. Phase 1 — Launch: deploy the standard ICRC-1/2/3 tti-ledger (fee 100 base units, fee collector =
+      CREATOR_FEE_ACCOUNT , minting account = reserve-core , no initial balances); dex-is-core (custom is-ledger.mo with
+      MINIMUM_LIQUIDITY , 15-minute epochs and mintedInEp guard; on-demand dex.mo + bootstrap-vault.mo ; is-zap.mo ;
+      fee-split.mo with the fixed TTI fee on internal debits; ppl.mo ; router Passes 3 and later 2); reserve-core (fractional
+      liquidity-mint.mo with the creator margin; ckbtc-conversion.mo with the Deferred Conversion Queue;
+      reserve-valuation.mo with look-through b, Atransit and the acquisition-coverage ratio; redemption Tiers 1 and 3); React
+      flows (mint slider with leg breakdown, redemption panel, Reserve breakdown, dormant-pair bootstrapper, refusal of the
+      minting-account destination); PocketIC suite for every Phase-1 test.
+
+ 2. Phase 2 — Auctions: auction.mo (sealed bids, deposits, publication at close, ranking, block sale of small lots,
+      settlement by the mint rule, refunds to DEX balances); primary-mint close with the remainder carried into the first lot;
+      Phase-2 redemption switch; auction UI.
+ 3. Phase 3 — Credit: lending-core (segregated collateral, 80 / 87 / 90, guarantor subaccounts, FIFO guarantor exit
+      queues, scarcity APRs); seizure-vaults.mo + guarantee.mo (three sub-vaults with O(1) survival index, FIFO expiry, Tier-
+      2 burn); revival with locked shares and third-party settlement; self-financed tranches A and B with the redeemable-value
+      rule ( Q maintained incrementally); the lending machine (shares, survival index, exit queue, tranche-B interest routing
+      with borrower exclusion); router Pass 1; is-auction.mo ; foreclosed-collateral conversion; credit dashboard; independent
+      audit before launch.
+
+ 4. Phase 4 — Yield & assets: Auto-Compound (router Pass 2), Satellite pools, Core asset expansion.
+
+ 5. Phase E: separate specification for margin, futures and perpetual machines.
+
+
+
+22. Integration & Intent-Conformity Acceptance Test Suite ( T-01 – T-66 )
+Every test MUST pass in automated multi-canister PocketIC integration testing with live ICRC-1/ICRC-2 ledgers and a mock
+XRC. A test whose module has not shipped in the current phase instead asserts that the module's endpoints reject.
+REFERENCE amounts are in USD at mock XRC rates.
+
+
+Group A — Dual-Path Minting, Creator Margin, Cap & ckBTC Reserve ( T-01 – T-08 )
+ ID        Scenario / procedure                                              Mandatory pass assertion
+
+ T-01      Path A pooled mint (1 TTI, $20,202.02 ): approve                  Exactly $10,000.00 ckBTC to the Reserve; exactly $202.02
+           $10,202.02 ckBTC + $10,000 ckUSDC into                            ckBTC to CREATOR_FEE_ACCOUNT ; $20,000 Global IS minted; no
+           TTI/ckUSDC .                                                      lock.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                                Page 25 of 30
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-02     Path B unpooled mint (1 TTI, $30,202.02 ): approve               Exactly $10,000.00 Reserve + $202.02 creator (same as Path A);
+           $20,202.02 ckBTC + $10,000 ckUSDC targeting                     1 TTI in the wallet + $20,000 Global IS ( $30k owned); net cost =
+           ckBTC/ckUSDC .                                                   $202.02 + zap fees.
+
+ T-03     Non-holder direct IS entry: deposit $10k ckETH + $10k            No creator margin; IS minted at VISmarket ; the 50% zap leg
+          ICP into ckETH/ICP with 0 TTI.                                   deepens live TTI/* pools; swap and zap fees split 70 / 20 / 10.
+
+ T-04     Cap & re-auction: mint exactly 10,000 TTI in 1-TTI mints,        Creator margins total $2,020,202.02 ( $2,020,202.0203 at the 8-
+          attempt a further 10−8 TTI primary mint, then redeem 50          decimal USD scale, before asset rounding); the extra mint rejects;
+          TTI and re-auction them.                                         re-auction restores Cactive without changing TotalMinted .
+
+ T-05     No Reserve asset ceilings: mint 500 TTI with 100% ICP            All mints succeed with no asset-ratio rejection; the ICP is held and
+          reserve legs while no internal ICP → ckBTC route exists.         enqueued for conversion.
+
+ T-06     No DCA: with a 100% ckBTC Reserve, advance 90 days               The ckBTC balance stays bit-for-bit identical.
+          across ±60% XRC swings with no mints, redemptions or
+          loans.
+
+ T-07     ckBTC conversion at mint: mint 1 TTI paying the reserve          The Reserve receives exactly $10,000 of ckBTC through
+          leg in ICP with a live ckBTC/ICP pool.                            swapExactOutCore ; the creator receives $202.02 in ICP; the 30
+                                                                           bps fee splits 70 / 20 / 10 inside the protocol; no external call.
+
+ T-08     No LP lock: mint IS , advance 15 min + 1 s, call                 The burn succeeds 100% after the one-epoch guard, with no
+          burnGlobalIS .                                                   penalty.
+
+
+
+Group B — Uniform Engine, Cross-Stable Firewall & Contagion Wall ( T-09 – T-14 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-09     Contagion wall: attempt TTI/MemeCoin or adding                   Both rejected; MemeCoin/ckUSDC deploys only as an isolated
+           MemeCoin/ckUSDC to PCore .                                      Satellite pool outside Global IS .
+
+ T-10     Core roster cap ( MAX_CORE_POOLS = 16 ): instantiate all         16 pools succeed; the 17th is rejected; ckUSDT/ckUSDC is always
+          14 launch pairs + 2 hub pairs for a new asset, then attempt      rejected.
+          a 17th.
+
+ T-11     Cross-stable depeg firewall: drop mock XRC ckUSDT to             Only live */ckUSDT pools quarantine; */ckUSDC and volatile pools
+           $0.96 while ckUSDC = $1.00 .                                    stay 100% live, with no ckUSDC drain.
+
+ T-12     Constant-k skimming & fee split: run 200 random                   k' ≥ k on every pool; exactly 70% of fees to rawFees , 20% to
+           exactIn and exactOut swaps across live pools.                    CREATOR_FEE_ACCOUNT , 10% to pplBasket (remainders to LPs).
+
+ T-13     Conversion guard fallback: push ckBTC/ICP spot 2.5% off          Conversion skipped (beyond the 1.5% guard); the mint succeeds;
+          XRC, then mint paying the reserve leg in ICP (conversion         exactly $10,000 × q of ICP held and enqueued; user and Reserve
+          on).                                                             protected.
+
+ T-14     Genesis MINIMUM_LIQUIDITY & donation defense: first              1,000 units burned at genesis; the donation is ignored by tracked
+          mint + $500k direct token donation + second $100 mint.           reserves; the second minter gets exact fair shares.
+
+
+
+Group C — Netted Basket 50/50 Zap, Anti-Arbitrage & Dual Valuation ( T-15 – T-22 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-15     Genesis & second-pool scaling: open the first pool               The first pool routes 100% direct (no swap); opening the second
+          ( |Plive| = 1 ), then a second pool ( w2 = 0 ).                  routes 50% direct / 50% to the first.
+
+ T-16     Shopping-list netting: deposit $50k ckBTC + $50k ICP             At most one netted swap per deficit token; no opposing swaps;
+          across 14 live pools.                                            instructions < 15% of the 40B DTS limit.
+
+ T-17     Demand convergence: 200 sequential deposits across 3             Live pool weights converge smoothly toward the organic deposit
+          chosen pairs (60% / 25% / 15%).                                  shares.
+
+ T-18     No cross-pool dilution: $300k non-TTI deposit and raw-            VISmarket prevents dilution at $20k spot and never freezes deposits
+          basket exit at TTI spot = $20k and $5k .                         at $5k spot.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                               Page 26 of 30
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-19     Weight-deviation fee: deposit into a 10%-weight pool, wait       A 27 bps imbalance fee is skimmed (70 / 20 / 10); the round trip
+          one epoch, exit single-asset.                                    costs strictly more than a direct swap.
+
+ T-20     One-epoch burn guard & anti-griefing: same-epoch burn; a         Same-epoch burn blocked; only min(amount, mintedInEp[from])
+          1-unit transfer to a whale.                                      carries the cooldown tag; the whale burns its old IS freely.
+
+ T-21     100% Out-Zap Modes A/B/C: burn 5% of SIS across 14 live          Exactly 5% unlocked per pool; Mode C dispatches ≤ 6 ICRC ledger
+          pools in each mode.                                              transfers with no swap fee.
+
+ T-22     Dual-valuation separation: compare mintIS and lending            The DEX uses VISmarket ; Reserve, lending and Auto-Recovery use
+          valuations at TTI spot = $20k , b = $10k .                        VISreserve ; TTI collateral is valued at rredeem .
+
+
+
+Groups D & E — Quarantine Continuity & token × time Fees ( T-23 – T-30 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-23     Quarantine skip & re-weight: quarantine */ckUSDT pools;          Direct mint to a quarantined pool rejected; the healthy mint routes 0
+          compare a direct mint with a healthy-pool mint.                  to */ckUSDT and re-weights across healthy pools.
+
+ T-24     Quarantine anti-dilution denominator: mint and burn during       Quarantined pools' conservative NAV stays in Vtotalmarket ; healthy
+          a */ckUSDT quarantine.                                           legs are not diluted.
+
+ T-25     Quarantine in-kind burn: Mode B burnGlobalIS(ckBTC)              Healthy slices swap to ckBTC; quarantined slices arrive in kind in an
+          during a */ckUSDT quarantine.                                    internal subaccount.
+
+ T-26     Quarantine fee-claim isolation: claimFeesAs(ckBTC)               Healthy fees swap to ckBTC; ckUSDT fees arrive in kind without
+          during a */ckUSDT quarantine.                                    revert.
+
+ T-27      token × time conservation & Sybil neutrality: 50                 Σ Ra,ek ≤ Fek ; no Sybil gain; MINTING_ACCOUNT earns 0; PPL
+          accounts across 20 epochs; one whale vs. 10 split wallets;       accrues like any holder.
+          PPL holding IS .
+
+ T-28     JIT sniper neutralization: a bot mints 10× SIS 2 s before a      It captures ≤ 0.25% of the epoch fees and loses money net of
+          swap and exits after the boundary.                               imbalance and exit fees.
+
+ T-29     No double fee on burn & auto-swap claim: swap across             The burn returns pool principal only; claimFeesAs swaps all 6
+          pools, burn 10% of IS , call claimFeesAs(ckUSDC) .               tokens in RAM, respecting minTotalOut .
+
+ T-30     ICRC-3 independent replay: off-chain replay of 100 epochs        Recomputed balances match on-chain state to the base unit for
+          via icrc3_get_blocks + getClosedEpochProof .                     every account, vault, PPL and the creator account.
+
+
+
+Groups F, G & H — Redemption, Second-Loss Credit & Async Resilience ( T-31 – T-45 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-31     Phase-1 cap: flash-pump TTI spot to $500k at 3,000 TTI (b        Payout capped at $10,000 ; the TWAP ignores the spike; the
+          = $12.5k ), redeem 1 TTI.                                        Reserve buffer stays above 125%.
+
+ T-32     Phase-2 payout: close the primary mint at b = $13,800            Pays $13,110.00 (95% of b); b for the remaining holders rises to
+          with Ceff = 10,000 , redeem 1 TTI.                                $13,800.07 .
+
+ T-33     Tier 1 → Tier 2 zero-cash burn (Phase 3): redeem a claim         Drains the 0.20 cash first, then burns the minimum ReserveFreeIS
+          of 0.50 ckBTC when free cash = 0.20 ckBTC and                    covering 0.30 ckBTC of non-TTI assets; extracted pool TTI moves to
+           ReserveFreeIS holds IS with 0.60 ckBTC of non-TTI               the Returned-TTI Vault ( Cactive reduced, TotalMinted
+          value.                                                           unchanged); b' ≥ b .
+
+ T-34     Tier-3 FIFO queue & zero-headroom stop: exhaust cash             Loan rejected; R1 and R2 are fixed in ckBTC and settle in strict FIFO
+          and all Reserve IS ; queue redemptions R1, R2; request a         order as loan repayments arrive.
+          loan.
+
+ T-35     Concurrent treasury race: simultaneous redemption, loan,         Atomic reservation prevents overdraft and double-counted AMM
+          conversion and FX swap on the last 0.50 ckBTC.                   depth.
+
+ T-36     80% max LTV & segregated escrow: $8.5k vs. $8k loan              85% rejected; 80% approved; the borrower escrow adds $0 to
+          on $10k ckETH collateral.                                         Aliquid .
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                             Page 27 of 30
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-37     Clean non- IS foreclosure ( Deficit = 0 ): foreclose             Debt + 3% default fee ( $8,240 ) retained from the collateral; $360
+          ckETH at 90.4% LTV recovering $8,600 on an $8k debt.             surplus returned; the retained ckETH is enqueued for ckBTC
+                                                                           conversion; guarantor IS intact.
+
+ T-38     Residual deficit, fractional IS seizure: gap recovery to         0.08 IS moved to LenderRecoveryVault (AMM LP untouched);
+           $6,400 on an $8k debt ( VISrecoverable = $20k , guarantor       0.92 IS stays free; the unpaid 3% fee is never charged to the
+          pledged 1.0 IS ).                                                guarantor; b preserved.
+
+ T-39     ReserveFreeIS -only, non-TTI auction: try to auction             Active-vault auction and TTI bid rejected; the ckBTC bid on
+          active BorrowerDefaultVault IS or bid with TTI; then              ReserveFreeIS settles cleanly.
+          bid ckBTC on ReserveFreeIS .
+
+ T-40     Scarcity APR & hard-stop subordination: push ckBTC               APR jumps along the kinked curve; zero headroom blocks new
+          utilization to 92%, then headroom to 0.                          loans regardless of APR.
+
+ T-41     Cross-machine non-rehypothecation: double-pledge IS              Both rejected; the same VISreserve is served to both canisters.
+          across lending + mock perps, or exceed the 80% budget.
+
+ T-42     Paused external ledger retry: pause mock ckETH during            The 5 healthy tokens arrive immediately; ckETH is claimed via
+           burnGlobalIS , then unpause and retry.                           retryClaimInternalSubaccount .
+
+ T-43     Async re-entrancy fuzz: 10 concurrent mutating calls             Single execution, no double payout, every inFlight lock released.
+          (mint, redeem, revive, settle auction) with duplicate-memo
+          retries.
+
+ T-44     Stale XRC degradation: freeze XRC > 120 s; try origination,      Originations, asymmetric mints, redemptions and conversions
+          asymmetric mint, redemption, conversion, repayment,              pause; repayments, revivals and raw-basket exits succeed.
+          revival and raw-basket burn.
+
+ T-45     Clean genesis: fresh deployment.                                 TTI ledger without initial balances; TotalMinted = 0 ; no pools;
+                                                                           empty Reserve, auction and loan books; no legacy import endpoint
+                                                                           in any Candid interface.
+
+
+
+Group I — Fractional Minting, On-Demand Pools, Batched Router & Lazy Revival ( T-46 – T-52 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-46     Fractional micro-mint: on live pools, mint 0.0001 TTI via        Exactly $1.00 Reserve principal + a ceiling margin of
+          Path A (~ $2.0202 ) and Path B (~ $3.0202 ).                      $0.02020203 on each mint; Path A credits $2.00 IS ; Path B
+                                                                           credits 0.0001 TTI to the wallet + $2.00 IS .
+
+ T-47     Crowdsourced instantiation: verify 0 active pools at             Dormant pairs hidden with 0% zap weight; the off-oracle open is
+          deployment; pledge $60 ckETH + $60 ckUSDT to the                 rejected; the balanced $100 + $100 instantiates atomically,
+          dormant ckETH/ckUSDT vault (withdraw, re-pledge), then           distributes IS pro rata and enables $2 micro-mints on that pair.
+          add $40 + $40 ; also try a one-transaction open at an off-
+          oracle $100 / $120 .
+
+ T-48     Hub fallback & later conversion: whitelist a new asset X,        The mint succeeds with exactly $10,000 × q of X held and
+          conversion on; mint paying X before any internal X → ckBTC       enqueued, no external call and no backing loss; once ckBTC/X
+          route exists; then open ckBTC/X .                                opens, the queue converts X into ckBTC in impact-bounded slices.
+
+ T-49     Batched 15-minute router: impair 20 guarantors, enable           Each epoch routes once: at most one recovery settlement (0%
+          routing for 200 holders, run swaps and interest for 12           penalty, cash to Aliquid , TTI fees to the Returned-TTI Vault at
+          epochs, firing each epoch's timer twice.                          rredeem ), one Auto-Compound deposit (0 bps) and one PPL deposit;
+                                                                           recovered guarantors flip to Auto-Compound; duplicate timer calls
+                                                                           change nothing.
+
+ T-50     Yellow Zone & lazy revival (self-guaranteed): push LTV to        No CPU spent on the record during the 960 idle epochs; the unpaid
+          88% (alert, cure to 79%), then to 90.5%, seizing IS at e0        penalty adds $0 to Reff ; at e0 + 960 the borrower pays
+          (the 3% fee to ReserveFreeIS ); advance 960 epochs (10.0          SurvivedDebt + ⌈SurvivedDebt × (960 − 96) / 3,200⌉
+          days) with no borrower call; inspect Reff ; revive.              (+27.00%), 100% to the Reserve; the fee stays in ReserveFreeIS ;
+                                                                           the Reserve keeps interim fees; the IS returns to the borrower.
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                              Page 28 of 30
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-51     Priority Tier-2 burn & 68% survival buyback: hold 1.0 IS         Burns 1.0 IS (100%) from ReserveFreeIS , 3.2 (32%) from
+          in ReserveFreeIS , 10.0 in BorrowerDefaultVault , 10.0            BorrowerDefaultVault ( σ = 0.68 ), 0 from
+          in LenderRecoveryVault at Rliquid = 0 ; trigger a Tier-2          LenderRecoveryVault ( σ = 1.00 ); extracted pool TTI to the
+          redemption needing 4.2 IS ; then revive the borrower             Returned-TTI Vault; the borrower revives exactly 68% of the IS for
+          position.                                                        68% of the base deficit plus the premium on that 68% (none within
+                                                                           24 h, then 3%/day).
+
+ T-52     Strict FIFO closure at 3,296 epochs: seize self-guaranteed       The B1 revival rejects cleanly and the head pop persists; B1's
+          B1 and third-party B3 at e0 , self-guaranteed B2 at              surviving IS moves to ReserveFreeIS ; B3's revival right ends
+           e0 + 2,700 ; advance to e0 + 3,296 ; attempt a B1               while its guarantor's IS stays in LenderRecoveryVault ; B2
+          revival.                                                         ( Δe = 596 ) stays revivable.
+
+
+
+Group J — v2.4 Realignment ( T-53 – T-66 )
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-53     Protocol Permanent Liquidity: 200 swaps, close the epoch,        The PPL basket is deposited into the shallowest live healthy pool
+          then try to transfer and burn PPL IS .                           with its ratio unchanged; IS minted to
+                                                                            PROTOCOL_LIQUIDITY_ACCOUNT ; transfer and burn rejected; PPL
+                                                                           excluded from αres .
+
+ T-54     Fixed TTI fee: 10 TTI ledger transfers, 10 internal TTI debits   The creator receives exactly 20 × 0.000001 = 0.00002 TTI ;
+          (swaps and zaps), 10 protocol-internal TTI moves, and one        protocol-internal moves pay nothing; ICRC-3 blocks show the fee
+          user holding less than the fee.                                  collector; the under-funded user is rejected before any state change.
+
+ T-55     Sealed auction settlement: lot = 3 TTI; reserve price            Bids hidden until close, then all published; ranking A, B (larger
+           $12,000 (24-h average). Bids: A 1 TTI @ $15,000 ; B 2 TTI       volume at equal price), C; D loses (below the reserve price). A pays
+          @ $13,000 ; C 1 TTI @ $13,000 (placed before B); D 1 TTI          $30,303.03 ( $15,000 Reserve, 1 TTI + $15,000 into IS ,
+          @ $11,500 .                                                       $303.03 creator); B pays $52,525.25 ( $26,000 Reserve, 2 TTI +
+                                                                            $26,000 into IS , $525.25 creator); C and D refunded to DEX
+                                                                           balances; Cactive +3, TotalMinted unchanged.
+
+ T-56     Primary-mint close & remainder: mint up to                        PrimaryMintClosed emitted; redemption switches to 95% of b; the
+           9,999.99995 TTI (remainder 0.00005 TTI <                         0.00005 TTI joins the first lot and is minted only at its settlement;
+           MIN_MINT_TTI ).                                                  TotalMinted ends at exactly 10,000.00000000 TTI .
+
+ T-57     Deferred Conversion Queue: the Reserve holds $50,000             One slice per epoch, each with price impact ≤ 100 bps and
+          of ICP passively; open ckBTC/ICP with $200,000 per               execution within 150 bps of XRC; ICP reaches 0; b counts in-transit
+          side; run epochs.                                                amounts (no dip during an await ); no external call; the Reserve's
+                                                                           cost equals swap fees plus impact.
+
+ T-58     Foreclosed-collateral conversion: after T-37 , process the       The ckETH converts to ckBTC through ckBTC/ckETH (or two hops)
+          retained $8,240 of ckETH; repeat with ckBTC/ckETH                within the guards; while the route is quarantined or a guard would
+          quarantined.                                                     be breached, it waits untouched.
+
+ T-59     Revival async safety: a borrower starts a 100% revival;          The second call is rejected; after payment the borrower receives
+          during pullICRC2 a Tier-2 burn cuts σborrower by 32% and         68% of the IS for 68% of debt + penalty, the overpayment credited
+          a second revival call arrives; repeat with a rejected payment    back; a rejected payment unlocks the shares with the record
+          and with an unknown outcome.                                     unchanged; an unknown outcome leaves the record
+                                                                            PaymentPending until resolveRevival settles or unlocks it.
+
+ T-60     Third-party revival settlement: guarantor G backs a loan; a      The borrower pays $960 + $640 + $160 = $1,760 ; G receives the
+           $1,600 deficit seizes 0.08 IS ( V = $20k ); G's Auto-           remaining 0.048 IS , a $640 refund and $96 (60% of the penalty);
+          Recovery has bought back 40% (0.032 IS for $640 ); the           the Reserve receives $960 + $64 and ends with $1,664 for the
+          borrower revives 100% at Δe = 416 (+10% after the 24 h            $1,600 deficit, never more; the borrower receives no IS .
+          grace).
+
+ T-61     Randomized invariant fuzz (1,000 operations): random             After every operation: I-01 , I-10 , I-11 , I-14 (b recomputed
+          Path A/B mints, swaps, zaps, burns, PPL deposits,                independently), I-25 (no stuck lock, no double payout), I-34
+          redemptions, auctions, loans, revivals and conversions,          (coverage ≥ 1 absent credit losses) and I-35 (only swaps moved
+          with failures and unknown outcomes injected at every             prices) hold.
+           await .
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                               Page 29 of 30
+ ID       Scenario / procedure                                             Mandatory pass assertion
+
+ T-62     Default fee & 24 h grace: a self-guaranteed IS -collateral       Seizure moves 0.5 IS to BorrowerDefaultVault and 0.015 IS
+          loan defaults on a $10,000 debt at                               (3%) to ReserveFreeIS ; at Δe = 95 the borrower pays exactly
+           VISrecoverable = $20,000 ; revive at Δe = 95 ; repeat and        $10,000 and gets 0.5 IS back while the fee stays with the
+          revive at Δe = 192 ; then a third-party loan whose ckETH         Reserve; at Δe = 192 he pays $10,300 (+3%); in the third-party
+          collateral covers the debt but not the whole fee.                case the unpaid part of the fee is waived and the guarantor's IS is
+                                                                           untouched; every loan is closed with nothing owed.
+
+ T-63     Self-financed tranche A: pledge 1 IS = 1 TTI + $10,000           No interest accrues; Afree and Q both fall by $8,000 ( E
+          ( rredeem = $10,000 ); borrow A = $8,000 in ckBTC; try A in      unchanged); A in ckUSDC rejected; every free TTI is paid in cash
+          ckUSDC; then redeem every free TTI.                              from Tier 1.
+
+ T-64     Tranche-B limits: same IS ; request B = $8,000 with              The first $2,000 of B are neutral; at E = $3,000 the request is
+           E = $3,000 , then with E = $7,000 ; then with the               rejected ( $6,000 beyond); at E = $7,000 it is approved and E
+          borrower's own machine shares as the only capacity.              falls by $6,000 ; own-shares-only coverage is rejected.
+
+ T-65     Tranche-B interest & borrower exclusion: $1,000 of                $500 rebated to the borrower; $500 to the other participants pro
+          tranche-B interest; the borrower holds 25% of the machine's      rata to their shares (the remaining 75%); the borrower's machine cut
+          shares.                                                          is 0; the Reserve receives 0.
+
+ T-66     Borrow–mint loop: from 1 TTI minted through Path A               Each turn mints 0.396× the previous one and the total converges to
+          ( $20,202.02 ), repeat: pledge, borrow tranche A, mint           about 1.656 TTI; E is unchanged at every turn; the injected default
+          through Path A; inject a default at a random turn.               leaves b' ≥ b .
+
+
+
+
+Ten Thousand Immortals (TTI) — Complete Protocol Specification & Conformity Suite (v2.4)                                             Page 30 of 30
+

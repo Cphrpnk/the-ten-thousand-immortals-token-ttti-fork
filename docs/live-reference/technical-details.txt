@@ -1,0 +1,131 @@
+(
+  record {
+    decimals = 8 : nat8;
+    minPurchase = 10_000 : nat;
+    tokenPriceUsd = 10_000 : nat;
+    excessPaymentHandling = "No amount of the paid token beyond the cost of what is delivered is taken.";
+    controllers = opt vec {
+      principal "t64is-qmxox-4kgtp-xwtsg-ssvbl-coqwp-7jvbh-yqhqi-2gjvt-4k7l4-nqe";
+    };
+    ledgerCanisterId = principal "fagti-kaaaa-aaaap-qu6pq-cai";
+    moduleHash = opt "f63e03aa5226b101eefa71e9c1e24a54c6dd6a923e98c7c8083d627edae5238f";
+    standards = vec { "ICRC-1"; "ICRC-2"; "ICRC-3"; "ICRC-10" };
+    cyclesFeeBps = 100 : nat;
+    payTokens = vec {
+      record {
+        decimals = 8 : nat8;
+        token = variant { icp };
+        ledgerCanisterId = principal "ryjl3-tyaaa-aaaaa-aaaba-cai";
+        minimumUsdE8 = 101_000_000 : nat;
+        feeBps = 100 : nat;
+        priceUsdE8 = 200_000_000 : nat;
+        ledgerFee = 10_000 : nat;
+        priceSource = variant { coinbase };
+        priceUsable = true;
+        fundsCycles = false;
+        priceValidUntil = 1_795_706_545_190_180_919 : int;
+        priceFetchedAt = 1_795_702_945_190_180_919 : int;
+        treasuryConfigured = true;
+        liveRate = opt (19_801 : nat);
+        symbol = "ICP";
+      };
+      record {
+        decimals = 8 : nat8;
+        token = variant { ckbtc };
+        ledgerCanisterId = principal "mxzaz-hqaaa-aaaar-qaada-cai";
+        minimumUsdE8 = 101_000_000 : nat;
+        feeBps = 100 : nat;
+        priceUsdE8 = 6_071_779_500_000 : nat;
+        ledgerFee = 10 : nat;
+        priceSource = variant { coinbase };
+        priceUsable = true;
+        fundsCycles = false;
+        priceValidUntil = 1_795_706_545_190_180_919 : int;
+        priceFetchedAt = 1_795_702_945_190_180_919 : int;
+        treasuryConfigured = true;
+        liveRate = opt (601_166_287 : nat);
+        symbol = "ckBTC";
+      };
+      record {
+        decimals = 6 : nat8;
+        token = variant { ckusdc };
+        ledgerCanisterId = principal "xevnm-gaaaa-aaaar-qafnq-cai";
+        minimumUsdE8 = 101_000_000 : nat;
+        feeBps = 100 : nat;
+        priceUsdE8 = 100_000_000 : nat;
+        ledgerFee = 10_000 : nat;
+        priceSource = variant { coinbase };
+        priceUsable = true;
+        fundsCycles = false;
+        priceValidUntil = 1_795_706_548_603_726_776 : int;
+        priceFetchedAt = 1_795_702_948_603_726_776 : int;
+        treasuryConfigured = true;
+        liveRate = opt (9_900 : nat);
+        symbol = "ckUSDC";
+      };
+      record {
+        decimals = 6 : nat8;
+        token = variant { ckusdt };
+        ledgerCanisterId = principal "cngnf-vqaaa-aaaar-qag4q-cai";
+        minimumUsdE8 = 101_000_000 : nat;
+        feeBps = 100 : nat;
+        priceUsdE8 = 99_900_000 : nat;
+        ledgerFee = 10_000 : nat;
+        priceSource = variant { coinbase };
+        priceUsable = true;
+        fundsCycles = false;
+        priceValidUntil = 1_795_706_552_055_701_396 : int;
+        priceFetchedAt = 1_795_702_952_055_701_396 : int;
+        treasuryConfigured = true;
+        liveRate = opt (9_891 : nat);
+        symbol = "ckUSDT";
+      };
+      record {
+        decimals = 18 : nat8;
+        token = variant { cketh };
+        ledgerCanisterId = principal "ss2fx-dyaaa-aaaar-qacoq-cai";
+        minimumUsdE8 = 101_000_000 : nat;
+        feeBps = 100 : nat;
+        priceUsdE8 = 170_024_500_000 : nat;
+        ledgerFee = 2_000_000_000_000 : nat;
+        priceSource = variant { coinbase };
+        priceUsable = true;
+        fundsCycles = false;
+        priceValidUntil = 1_795_706_555_441_369_017 : int;
+        priceFetchedAt = 1_795_702_955_441_369_017 : int;
+        treasuryConfigured = true;
+        liveRate = opt (16_834_108 : nat);
+        symbol = "ckETH";
+      };
+    };
+    totalSupply = 6_882_529 : nat;
+    reserveFloorE8s = 200_000_000 : nat;
+    transferFee = 100 : nat;
+    legacyBlockBoundary = 0 : nat;
+    tokenSymbol = "TTTI-T";
+    roundingRule = "TTTI-T amounts are rounded down to 1 base unit (0.00000001 TTTI-T). The cost of a delivered amount is rounded up to 1 base unit of the paid token (ICP and ckBTC: 8 decimals; ckUSDC and ckUSDT: 6 decimals).";
+    feeAccountBalance = 200 : nat;
+    reserveRule = "Fixed 1% fee on the amount paid for every mint (ICP, ckBTC, ckETH, ckUSDC, ckUSDT; BTC counts as ckBTC). The fee goes first to the public cycles reserve, up to one year of measured consumption, and the rest goes to the creator. The router fee follows the swap split: 70% to liquidity providers and a 30% protocol share, two thirds of it to the creator and one third to permanent liquidity. The cycles reserve is converted to cycles automatically when the cycles balance is below 20 T cycles. The reserve has no withdrawal path; the 2 ICP floor always stays available for cycles.";
+    tokenName = "The Ten Thousand Immortals";
+    icpLedgerCanisterId = principal "ryjl3-tyaaa-aaaaa-aaaba-cai";
+    smallestUnit = 1 : nat;
+    ckbtcMinterId = principal "mqygn-kiaaa-aaaar-qaadq-cai";
+    oracleSources = vec {
+      "Coinbase spot price for ICP-USD, BTC-USD, USDC-USD and USDT-USD (https://api.coinbase.com/v2/prices/<PAIR>/spot)";
+      "CoinGecko simple price for internet-computer, bitcoin, usd-coin and tether, if Coinbase is unavailable (https://api.coingecko.com/api/v3/simple/price)";
+    };
+    maxSupply = 100_000_000 : nat;
+    feeAccount = record {
+      owner = principal "fagti-kaaaa-aaaap-qu6pq-cai";
+      subaccount = opt blob "FEE-COLLECTOR-TTTI-P-00000000001";
+    };
+    deliveryOrder = "Fresh minting first, up to the 1 TTTI-T max supply (100_000_000 base units); what can still be minted is the max supply minus the total supply. Tokens cannot be burned. Transfer fees collected in the fee account belong to the creator and are never delivered to buyers.";
+    maxRateAgeSeconds = 3_900 : nat;
+    canisterInfoFetchedAt = opt (1_795_643_246_404_846_293 : int);
+    refreshPolicy = "Just before each mint, each cession and each auction settlement, the contract reads the USD rates it needs itself, from Coinbase and CoinGecko in parallel. These are non-replicated HTTP calls: one network node makes each call. The rate used was read less than 30 seconds earlier, and the other source confirms it within 2 % (a reading less than 5 minutes old). Without a fresh, confirmed rate the operation is refused and nothing is taken. The rates are also refreshed once an hour for display.";
+    cyclesReserveAccount = record {
+      owner = principal "fagti-kaaaa-aaaap-qu6pq-cai";
+      subaccount = opt blob "CYCLES-RESERVE-TTTI-T-0000000001";
+    };
+  },
+)
