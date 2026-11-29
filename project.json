@@ -1,15 +1,23 @@
 {
-  "overview": "A token information and purchase app with a white paper, wallet views, transaction history, and clear test-token details.",
+  "overview": "A token app for TTTI-T with minting, a guarantee reserve, native liquidity pools, auctions and a multi-token wallet, with on-demand and weekly reserve checks.",
   "features": [
-    "Read the original white paper and a corrected edition",
-    "Confirm reading before purchasing the test token",
-    "View token information, wallet balances, and transaction history"
+    "Mint TTTI-T with ICP, ckBTC, ckUSDC, ckUSDT, ckETH, BTC or Ethereum deposits",
+    "Redeem TTTI-T against the Guarantee reserve",
+    "Native liquidity pools with swaps, locks and public indicators",
+    "Weekly full reserve audit, plus a check of the paying account before every pool payout",
+    "Background re-read of the touched account after each pool movement",
+    "Multi-token wallet with history, address book and currency selector",
+    "Sealed-bid auctions",
+    "Site in 7 languages"
   ],
-  "category": "token-app",
+  "category": "defi-app",
   "tags": [
     "token",
-    "white-paper",
-    "wallet"
+    "internet-computer",
+    "dex",
+    "liquidity-pools",
+    "reserve",
+    "multilingual"
   ],
-  "last_updated": "2026-10-16T22:58:18.658Z"
+  "last_updated": "2026-11-17T21:00:45.579Z"
 }

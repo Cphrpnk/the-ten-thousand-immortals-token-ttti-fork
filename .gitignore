@@ -5,4 +5,7 @@ dist/
 .platform/
 .pnpm-store/
 .cache/
-.icp/
+# icp-cli local state: cache is disposable, data holds canister ID mappings
+.icp/cache/
+
+deployed/
