@@ -6,9 +6,6 @@ module {
 
   // Internal ledger state shapes.
   //
-  // `transfersFrozen` is the admin switch that refuses icrc1_transfer,
-  // icrc2_transfer_from, icrc2_approve, mint, burn and presale delivery
-  // ("Transfers are frozen").
   // `legacyBlockBoundary` is the block index recorded at the 4 -> 8 decimals
   // upgrade: blocks with index < legacyBlockBoundary carry 4-decimal amounts.
   // `lastBlockHash` is the ICRC-3 representation-independent hash of the latest
@@ -17,7 +14,6 @@ module {
     var totalSupply : Nat;
     var fee : Nat;
     var nextBlockIndex : Nat;
-    var transfersFrozen : Bool;
     legacyBlockBoundary : Nat;
     var lastBlockHash : ?Blob;
   };
@@ -42,7 +38,7 @@ module {
     expires_at : ?Timestamp;
   };
 
-  // The fee collector account and its current TTTI-P balance (base units).
+  // The fee collector account and its current TTTI-T balance (base units).
   public type FeeCollectorInfo = {
     account : Account;
     balance : Nat;
@@ -62,10 +58,11 @@ module {
     balance : Nat;
   };
 
-  // Outcome of a presale delivery: how much came from the fee collector
-  // balance, how much was minted, and the block indices written.
+  // Outcome of a sale delivery: how much was freshly minted (filled first),
+  // how much came from the fee collector balance (only once minting reached
+  // the cap), and the block indices written.
   public type DeliveryResult = {
-    #ok : { fromCollector : Nat; minted : Nat; blockIndices : [Nat] };
+    #ok : { minted : Nat; fromCollector : Nat; blockIndices : [Nat] };
     #err : Text;
   };
 

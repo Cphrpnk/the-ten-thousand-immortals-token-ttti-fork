@@ -1,27 +1,31 @@
 import Map "mo:core/Map";
-import Set "mo:core/Set";
+import List "mo:core/List";
+import Array "mo:core/Array";
 import Iter "mo:core/Iter";
 import Principal "mo:core/Principal";
 import Nat "mo:core/Nat";
 import Int "mo:core/Int";
 import Text "mo:core/Text";
 import Time "mo:core/Time";
-import Error "mo:core/Error";
 import Treasury "../types/treasury";
+import PayTokenLib "pay-token";
+import OwnerTypes "../types/owner-revenue";
 
 module {
   public type TreasuryConfig = Treasury.TreasuryConfig;
-  public type TreasuryMode = Treasury.TreasuryMode;
-  public type TreasuryState = Treasury.TreasuryState;
   public type Conversion = Treasury.Conversion;
   public type ConversionStatus = Treasury.ConversionStatus;
   public type ForwardStatus = Treasury.ForwardStatus;
-  public type TreasuryConfigResult = Treasury.TreasuryConfigResult;
   public type Account = Treasury.Account;
-  public type OnRampLink = Treasury.OnRampLink;
   public type CollectResult = Treasury.CollectResult;
   public type PublicTreasuryInfo = Treasury.PublicTreasuryInfo;
-  public type ForwardRetryResult = Treasury.ForwardRetryResult;
+  public type TokenAccounts = Treasury.TokenAccounts;
+  public type TokenAccountInfo = Treasury.TokenAccountInfo;
+  public type PayToken = Treasury.PayToken;
+  public type MintTreasuryAccount = Treasury.MintTreasuryAccount;
+  public type TokenAmounts = Treasury.TokenAmounts;
+  public type WeeklyAllocation = Treasury.WeeklyAllocation;
+  public type AllocationStore = Treasury.AllocationStore;
 
   // The ICP ledger canister (mainnet) exposed through its ICRC-1 interface.
   public func icpLedger() : Principal = Principal.fromText("ryjl3-tyaaa-aaaaa-aaaba-cai");
@@ -40,11 +44,6 @@ module {
   // ICP ledger transfer fee in e8s (0.0001 ICP).
   public let ICP_FEE : Nat = 10_000;
 
-  // Denominator of the live-price conversion: ICP e8s (10^8) * USD price scale
-  // (10^8) * TTTI-P price in USD (10^4) * basis points (10^4) = 10^24. The
-  // numerator carries the TTTI-P base units per token (10^8).
-  let LIVE_DENOMINATOR : Nat = 1_000_000_000_000_000_000_000_000;
-
   // Stable treasury state. `depositRecipients` is the per-caller optional
   // delivery address map (principal -> { owner; subaccount = null }).
   public type TreasuryStore = {
@@ -52,7 +51,7 @@ module {
     var conversions : Map.Map<Nat, Conversion>;
     var nextConversionId : Nat;
     var depositRecipients : Map.Map<Principal, Account>;
-    var onRampLinks : [OnRampLink];
+    var tokenAccounts : TokenAccounts;
   };
 
   // --- Configuration ---------------------------------------------------------
@@ -61,138 +60,209 @@ module {
     store.config;
   };
 
-  // Maximum live-price safety margin: 2000 bps = 20%. Live pricing can never
-  // be zeroed by the margin.
-  public let MAX_MARGIN_BPS : Nat = 2_000;
+  // Fixed fee on ICP purchases: 100 bps = 1%; its share goes to the cycles
+  // reserve. A code constant; no method changes it. The buyer pays 10 100 USD
+  // per TTTI-T. ck-token purchases use PayTokenLib.CK_FEE_BPS (also 1%).
+  public let CYCLES_FEE_BPS : Nat = 100;
 
-  // Validates and stores the configuration: marginBps in 0..MAX_MARGIN_BPS and
-  // a fallback rate > 0. Invalid configs are refused and nothing is stored.
-  public func setConfig(store : TreasuryStore, config : TreasuryConfig) : TreasuryConfigResult {
-    if (config.marginBps > MAX_MARGIN_BPS) {
-      return #Err("The safety margin must be between 0 and 2000 basis points (0% to 20%)");
+  // --- DEX lot 4: internal mint treasuries (no withdrawal path) --------------
+
+  // Fixed 32-byte subaccount of this canister holding the mint treasury of
+  // `token` (printable ASCII, never overlapping an existing subaccount).
+  public func mintTreasurySubaccount(token : PayToken) : Blob {
+    // Each text is exactly 32 ASCII bytes; the "MINT-TREASURY-" prefix is used
+    // by no other subaccount of this canister.
+    switch (token) {
+      case (#icp) { "MINT-TREASURY-ICP-TTTI-T-0000001" };
+      case (#ckbtc) { "MINT-TREASURY-CKBTC-TTTI-T-00001" };
+      case (#ckusdc) { "MINT-TREASURY-CKUSDC-TTTI-T-0001" };
+      case (#ckusdt) { "MINT-TREASURY-CKUSDT-TTTI-T-0001" };
+      case (#cketh) { "MINT-TREASURY-CKETH-TTTI-T-00001" };
     };
-    if (config.rate == 0) {
-      return #Err("The fallback rate must be greater than 0");
-    };
-    store.config := ?config;
-    #Ok(config);
   };
 
-  // What the Exchange and Buy ICP pages need; null when not configured.
+  // canister + mintTreasurySubaccount(token): where new forwards (FW) go.
+  public func mintTreasuryAccount(canister : Principal, token : PayToken) : Account {
+    { owner = canister; subaccount = ?mintTreasurySubaccount(token) };
+  };
+
+  public func amountOf(amounts : TokenAmounts, token : PayToken) : Nat {
+    switch (token) {
+      case (#icp) { amounts.icp };
+      case (#ckbtc) { amounts.ckbtc };
+      case (#ckusdc) { amounts.ckusdc };
+      case (#ckusdt) { amounts.ckusdt };
+      // Legacy mint-treasury amounts have no ckETH column: ckETH revenue goes
+      // straight to the configured receiving wallet, never to a mint treasury.
+      case (#cketh) { 0 };
+    };
+  };
+
+  public let ZERO_AMOUNTS : TokenAmounts = { icp = 0; ckbtc = 0; ckusdc = 0; ckusdt = 0 };
+
+  // Every mint treasury (ICP, ckBTC, ckETH, ckUSDC, ckUSDT) with its cached balance
+  // and the old external account, if any.
+  public func mintTreasuryAccounts(store : TreasuryStore, allocation : AllocationStore, canister : Principal) : [MintTreasuryAccount] {
+    PayTokenLib.ALL.map(
+      func token = ({
+        token;
+        account = mintTreasuryAccount(canister, token);
+        balance = if (allocation.lastRunAt == null) null else ?amountOf(allocation.balances, token);
+        legacyExternalAccount = tokenAccount(store, token);
+      } : MintTreasuryAccount)
+    );
+  };
+
+  // --- DEX lot 4: weekly allocation ------------------------------------------
+
+  func sat(a : Nat, b : Nat) : Nat = if (a > b) Nat.sub(a, b) else 0;
+
+  func ceilDiv(a : Nat, b : Nat) : Nat = (a + b - 1) / b;
+
+  // Per-token split of a treasury balance: (cap paid from the accumulated
+  // stock this week, new funds received after the stock was fixed).
+  func stockSplit(allocation : AllocationStore, balances : TokenAmounts, token : PayToken) : (Nat, Nat) {
+    let base = amountOf(allocation.stockBase ?? balances, token);
+    let balance = amountOf(balances, token);
+    let remaining = sat(base, amountOf(allocation.stockPaid, token));
+    let stockPart = Nat.min(balance, remaining);
+    let cap = Nat.min(stockPart, ceilDiv(base, 12));
+    (cap, sat(balance, stockPart));
+  };
+
+  func amounts(f : PayToken -> Nat) : TokenAmounts {
+    { icp = f(#icp); ckbtc = f(#ckbtc); ckusdc = f(#ckusdc); ckusdt = f(#ckusdt) };
+  };
+
+  // Target that keeps the planned surplus "beyond about 100 days".
+  public let SURPLUS_AFTER_DAYS : Nat = 100;
+  public let AUTONOMY_TARGET_DAYS : Nat = 90;
+
+  // Decision of one weekly calculation (no transfer): below 90 days of
+  // autonomy, ICP to the cycles reserve first; ICP beyond about 100 days is
+  // surplus, 50 % DL bonus / 50 % fixed protocol liquidity; the accumulated
+  // stock is paid out at most 1/12 per week. Pool adds are filled by the run.
+  public func planWeeklyAllocation(allocation : AllocationStore, balances : TokenAmounts, autonomyDays : ?Nat, cyclesPerDay : ?Nat, cyclesPerIcp : ?Nat, now : Int) : WeeklyAllocation {
+    let stockPayoutCap = amounts(func t = stockSplit(allocation, balances, t).0);
+    let spendable = amounts(func t { let (cap, fresh) = stockSplit(allocation, balances, t); cap + fresh });
+    let base = {
+      id = allocation.nextId;
+      at = now;
+      autonomyDays;
+      treasuryBalances = balances;
+      stockPayoutCap;
+      poolAdds = [];
+      skipped = [];
+      waiting = ZERO_AMOUNTS;
+    };
+    switch (autonomyDays, cyclesPerDay, cyclesPerIcp) {
+      case (?days, ?perDay, ?perIcp) {
+        if (perDay == 0 or perIcp == 0) {
+          return { base with toCyclesReserveE8s = 0; surplusE8s = 0; toBonusE8s = 0; toLiquidity = ZERO_AMOUNTS; note = "Consumption or CMC rate is zero; nothing allocated this week" };
+        };
+        // ICP e8s worth `d` days of consumption at the CMC rate (rounded up).
+        func icpForDays(d : Nat) : Nat = ceilDiv(d * perDay * ICP_DECIMALS, perIcp);
+        let toCycles = Nat.min(spendable.icp, icpForDays(sat(AUTONOMY_TARGET_DAYS, days)));
+        let rest = sat(spendable.icp, toCycles);
+        let daysAfter = days + toCycles * perIcp / ICP_DECIMALS / perDay;
+        let hold = Nat.min(rest, icpForDays(sat(SURPLUS_AFTER_DAYS, daysAfter)));
+        let surplus = sat(rest, hold);
+        let toBonus = surplus / 2;
+        let hasSurplus = daysAfter >= SURPLUS_AFTER_DAYS;
+        let toLiquidity : TokenAmounts = {
+          icp = sat(surplus, toBonus);
+          ckbtc = if (hasSurplus) spendable.ckbtc else 0;
+          ckusdc = if (hasSurplus) spendable.ckusdc else 0;
+          ckusdt = if (hasSurplus) spendable.ckusdt else 0;
+        };
+        let note = if (toCycles > 0 and surplus == 0) {
+          "Autonomy " # days.toText() # " days: treasury ICP sent to the cycles reserve first; no surplus beyond " # SURPLUS_AFTER_DAYS.toText() # " days";
+        } else if (surplus > 0) {
+          "Autonomy " # days.toText() # " days: surplus beyond " # SURPLUS_AFTER_DAYS.toText() # " days split 50 % DL bonus / 50 % fixed protocol liquidity";
+        } else {
+          "Autonomy " # days.toText() # " days: no transfer to the cycles reserve and no surplus this week";
+        };
+        { base with toCyclesReserveE8s = toCycles; surplusE8s = surplus; toBonusE8s = toBonus; toLiquidity; note };
+      };
+      case _ {
+        { base with toCyclesReserveE8s = 0; surplusE8s = 0; toBonusE8s = 0; toLiquidity = ZERO_AMOUNTS; note = "Autonomy, consumption or CMC rate unknown; treasury funds wait" };
+      };
+    };
+  };
+
+  // Records a completed weekly calculation (the run fills poolAdds, skipped
+  // and waiting first). The part spent beyond new funds counts as stock paid.
+  public func recordAllocation(allocation : AllocationStore, result : WeeklyAllocation) {
+    let balances = result.treasuryBalances;
+    let spent = amounts(
+      func t {
+        let liquidity = sat(amountOf(result.toLiquidity, t), amountOf(result.waiting, t));
+        switch (t) {
+          case (#icp) { result.toCyclesReserveE8s + result.toBonusE8s + liquidity };
+          case (_) { liquidity };
+        };
+      }
+    );
+    let paidNow = amounts(
+      func t {
+        let (cap, fresh) = stockSplit(allocation, balances, t);
+        Nat.min(cap, sat(amountOf(spent, t), fresh));
+      }
+    );
+    if (allocation.stockBase == null) {
+      allocation.stockBase := ?balances;
+    };
+    allocation.stockPaid := amounts(func t = amountOf(allocation.stockPaid, t) + amountOf(paidNow, t));
+    allocation.history.add(result);
+    allocation.nextId := Nat.max(allocation.nextId, result.id) + 1;
+    allocation.lastRunAt := ?result.at;
+  };
+
+  // Latest weekly calculation, null before the first one.
+  public func lastAllocation(allocation : AllocationStore) : ?WeeklyAllocation {
+    allocation.history.last();
+  };
+
+  // Weekly calculations, newest first.
+  public func allocations(allocation : AllocationStore) : [WeeklyAllocation] {
+    allocation.history.reverseValues().toArray();
+  };
+
+  // The old external (legacy, read-only) account of `token`, null when none
+  // was set. New forwards use mintTreasuryAccount.
+  public func tokenAccount(store : TreasuryStore, token : PayToken) : ?Account {
+    switch (token) {
+      case (#icp) { do ? { store.config!.icpAccount } };
+      case (#ckbtc) { store.tokenAccounts.ckbtc };
+      case (#ckusdc) { store.tokenAccounts.ckusdc };
+      case (#ckusdt) { store.tokenAccounts.ckusdt };
+      case (#cketh) { null }; // no legacy external account for ckETH
+    };
+  };
+
+  // What the Buy page needs (ICP account plus every pay token's account);
+  // null while the ICP account is not configured.
   public func publicInfo(store : TreasuryStore) : ?PublicTreasuryInfo {
-    switch (store.config) {
-      case (?c) { ?{ mode = c.mode; marginBps = c.marginBps; icpAccount = c.icpAccount } };
-      case null { null };
+    let config = store.config ?? (return null);
+    ?{
+      icpAccount = config.icpAccount;
+      tokenAccounts = PayTokenLib.ALL.map(func token = ({ token; account = tokenAccount(store, token) } : TokenAccountInfo));
     };
   };
 
   // --- State -----------------------------------------------------------------
 
-  // Reads the live ICP balance of the configured treasury account owner from
-  // the ICP ledger. Returns 0 when the treasury is not configured or the call
-  // fails. `liveRate` is passed through.
-  public func getState(store : TreasuryStore, icpLedger : IcpLedger, liveRate : ?Nat) : async TreasuryState {
-    let config = store.config;
-    let (icpBalance, mode, rate) = switch (config) {
-      case (null) { (0, #manual, 0) };
-      case (?c) {
-        let balance = await getIcpBalance(icpLedger, c.icpAccount.owner);
-        (balance, c.mode, c.rate);
-      };
-    };
-    { icpBalance; mode; rate; liveRate };
-  };
-
   public func getConversions(store : TreasuryStore) : [Conversion] {
     store.conversions.values().toArray();
   };
 
-  func isFailedForward(conversion : Conversion) : Bool {
-    switch (conversion.forward) {
-      case (#failed(_)) { true };
-      case (_) { false };
+  // Conversions where `caller` is the depositor or the recipient owner,
+  // newest (highest id) first; [] for the anonymous principal.
+  public func myConversions(store : TreasuryStore, caller : Principal) : [Conversion] {
+    if (caller.isAnonymous()) {
+      return [];
     };
-  };
-
-  // Conversions whose ICP forward to the treasury failed.
-  public func failedForwards(store : TreasuryStore) : [Conversion] {
-    store.conversions.values().filter(isFailedForward).toArray();
-  };
-
-  // Retries the treasury forward of conversion `conversionId` (same amount as
-  // the original: icpAmount - ICP_FEE to config.icpAccount). Only a #failed
-  // forward is retried; it is marked #pending (and added to the transient
-  // `inFlight` guard) before the ledger await, so concurrent calls can never
-  // forward twice. Ends as #forwarded(blockIndex) or #failed(reason).
-  public func retryForward(store : TreasuryStore, icpLedger : IcpLedger, canisterAccount : Account, inFlight : Set.Set<Nat>, conversionId : Nat) : async ForwardRetryResult {
-    let config = store.config ?? (return #err("The treasury is not configured"));
-    let conversion = store.conversions.get(conversionId) ?? (return #err("Conversion not found"));
-    if (not isFailedForward(conversion)) {
-      return #err("Only a failed treasury forward can be retried");
-    };
-    if (inFlight.contains(conversionId)) {
-      return #err("A retry for this conversion is already in progress");
-    };
-    let target = config.icpAccount;
-    if (target == canisterAccount) {
-      return #err("The treasury account is the canister's own account; nothing to forward");
-    };
-    inFlight.add(conversionId);
-    updateConversion(store, { conversion with forward = #pending });
-    let forward : ForwardStatus = try {
-      await forwardIcp(icpLedger, canisterAccount, target, conversion.icpAmount);
-    } catch (e) {
-      #failed(e.message());
-    };
-    inFlight.remove(conversionId);
-    let latest = store.conversions.get(conversionId) ?? conversion;
-    switch (forward) {
-      case (#forwarded(blockIndex)) {
-        updateConversion(store, { latest with forward; message = null });
-        #ok(blockIndex);
-      };
-      case (#failed(reason)) {
-        updateConversion(store, { latest with forward; message = ?("ICP forwarding to the treasury failed: " # reason) });
-        #err(reason);
-      };
-      case (_) {
-        let reason = "The treasury forward did not complete";
-        updateConversion(store, { latest with forward = #failed(reason); message = ?("ICP forwarding to the treasury failed: " # reason) });
-        #err(reason);
-      };
-    };
-  };
-
-  // --- On-ramp links ---------------------------------------------------------
-
-  // The default on-ramp directory: the Onramper aggregator first, then the
-  // individual providers. Served when the admin has not set a custom list.
-  let defaultOnRampLinks : [OnRampLink] = [
-    { name = "Onramper"; url = "https://onramper.com" },
-    { name = "Coinbase"; url = "https://www.coinbase.com/how-to-buy/internet-computer" },
-    { name = "Binance"; url = "https://www.binance.com" },
-  ];
-
-  public func getOnRampLinks(store : TreasuryStore) : [OnRampLink] {
-    if (store.onRampLinks.size() == 0) {
-      defaultOnRampLinks;
-    } else {
-      store.onRampLinks;
-    };
-  };
-
-  public func setOnRampLinks(store : TreasuryStore, links : [OnRampLink]) : () {
-    store.onRampLinks := links;
-  };
-
-  // Reads the live ICP balance of `owner` from the ICP ledger. Returns 0 when
-  // the ledger call fails.
-  public func getIcpBalance(icpLedger : IcpLedger, owner : Principal) : async Nat {
-    try {
-      await icpLedger.icrc1_balance_of({ owner; subaccount = null });
-    } catch (_) {
-      0;
-    };
+    store.conversions.reverseEntries().map(func((_, c)) = c).filter(func c = c.depositor == caller or c.recipient.owner == caller).toArray();
   };
 
   // --- Conversion records ----------------------------------------------------
@@ -213,99 +283,11 @@ module {
     store.conversions.add(conversion.id, conversion);
   };
 
-  // --- Conversion math -------------------------------------------------------
+  // --- Formatting ------------------------------------------------------------
+  //
+  // Purchase math in every pay token's decimals lives in lib/pay-token.mo.
 
-  // 10_000 - marginBps, or 0 when the margin is out of range.
-  func keptBps(marginBps : Nat) : Nat {
-    if (marginBps >= 10_000) {
-      return 0;
-    };
-    let kept : Int = 10_000 - marginBps;
-    kept.toNat();
-  };
-
-  // Live price: floor(icpE8s * priceUsdE8 * (10_000 - marginBps) * 10^8 /
-  // (10^8 * 10^8 * 10_000 * 10_000)) — Nat, single final division.
-  // Returns 0 when marginBps >= 10_000.
-  public func tttiFromPrice(icpE8s : Nat, priceUsdE8 : Nat, marginBps : Nat) : Nat {
-    icpE8s * priceUsdE8 * keptBps(marginBps) * ICP_DECIMALS / LIVE_DENOMINATOR;
-  };
-
-  // Fallback: floor(icpE8s * rate / 10^8), rate in TTTI-P base units per ICP.
-  public func tttiFromFallback(icpE8s : Nat, rate : Nat) : Nat {
-    icpE8s * rate / ICP_DECIMALS;
-  };
-
-  // TTTI-P base units per whole ICP at `usdE8`, margin applied; null when the
-  // price is 0 or the margin is out of range.
-  public func liveRateFromPrice(store : TreasuryStore, usdE8 : Nat) : ?Nat {
-    let marginBps = switch (store.config) {
-      case (?c) { c.marginBps };
-      case null { 0 };
-    };
-    if (usdE8 == 0 or marginBps >= 10_000) {
-      return null;
-    };
-    ?tttiFromPrice(ICP_DECIMALS, usdE8, marginBps);
-  };
-
-  // Largest ICP amount (e8s) whose live-price conversion does not exceed
-  // `tttiAmount` (used to tell the maximum available). 0 when no price.
-  public func icpForTtti(tttiAmount : Nat, priceUsdE8 : Nat, marginBps : Nat) : Nat {
-    let perE8 = priceUsdE8 * keptBps(marginBps) * ICP_DECIMALS;
-    if (perE8 == 0) {
-      return 0;
-    };
-    tttiAmount * LIVE_DENOMINATOR / perE8;
-  };
-
-  // Fixed price protection for exact TTTI-P purchases (2%). Buyers cannot
-  // change it: the approval / maximum ICP is the quoted cost plus this margin.
-  public let EXACT_PRICE_PROTECTION_BPS : Nat = 200;
-
-  // ceil(n / d) for d > 0.
-  func ceilDiv(n : Nat, d : Nat) : Nat {
-    let q = n / d;
-    if (q * d == n) q else q + 1;
-  };
-
-  // Smallest ICP amount (e8s) whose live-price conversion yields at least
-  // `tttiAmount`: ceil(T * 10^16 / (usdE8 * (10_000 - marginBps))), i.e.
-  // ceil(T * LIVE_DENOMINATOR / (usdE8 * kept * 10^8)). null when the price is
-  // 0 or the margin leaves nothing.
-  public func icpForExactTtti(tttiAmount : Nat, priceUsdE8 : Nat, marginBps : Nat) : ?Nat {
-    let perE8 = priceUsdE8 * keptBps(marginBps) * ICP_DECIMALS;
-    if (perE8 == 0) {
-      return null;
-    };
-    ?ceilDiv(tttiAmount * LIVE_DENOMINATOR, perE8);
-  };
-
-  // Smallest ICP amount (e8s) whose fallback conversion yields at least
-  // `tttiAmount`: ceil(T * 10^8 / rate). null when the rate is 0.
-  public func icpForExactTttiFallback(tttiAmount : Nat, rate : Nat) : ?Nat {
-    if (rate == 0) {
-      return null;
-    };
-    ?ceilDiv(tttiAmount * ICP_DECIMALS, rate);
-  };
-
-  // Maximum ICP (e8s) a buyer approves for an exact purchase costing `cost`:
-  // ceil(cost * (10_000 + EXACT_PRICE_PROTECTION_BPS) / 10_000).
-  public func maxIcpFor(cost : Nat) : Nat {
-    ceilDiv(cost * (10_000 + EXACT_PRICE_PROTECTION_BPS), 10_000);
-  };
-
-  // `amount` minus the ICP fee, or 0 when the amount does not cover it.
-  func minusFee(amount : Nat) : Nat {
-    if (amount <= ICP_FEE) {
-      return 0;
-    };
-    let net : Int = amount - ICP_FEE;
-    net.toNat();
-  };
-
-  // Formats an 8-decimal base-unit amount (ICP e8s or TTTI-P) as a decimal.
+  // Formats an 8-decimal base-unit amount (ICP e8s or TTTI-T) as a decimal.
   public func formatE8(amount : Nat) : Text {
     let whole = amount / 100_000_000;
     let frac = amount % 100_000_000;
@@ -319,80 +301,7 @@ module {
     whole.toText() # "." # digits.trimEnd(#char '0');
   };
 
-  // --- ICP ledger calls (all try/catch, never trap, no cycles) ---------------
-
-  // icrc2_transfer_from(buyer -> canisterAccount, icpAmount), canister is the spender.
-  public func collectIcp(icpLedger : IcpLedger, buyer : Principal, canisterAccount : Account, icpAmount : Nat) : async CollectResult {
-    try {
-      let result = await icpLedger.icrc2_transfer_from({
-        spender_subaccount = null;
-        from = { owner = buyer; subaccount = null };
-        to = canisterAccount;
-        amount = icpAmount;
-        fee = null;
-        memo = null;
-        created_at_time = null;
-      });
-      switch (result) {
-        case (#Ok(blockIndex)) { #ok(blockIndex) };
-        case (#Err(err)) { #ledgerError(err) };
-      };
-    } catch (e) {
-      #callFailed(e.message());
-    };
-  };
-
-  // icrc1_transfer(canister -> buyer, icpAmount - ICP_FEE). #ok(blockIndex) or #err(message).
-  public func refundIcp(icpLedger : IcpLedger, buyer : Principal, icpAmount : Nat) : async { #ok : Nat; #err : Text } {
-    let amount = minusFee(icpAmount);
-    if (amount == 0) {
-      return #err("the amount does not cover the 0.0001 ICP ledger fee");
-    };
-    try {
-      let result = await icpLedger.icrc1_transfer({
-        from_subaccount = null;
-        to = { owner = buyer; subaccount = null };
-        amount;
-        fee = null;
-        memo = null;
-        created_at_time = null;
-      });
-      switch (result) {
-        case (#Ok(blockIndex)) { #ok(blockIndex) };
-        case (#Err(err)) { #err(transferErrorMessage(err)) };
-      };
-    } catch (e) {
-      #err("the ICP ledger could not be reached: " # e.message());
-    };
-  };
-
-  // icrc1_transfer(canister -> target, icpAmount - ICP_FEE) when target differs
-  // from canisterAccount; #notRequired otherwise.
-  public func forwardIcp(icpLedger : IcpLedger, canisterAccount : Account, target : Account, icpAmount : Nat) : async ForwardStatus {
-    if (target == canisterAccount) {
-      return #notRequired;
-    };
-    let amount = minusFee(icpAmount);
-    if (amount == 0) {
-      return #failed("The amount does not cover the 0.0001 ICP ledger fee");
-    };
-    try {
-      let result = await icpLedger.icrc1_transfer({
-        from_subaccount = null;
-        to = target;
-        amount;
-        fee = null;
-        memo = null;
-        created_at_time = null;
-      });
-      switch (result) {
-        case (#Ok(blockIndex)) { #forwarded(blockIndex) };
-        case (#Err(err)) { #failed(transferErrorMessage(err)) };
-      };
-    } catch (e) {
-      #failed("The ICP ledger could not be reached: " # e.message());
-    };
-  };
+  // --- ICP ledger error messages ----------------------------------------------
 
   // User-facing messages, e.g. #InsufficientAllowance ->
   // "Approval missing or too low: approve the amount + 0.0001 ICP fee".
@@ -427,5 +336,116 @@ module {
   // icrc1_transfer errors are a subset of the transfer_from errors.
   public func transferErrorMessage(err : Treasury.IcpTransferError) : Text {
     transferFromErrorMessage(err);
+  };
+
+  // --- Mint owner revenue: views ----------------------------
+
+  // "icp", "ckbtc", "ckusdc", "ckusdt": key of the per-token owner maps.
+  public func tokenKey(token : PayToken) : Text {
+    switch (token) {
+      case (#icp) { "icp" };
+      case (#ckbtc) { "ckbtc" };
+      case (#ckusdc) { "ckusdc" };
+      case (#ckusdt) { "ckusdt" };
+      case (#cketh) { "cketh" };
+    };
+  };
+
+  public func ownerAccumulated(store : OwnerTypes.OwnerRevenueStore) : [OwnerTypes.OwnerAccumulated] {
+    PayTokenLib.ALL.map(func token = ({ token; amount = store.accumulated.get(tokenKey(token)) ?? 0 } : OwnerTypes.OwnerAccumulated));
+  };
+
+  // Share of `token` accumulated in the contract default account.
+  public func accumulatedOf(store : OwnerTypes.OwnerRevenueStore, token : PayToken) : Nat {
+    store.accumulated.get(tokenKey(token)) ?? 0;
+  };
+
+  func withdrawalView(s : OwnerTypes.OwnerSend, by : Principal, source : OwnerTypes.TreasurySource) : OwnerTypes.WithdrawalView {
+    {
+      id = s.id;
+      token = s.token;
+      amount = s.attempt.request.amount;
+      fee = s.attempt.request.fee ?? PayTokenLib.expectedFee(s.token);
+      destination = s.attempt.request.to;
+      source;
+      requestedBy = by;
+      status = s.status;
+      block = switch (s.status) { case (#sent(b)) { ?b }; case _ { null } };
+      memoText = s.attempt.memo.decodeUtf8() ?? "";
+      createdAtTimeNs = s.attempt.created_at_time;
+      attempt = s.attempt.attempt;
+      sends = s.attempt.sends;
+      lastError = s.attempt.lastError;
+      createdAt = s.createdAt;
+      updatedAt = s.updatedAt;
+    };
+  };
+
+  // The withdrawal with owner send id `id`; null when it is not a withdrawal.
+  public func withdrawalById(store : OwnerTypes.OwnerRevenueStore, id : Nat) : ?OwnerTypes.WithdrawalView {
+    let s = store.sends.get(id) ?? (return null);
+    switch (s.source) {
+      case (#withdrawal(w)) { ?withdrawalView(s, w.by, w.from) };
+      case (_) { null };
+    };
+  };
+
+  // Admin withdrawals, newest first; `limit` capped at 100.
+  public func withdrawals(store : OwnerTypes.OwnerRevenueStore, offset : Nat, limit : Nat) : OwnerTypes.WithdrawalPage {
+    let cap = Nat.min(limit, 100);
+    let all = List.empty<OwnerTypes.WithdrawalView>();
+    for ((_, s) in store.sends.reverseEntries()) {
+      switch (s.source) {
+        case (#withdrawal(w)) { all.add(withdrawalView(s, w.by, w.from)) };
+        case (_) {};
+      };
+    };
+    { items = all.values().drop(offset).take(cap).toArray(); total = all.size(); offset };
+  };
+
+  func sendView(s : OwnerTypes.OwnerSend) : OwnerTypes.OwnerSendView {
+    {
+      id = s.id;
+      token = s.token;
+      amount = s.attempt.request.amount;
+      fee = s.attempt.request.fee;
+      destination = s.attempt.request.to;
+      source = s.source;
+      status = s.status;
+      block = switch (s.status) { case (#sent(b)) { ?b }; case _ { null } };
+      memoText = s.attempt.memo.decodeUtf8() ?? "";
+      createdAtTimeNs = s.attempt.created_at_time;
+      attempt = s.attempt.attempt;
+      sends = s.attempt.sends;
+      lastError = s.attempt.lastError;
+      createdAt = s.createdAt;
+      updatedAt = s.updatedAt;
+    };
+  };
+
+  // Newest first; `limit` capped at 100.
+  public func ownerSends(store : OwnerTypes.OwnerRevenueStore, offset : Nat, limit : Nat) : OwnerTypes.OwnerSendPage {
+    let cap = Nat.min(limit, 100);
+    let items = store.sends.reverseEntries().map(func((_, s) : (Nat, OwnerTypes.OwnerSend)) : OwnerTypes.OwnerSend = s).drop(offset).take(cap).map(sendView).toArray();
+    { items; total = store.sends.size(); offset };
+  };
+
+  public func sweepView(store : OwnerTypes.OwnerRevenueStore) : OwnerTypes.TreasurySweepView {
+    let sweep = store.sweep;
+    {
+      status = sweep.status;
+      startedAt = sweep.startedAt;
+      completedAt = sweep.completedAt;
+      reserveTopUpE8s = sweep.reserveTopUpE8s;
+      reserveTopUpBlock = switch (sweep.reserveTopUp) {
+        case (?a) { switch (a.outcome) { case (#succeeded(b)) { ?b }; case _ { null } } };
+        case null { null };
+      };
+      reserveTopUpMemo = switch (sweep.reserveTopUp) {
+        case (?a) { a.memo.decodeUtf8() };
+        case null { null };
+      };
+      tokens = sweep.tokens;
+    };
   };
 };

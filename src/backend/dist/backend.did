@@ -1,23 +1,130 @@
-type _ImmutableObjectStorageRefillResult = 
+type ZapSwap = 
  record {
-   success: opt bool;
-   topped_up_amount: opt nat;
+   amountIn: nat;
+   amountOut: nat;
+   feeAmount: nat;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
  };
-type _ImmutableObjectStorageRefillInformation = record {
-                                                  proposed_top_up_amount:
-                                                   opt nat;};
-type _ImmutableObjectStorageCreateCertificateResult = 
+type WithdrawalView = 
  record {
-   blob_hash: text;
-   method: text;
+   amount: nat;
+   attempt: nat;
+   block: opt nat;
+   createdAt: Timestamp;
+   createdAtTimeNs: nat64;
+   destination: Account;
+   fee: nat;
+   id: nat;
+   lastError: opt text;
+   memoText: text;
+   requestedBy: principal;
+   sends: nat;
+   source: TreasurySource;
+   status: OwnerSendStatus;
+   token: PayToken;
+   updatedAt: Timestamp;
  };
-type WalletError = 
+type WithdrawalPageResult = 
  variant {
-   InvalidAmount;
-   InvalidPrincipal;
-   LedgerUnavailable: principal;
-   TransferFailed: text;
-   UnknownToken: principal;
+   err: TreasuryError;
+   ok: WithdrawalPage;
+ };
+type WithdrawalPage = 
+ record {
+   items: vec WithdrawalView;
+   offset: nat;
+   total: nat;
+ };
+type WeeklyAllocation = 
+ record {
+   at: int;
+   autonomyDays: opt nat;
+   id: nat;
+   note: text;
+   poolAdds: vec AllocationPoolAdd;
+   skipped: vec AllocationSkip;
+   stockPayoutCap: TokenAmounts;
+   surplusE8s: nat;
+   toBonusE8s: nat;
+   toCyclesReserveE8s: nat;
+   toLiquidity: TokenAmounts;
+   treasuryBalances: TokenAmounts;
+   waiting: TokenAmounts;
+ };
+type WalletSendOutcome = 
+ variant {
+   carriedToNextSend: record {
+                        amount: nat;
+                        fee: nat;
+                        token: DexToken;
+                      };
+   keptInDex: record {
+                amount: nat;
+                reason: KeptInDexReason;
+                token: DexToken;
+              };
+   nothingToSend;
+   pending: record {
+              netAmount: nat;
+              token: DexToken;
+              transferN: nat;
+            };
+   retrying:
+    record {
+      netAmount: nat;
+      reason: text;
+      token: DexToken;
+      transferN: nat;
+    };
+   sent:
+    record {
+      blockIndex: nat;
+      netAmount: nat;
+      token: DexToken;
+      transferN: nat;
+    };
+ };
+type WalletPayoutView = 
+ record {
+   amount: nat;
+   attempt: nat;
+   carryIncluded: nat;
+   createdAt: int;
+   fee: nat;
+   lastError: opt text;
+   n: nat;
+   netAmount: nat;
+   sends: nat;
+   source: WalletPayoutSource;
+   status: DexTransferStatus;
+   token: DexToken;
+ };
+type WalletPayoutSource = 
+ variant {
+   auctionReturn: record {bidId: nat;};
+   balanceSweep;
+   liquidity: record {
+                poolId: nat;
+                positionId: nat;
+              };
+   loan: record {loanId: nat;};
+   mintRefund: record {mintId: nat;};
+ };
+type WalletCarryView = 
+ record {
+   amount: nat;
+   fee: nat;
+   token: DexToken;
+ };
+type Verdict = 
+ variant {
+   anomaly: text;
+   arrived: nat;
+   manual: text;
+   notArrived;
+   recovered: text;
+   wait: text;
  };
 type Value__2 = 
  variant {
@@ -46,31 +153,117 @@ type UserRole =
    guest;
    user;
  };
-type UserProfile = record {name: text;};
-type TreasuryState = 
+type UsdGauge = 
  record {
-   icpBalance: nat;
-   liveRate: opt nat;
-   mode: TreasuryMode;
-   rate: nat;
+   currentUsdE8: opt nat;
+   missingRate: record {
+                  token0: bool;
+                  token1: bool;
+                };
+   remainingUsdE8: opt nat;
+   targetUsdE8: nat;
+   valueAvailable: bool;
  };
-type TreasuryMode = 
- variant {
-   auto;
-   manual;
- };
-type TreasuryConfigResult = 
- variant {
-   Err: text;
-   Ok: TreasuryConfig;
- };
-type TreasuryConfig = 
+type UpgradeReadiness = 
  record {
-   icpAccount: Account;
-   marginBps: nat;
-   mode: TreasuryMode;
-   rate: nat;
+   bonusClaimsInFlight: vec nat;
+   btcLockHeld: bool;
+   dcSendsInFlight: vec nat;
+   dexOperationsInFlight: vec text;
+   dexPauseReason: opt PauseReason;
+   dexPaused: bool;
+   dexReady: bool;
+   injectionsInFlight: vec nat;
+   lastReconciliation: opt ReservedReconciliation;
+   lastReserveCheckAt: opt int;
+   lastReserveCheckStatus: opt ReserveStatus;
+   mintFeeClaimsInFlight: vec nat;
+   openTraceCount: nat;
+   openTraces: vec PurchaseTrace;
+   ownerSendsInFlight: vec nat;
+   pendingTopUp: opt TopUpAttempt;
+   protocolFeeLocks: vec text;
+   purchasesInFlight: vec principal;
+   purchasesInFlightCount: nat;
+   redemptionsInFlight: vec text;
+   redemptionsInFlightCount: nat;
+   reserveLockBusy: bool;
+   "reserved": nat;
+   revenueSendsInFlight: vec nat;
+   salesPaused: bool;
+   settlementsInFlight: vec text;
+   sweepStatus: SweepStatus;
+   unresolvedShortfallCount: nat;
  };
+type UnlockSchedule = 
+ record {
+   days30: UnlockBucket;
+   days90: UnlockBucket;
+   overYear1: UnlockBucket;
+   permanent: UnlockBucket;
+   thisWeek: UnlockBucket;
+   year1: UnlockBucket;
+ };
+type UnlockBucket = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   shares: nat;
+ };
+type TttiToPayArgs = 
+ record {
+   choice: RemainderChoice;
+   targetPoolId: opt PoolId;
+   token: PayToken;
+   tttiAmount: nat;
+ };
+type TttiToPay = 
+ record {
+   choice: RemainderChoice;
+   conversionCost: nat;
+   mShareE6: nat;
+   payAmount: nat;
+   payUsdE8: nat;
+   rateUsdE8: nat;
+   rateValidUntil: Timestamp;
+   token: PayToken;
+   totalPayAmount: nat;
+   tttiAmount: nat;
+ };
+type TreasurySweepView = 
+ record {
+   completedAt: opt Timestamp;
+   reserveTopUpBlock: opt nat;
+   reserveTopUpE8s: nat;
+   reserveTopUpMemo: opt text;
+   startedAt: opt Timestamp;
+   status: SweepStatus;
+   tokens: vec SweepToken;
+ };
+type TreasurySource = 
+ variant {
+   accumulated;
+   mintTreasury;
+ };
+type TreasuryError = 
+ variant {
+   anonymousOwner;
+   balanceUnavailable: text;
+   contractAccount;
+   insufficientBalance:
+    record {
+      available: nat;
+      fee: nat;
+      requested: nat;
+      source: TreasurySource;
+    };
+   invalidSubaccount;
+   notAdmin;
+   operationInProgress;
+   salesPaused;
+   zeroAmount;
+ };
+type TreasuryConfig = record {icpAccount: Account;};
 type TransformationOutput = 
  record {
    body: blob;
@@ -82,15 +275,65 @@ type TransformationInput =
    context: blob;
    response: HttpRequestResult;
  };
-type TransferResult__1 = 
+type TransferReview = 
+ record {
+   amount: nat;
+   block: opt nat;
+   buyer: opt principal;
+   collect: opt CollectState;
+   conversionId: opt nat;
+   createdAtTimeNs: opt nat64;
+   depositIndex: opt nat;
+   destination: opt Account;
+   fee: opt nat;
+   kind: TransferKind;
+   lastError: opt text;
+   memoHex: opt text;
+   memoText: opt text;
+   outcome: opt AttemptOutcome;
+   purchaseId: nat;
+   refundPurpose: opt BtcRefundPurpose;
+   sends: nat;
+   token: DexToken;
+ };
+type TransferResult = 
  variant {
    Err: TransferError;
    Ok: nat;
  };
-type TransferResult = 
+type TransferRequest = 
+ record {
+   amount: nat;
+   fee: opt nat;
+   from_subaccount: opt blob;
+   to: Account;
+   token: PayToken;
+ };
+type TransferKind = 
  variant {
-   Err: WalletError;
-   Ok: PreparedTransfer;
+   BC;
+   BM;
+   BR;
+   CS;
+   DC;
+   DD;
+   DL;
+   DQ;
+   DW;
+   ER;
+   FW;
+   GR;
+   IR;
+   LQ;
+   MF;
+   OW;
+   PC;
+   RF;
+   SH;
+   SR;
+   ST;
+   SW;
+   WP;
  };
 type TransferFromResult = 
  variant {
@@ -101,7 +344,7 @@ type TransferFromError =
  variant {
    BadBurn: record {min_burn_amount: nat;};
    BadFee: record {expected_fee: nat;};
-   CreatedInFuture: record {ledger_time: Timestamp;};
+   CreatedInFuture: record {ledger_time: Timestamp__15;};
    Duplicate: record {duplicate_of: nat;};
    GenericError: record {
                    error_code: nat;
@@ -115,7 +358,7 @@ type TransferFromError =
 type TransferFromArgs = 
  record {
    amount: nat;
-   created_at_time: opt Timestamp;
+   created_at_time: opt Timestamp__15;
    fee: opt nat;
    from: Account;
    memo: opt blob;
@@ -126,7 +369,7 @@ type TransferError =
  variant {
    BadBurn: record {min_burn_amount: nat;};
    BadFee: record {expected_fee: nat;};
-   CreatedInFuture: record {ledger_time: Timestamp;};
+   CreatedInFuture: record {ledger_time: Timestamp__15;};
    Duplicate: record {duplicate_of: nat;};
    GenericError: record {
                    error_code: nat;
@@ -136,34 +379,385 @@ type TransferError =
    TemporarilyUnavailable;
    TooOld;
  };
+type TransferAttempt = 
+ record {
+   attempt: nat;
+   created_at_time: nat64;
+   lastError: opt text;
+   memo: blob;
+   n: nat;
+   outcome: AttemptOutcome;
+   request: TransferRequest;
+   sends: nat;
+ };
 type TransferArgs = 
  record {
    amount: nat;
-   created_at_time: opt Timestamp;
+   created_at_time: opt Timestamp__15;
    fee: opt nat;
    from_subaccount: opt Subaccount;
    memo: opt blob;
    to: Account;
  };
-type TokenResult = 
- variant {
-   Err: WalletError;
-   Ok: TokenDescriptor;
- };
-type TokenDescriptor = 
+type TransactionWithId = 
  record {
-   canisterId: principal;
-   decimals: nat8;
-   fee: nat;
-   name: text;
-   symbol: text;
+   id: BlockIndex;
+   transaction: IndexTransaction;
  };
-type TokenBalance = 
+type TopUpTransferRequest = 
+ record {
+   amount: nat;
+   fee: nat;
+   from_subaccount: opt blob;
+   to: Account;
+ };
+type TopUpStatus = 
+ variant {
+   failed: text;
+   notified: record {cycles: nat;};
+   transferred;
+ };
+type TopUpResult = 
+ variant {
+   busy;
+   notNeeded: record {
+                cyclesBalance: nat;
+                threshold: nat;
+              };
+   ran:
+    record {
+      attemptOpen: bool;
+      cyclesBalance: nat;
+      lastTopUp: opt TopUpRecord;
+      reserveBalanceE8s: nat;
+    };
+ };
+type TopUpRecord = 
+ record {
+   blockIndex: nat;
+   icpE8s: nat;
+   lastError: opt text;
+   status: TopUpStatus;
+   timestamp: Timestamp;
+ };
+type TopUpOutcome = 
+ variant {
+   failed: text;
+   pending;
+   succeeded: nat;
+   unknown;
+ };
+type TopUpAttempt = 
+ record {
+   amount: nat;
+   blockIndex: opt nat;
+   createdAt: Timestamp;
+   created_at_time: nat64;
+   lastError: opt text;
+   memo: blob;
+   needsReview: bool;
+   outcome: TopUpOutcome;
+   request: TopUpTransferRequest;
+   sends: nat;
+ };
+type Tokens = nat;
+type TokenState = 
+ record {
+   accountsSkipped: nat;
+   accountsWithBalance: nat;
+   comparison: opt Comparison;
+   comparisonPending: bool;
+   custodyAccount: Account__3;
+   failed: nat;
+   feesPaid: nat;
+   lastRunAt: opt int;
+   ledgerSwept: nat;
+   legacyAccountsFound: nat;
+   notes: vec text;
+   pending: nat;
+   token: DexToken;
+   transfersRecorded: nat;
+   unknownOutcome: nat;
+ };
+type TokenSettlementView = 
+ record {
+   completedAt: opt Timestamp;
+   destination: opt Account;
+   feeAmount: nat;
+   lastError: opt text;
+   legs: vec SettlementLegView;
+   ownerAmount: nat;
+   startedAt: opt Timestamp;
+   status: SettlementStatus;
+   token: PayToken;
+ };
+type TokenReserveResult = 
+ record {
+   difference: int;
+   internalTotal: nat;
+   ledgerTotal: nat;
+   status: ReserveStatus;
+   token: DexToken;
+ };
+type TokenReservePrice = 
+ record {
+   price: opt nat;
+   token: PayToken;
+ };
+type TokenProof = 
+ record {
+   difference: int;
+   internalTotal: nat;
+   ledgerTotal: nat;
+   status: ReserveStatus;
+   token: DexToken;
+ };
+type TokenPriceResult = 
+ variant {
+   Err: text;
+   Ok: TokenPrice;
+ };
+type TokenPrice = 
+ record {
+   fetchedAt: Timestamp;
+   lastError: opt PriceError;
+   lastSuccessAt: opt Timestamp;
+   pair: text;
+   secondSource: opt SecondSourceObservation;
+   source: PriceSource;
+   token: PayToken;
+   usable: bool;
+   usdE8: nat;
+   validUntil: Timestamp;
+ };
+type TokenMinimums = 
+ record {
+   token0: nat;
+   token1: nat;
+ };
+type TokenBalanceBreakdown = 
+ record {
+   auctionDeposits: nat;
+   creatorHoldings: nat;
+   dexBalances: nat;
+   difference: int;
+   feeAdjustment: nat;
+   guarantees: nat;
+   inFlight: nat;
+   ledgerBalance: nat;
+   permanentLiquidity: nat;
+   poolReserves: nat;
+   requestDeposits: nat;
+   status: ReserveStatus;
+   token: DexToken;
+   total: nat;
+ };
+type TokenAmounts = 
+ record {
+   ckbtc: nat;
+   ckusdc: nat;
+   ckusdt: nat;
+   icp: nat;
+ };
+type TokenAmount = 
+ record {
+   amount: nat;
+   token: PayToken;
+   valueUsdE8: nat;
+ };
+type TokenAccountInfo = 
+ record {
+   account: opt Account;
+   token: PayToken;
+ };
+type Timestamp__15 = nat64;
+type Timestamp = int;
+type ThresholdBasis = 
+ variant {
+   sumOfSides;
+   tttiSideAtPoolPrice;
+ };
+type TechnicalDetails = 
+ record {
+   canisterInfoFetchedAt: opt int;
+   ckbtcMinterId: principal;
+   controllers: opt vec principal;
+   cyclesFeeBps: nat;
+   cyclesReserveAccount: Account;
+   decimals: nat8;
+   deliveryOrder: text;
+   excessPaymentHandling: text;
+   feeAccount: Account;
+   feeAccountBalance: nat;
+   icpLedgerCanisterId: principal;
+   ledgerCanisterId: principal;
+   legacyBlockBoundary: nat;
+   maxRateAgeSeconds: nat;
+   maxSupply: nat;
+   minPurchase: nat;
+   moduleHash: opt text;
+   oracleSources: vec text;
+   payTokens: vec PayTokenStatus;
+   refreshPolicy: text;
+   reserveFloorE8s: nat;
+   reserveRule: text;
+   roundingRule: text;
+   smallestUnit: nat;
+   standards: vec text;
+   tokenName: text;
+   tokenPriceUsd: nat;
+   tokenSymbol: text;
+   totalSupply: nat;
+   transferFee: nat;
+ };
+type SweepTransferView = 
+ record {
+   amount: nat;
+   attempt: nat;
+   createdAtTimeNs: nat64;
+   fee: nat;
+   from: Account__3;
+   lastError: opt text;
+   ledgerBalance: nat;
+   memoText: text;
+   n: nat;
+   recordedAt: int;
+   sends: nat;
+   source: SweepSource;
+   status: DexTransferStatus;
+   to: Account__3;
+   token: DexToken;
+ };
+type SweepTokenStatus = 
+ variant {
+   nothingToSend;
+   pending;
+   sending: nat;
+   sent: nat;
+   waitingDestination;
+ };
+type SweepTokenProgressView = 
+ record {
+   accountsListed: nat;
+   accountsRead: nat;
+   done: bool;
+   excludedZero: nat;
+   inFlight: nat;
+   skipped: nat;
+   token: DexToken;
+   unreadable: nat;
+   withBalance: nat;
+ };
+type SweepToken = 
  record {
    balance: opt nat;
-   token: TokenDescriptor;
+   status: SweepTokenStatus;
+   token: PayToken;
  };
-type Timestamp = nat64;
+type SweepStatus = 
+ variant {
+   completed;
+   notStarted;
+   sending;
+   toppingUpReserve;
+ };
+type SweepSource = 
+ variant {
+   pool: nat;
+   userDeposit: principal;
+ };
+type SweepProgress = 
+ record {
+   accountIndex: nat;
+   active: bool;
+   batchSize: nat;
+   batches: nat;
+   lastBatchAt: opt Timestamp;
+   runId: nat;
+   startedAt: opt Timestamp;
+   tokenIndex: nat;
+   tokens: vec SweepTokenProgressView;
+ };
+type SwapVenue = 
+ variant {
+   icpswap: principal;
+   native: PoolId;
+ };
+type SwapStateReason = 
+ variant {
+   belowThreshold: record {
+                     depthUsdE8: nat;
+                     thresholdUsdE8: nat;
+                   };
+   open;
+   rateUnavailable;
+   removalAnnounced: record {effectiveAt: Timestamp;};
+   removalExecuting;
+   removed;
+ };
+type SwapState = 
+ record {
+   open: bool;
+   reason: SwapStateReason;
+ };
+type SwapResult = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+   fee: nat;
+   lpFee: nat;
+   pool: PoolView;
+   poolId: PoolId;
+   protocolFee: nat;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type SwapQuote = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+   fee: nat;
+   feeBps: nat;
+   lpFee: nat;
+   maxDeadlineNs: nat;
+   minimumReceived: nat;
+   poolId: PoolId;
+   priceImpactBps: nat;
+   protocolFee: nat;
+   slippageBps: nat;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type SwapError = 
+ variant {
+   anonymous;
+   deadlineExceeded: record {
+                       deadline: Timestamp;
+                       now: Timestamp;
+                     };
+   deadlineTooFar: record {maximum: Timestamp;};
+   depthBelowThreshold: record {
+                          depthUsdE8: nat;
+                          thresholdUsdE8: nat;
+                        };
+   insufficientBalance: record {available: nat;};
+   insufficientLiquidity;
+   invalidSlippage: record {maximumBps: nat;};
+   operationInProgress;
+   poolFilling: record {gauge: UsdGauge;};
+   poolNotFound;
+   poolNotOpen;
+   poolRemoved;
+   rateUnavailable;
+   removalInProgress: record {effectiveAt: Timestamp;};
+   slippageExceeded: record {
+                       amountOut: nat;
+                       minAmountOut: nat;
+                     };
+   tokenNotInPool;
+   unsupportedToken;
+   zeroAmount;
+ };
 type SupportedStandard = 
  record {
    name: text;
@@ -175,6 +769,20 @@ type SupportedBlockType =
    url: text;
  };
 type Subaccount = blob;
+type StopLendingResult = 
+ variant {
+   queued: nat;
+   stopped;
+ };
+type SpreadStatus = 
+ variant {
+   "empty";
+   noConsolidatedPrice;
+   noIndependentReference;
+   noRate;
+   notOpen;
+   ok;
+ };
 type SnapshotEntry = 
  record {
    account: Account;
@@ -183,20 +791,1202 @@ type SnapshotEntry =
    kind: HolderKind;
    needsMigration: bool;
  };
-type SetFeeResult = 
+type SharingPhase = 
  variant {
-   err: text;
+   idle;
+   paying;
+   summing;
+ };
+type ShareChange = 
+ record {
+   at: Timestamp;
+   autonomyDays: opt nat;
+   newShareBps: nat;
+   oldShareBps: nat;
+ };
+type SettlementStatus__1 = 
+ variant {
+   failed;
+   notRequired;
+   pending;
+   settled;
+ };
+type SettlementStatusResult = 
+ variant {
+   err: TreasuryError;
+   ok: vec TokenSettlementView;
+ };
+type SettlementStatus = 
+ variant {
+   failed: text;
+   pendingWallet;
+   sending;
+   sent: vec nat;
+   toReview;
+ };
+type SettlementLegView = 
+ record {
+   amount: nat;
+   block: opt nat;
+   destination: Account;
+   memoText: text;
+   purpose: SettlementLegPurpose;
+   status: OwnerSendStatus;
+ };
+type SettlementLegPurpose = 
+ variant {
+   feeLegacy;
+   feePending;
+   ownerAccumulated;
+   ownerMintTreasury;
+ };
+type SettleReport = 
+ record {
+   attempted: nat;
+   auctionId: AuctionId;
+   carriedE8s: nat;
+   failed: nat;
+   remaining: nat;
+   settled: nat;
+   settledE8s: nat;
+ };
+type SettleError = 
+ variant {
+   inProgress;
+   nothingToSettle;
+   paused;
+   unknownAuction;
+ };
+type SettleCoreResult = 
+ record {
+   conversionCost: nat;
+   creatorShare: nat;
+   guaranteeAmount: nat;
+   handE8s: nat;
+   lockedAmount: nat;
+   lockedPositionId: opt nat;
+   mShareE6: nat;
+   mintedE8s: nat;
+   positionAmount: nat;
+   positionId: opt nat;
+   reserveToken: PayToken;
+   shares: nat;
+   takenAmount: nat;
+ };
+type SettleCoreArgs = 
+ record {
+   auctionId: AuctionId;
+   bidId: BidId;
+   choice: RemainderChoice;
+   mintE8s: nat;
+   owner: principal;
+   priceB: nat;
+   quantityE8s: nat;
+   token: PayToken;
+ };
+type SetMinimumsError = 
+ variant {
+   invalidMinimums;
+   liquidityAlreadyAdded;
+   notAuthorized;
+   notUtilityPair;
+   poolNotFound;
+   poolRemoved;
+ };
+type SetAsideView = 
+ record {
+   amount: nat;
+   lastInjectionAt: opt Timestamp;
+   targetPoolId: opt PoolId;
+   thresholdUsdE8: nat;
+   token: PayToken;
+   totalInjected: nat;
+   totalReceived: nat;
+   valueUsdE8: opt nat;
+ };
+type SecondSourceObservation = 
+ record {
+   fetchedAt: Timestamp;
+   source: PriceSource;
+   usdE8: nat;
+ };
+type SaleStatus = 
+ record {
+   available: nat;
+   complete: bool;
+   cyclesFeeBps: nat;
+   feeAccountBalance: nat;
+   liveRate: opt nat;
+   maxSupply: nat;
+   minPurchase: nat;
+   mintEnded: bool;
+   mintableRemaining: nat;
+   payTokens: vec PayTokenStatus;
+   priceFetchedAt: Timestamp;
+   priceSource: PriceSource;
+   priceUsable: bool;
+   priceUsdE8: nat;
+   priceValidUntil: Timestamp;
+   remainderE8s: nat;
+   "reserved": nat;
+   salesPaused: bool;
+   sold: nat;
+   tokenPriceUsd: nat;
+   totalSupply: nat;
+ };
+type RouterSetAside = 
+ record {
+   amount0: nat;
+   amount1: nat;
+ };
+type RouterFeeView = 
+ record {
+   setAside: RouterSetAside;
+   totals: RouterFeeTotals;
+ };
+type RouterFeeTotals = 
+ record {
+   collected0: nat;
+   collected1: nat;
+   lpPaid0: nat;
+   lpPaid1: nat;
+   lpSetAside0: nat;
+   lpSetAside1: nat;
+   permanent0: nat;
+   permanent1: nat;
+   poolId: PoolId;
+ };
+type RouterAdminError = variant {notAuthorized;};
+type RoutedSwapStatus = 
+ variant {
+   completed;
+   failedReturned: text;
+   inProgress;
+   needsReview;
+   reviewedArrived: nat;
+   reviewedNotArrived;
+ };
+type RoutedSwapStage = 
+ variant {
+   depositing;
+   done;
+   movingIn;
+   recorded;
+   swapping;
+   withdrawing;
+ };
+type RoutedSwapResult = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+   fees: RouteFees;
+   id: nat;
+   route: Route;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type RoutedSwapArgs = 
+ record {
+   amountIn: nat;
+   deadline: Timestamp;
+   minAmountOut: nat;
+   route: Route;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type RoutedSwap = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+   createdAt: Timestamp;
+   deadline: Timestamp;
+   fees: RouteFees;
+   id: nat;
+   lastError: opt text;
+   minAmountOut: nat;
+   move: opt DexTransferAttempt;
+   nativePoolId: opt PoolId;
+   owner: principal;
+   route: Route;
+   stage: RoutedSwapStage;
+   status: RoutedSwapStatus;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+   updatedAt: Timestamp;
+   zeroForOne: bool;
+ };
+type RoutedQuoteArgs = 
+ record {
+   amountIn: nat;
+   slippageBps: nat;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type RoutedQuote = 
+ record {
+   alternative: opt RouteAlternative;
+   amountIn: nat;
+   amountOut: nat;
+   fees: RouteFees;
+   maxDeadline: Timestamp;
+   minimumReceived: nat;
+   nativePoolId: opt PoolId;
+   quotedAt: Timestamp;
+   reason: RouteReason;
+   route: Route;
+   slippageBps: nat;
+   tokenIn: DexToken;
+   tokenOut: DexToken;
+ };
+type RouteReason = 
+ variant {
+   bestAmount;
+   icpswapUnavailable;
+   nativeUnavailable;
+ };
+type RouteFees = 
+ variant {
+   icpswap:
+    record {
+      icpswapFee: nat;
+      icpswapFeeBps: nat;
+      protocolFee: nat;
+      protocolFeeBps: nat;
+      protocolLpShare: nat;
+      protocolPermanentShare: nat;
+    };
+   native: record {
+             fee: nat;
+             feeBps: nat;
+           };
+ };
+type RouteError = 
+ variant {
+   anonymous;
+   deadlineExceeded: record {
+                       deadline: Timestamp;
+                       now: Timestamp;
+                     };
+   deadlineTooFar: record {maximum: Timestamp;};
+   icpswapFailed: record {
+                    fundsReturned: bool;
+                    id: nat;
+                    message: text;
+                  };
+   insufficientBalance:
+    record {
+      available: nat;
+      required: nat;
+      token: DexToken;
+    };
+   invalidSlippage: record {maximumBps: nat;};
+   noRouteAvailable;
+   operationInProgress;
+   outcomeUnknown: record {id: nat;};
+   pairNotFound;
+   pairRemoved;
+   routeMismatch: record {expected: Route;};
+   sameToken;
+   slippageExceeded: record {
+                       amountOut: nat;
+                       minAmountOut: nat;
+                     };
+   zeroAmount;
+ };
+type RouteAlternative = 
+ record {
+   amountOut: nat;
+   fees: RouteFees;
+   route: Route;
+ };
+type Route = 
+ variant {
+   icpswap: record {poolCanisterId: principal;};
+   native: record {poolId: PoolId;};
+ };
+type ReviewResult = 
+ variant {
+   err: ReviewError;
    ok;
  };
+type ReviewFilter = 
+ record {
+   kinds: vec TransferKind;
+   token: opt DexToken;
+ };
+type ReviewError = 
+ variant {
+   automated;
+   notAdmin;
+   notApplicable;
+   notFound;
+   notUnderReview;
+ };
+type ResumeRecord = 
+ record {
+   at: Timestamp;
+   by: principal;
+ };
 type Result__1 = 
+ record {
+   hasMore: bool;
+   rows: vec vec Cell;
+ };
+type Result_9 = 
+ variant {
+   err: DexReserveError;
+   ok: DexPauseView;
+ };
+type Result_8 = 
+ variant {
+   err: DexReserveError;
+   ok: ReserveCheckView;
+ };
+type Result_7 = 
+ variant {
+   err: variant {
+          alreadyRunning;
+          notAdmin;
+        };
+   ok: vec TokenState;
+ };
+type Result_6 = 
+ variant {
+   err: SetMinimumsError;
+   ok: PoolView;
+ };
+type Result_5 = 
+ variant {
+   err: SettleError;
+   ok: SettleReport;
+ };
+type Result_47 = 
  variant {
    err: Error;
    ok;
  };
+type Result_46 = 
+ variant {
+   err: AddLiquidityError;
+   ok: AddLiquidityResult;
+ };
+type Result_45 = 
+ variant {
+   err: ApprovePairError;
+   ok: PoolView;
+ };
+type Result_44 = 
+ variant {
+   err: LoanError;
+   ok: BorrowResult;
+ };
+type Result_43 = 
+ variant {
+   err: CancelRemovalError;
+   ok: PoolView;
+ };
+type Result_42 = 
+ variant {
+   err: ReviewError;
+   ok: Check;
+ };
+type Result_41 = 
+ variant {
+   err: GuaranteeError;
+   ok: vec LegacyConversion;
+ };
+type Result_40 = 
+ variant {
+   err: AddressBookError;
+   ok;
+ };
+type Result_4 = 
+ variant {
+   err: LoanError;
+   ok: StopLendingResult;
+ };
+type Result_39 = 
+ variant {
+   err: DexDepositError;
+   ok: DexTransferView;
+ };
+type Result_38 = 
+ variant {
+   err: LoanError;
+   ok: PositionLendingView;
+ };
+type Result_37 = 
+ variant {
+   err: ExtendLockError;
+   ok: ExtendLockResult;
+ };
+type Result_36 = 
+ variant {
+   err: DexIndicatorsError;
+   ok: IndicatorsStatus;
+ };
+type Result_35 = 
+ variant {
+   err: DexReserveError;
+   ok: DexReserveStatus;
+ };
+type Result_34 = 
+ variant {
+   err: LiquidityMintError;
+   ok: PaymentToMint;
+ };
+type Result_33 = 
+ variant {
+   err: LiquidityMintError;
+   ok: MintPoolPreview;
+ };
+type Result_32 = 
+ variant {
+   err: LiquidityMintError;
+   ok: TttiToPay;
+ };
+type Result_31 = 
+ variant {
+   err: LoanError;
+   ok: LendResult;
+ };
+type Result_30 = 
+ variant {
+   err: AddressBookError;
+   ok: vec Contact;
+ };
+type Result_3 = 
+ variant {
+   err: SwapError;
+   ok: SwapResult;
+ };
+type Result_29 = 
+ variant {
+   err: LiquidityMintError;
+   ok: LiquidityMintResult;
+ };
+type Result_28 = 
+ variant {
+   err: OpenAuctionError;
+   ok: Auction;
+ };
+type Result_27 = 
+ variant {
+   err: BidError;
+   ok: Bid;
+ };
+type Result_26 = 
+ variant {
+   err: AddLiquidityError;
+   ok: AddLiquidityQuote;
+ };
+type Result_25 = 
+ variant {
+   err: BidError;
+   ok: DepositQuote;
+ };
+type Result_24 = 
+ variant {
+   err: LoanError;
+   ok: BorrowQuote;
+ };
+type Result_23 = 
+ variant {
+   err: GuaranteeError;
+   ok: RedeemQuote;
+ };
+type Result_22 = 
+ variant {
+   err: LiquidityMintError;
+   ok: LiquidityMintQuote;
+ };
+type Result_21 = 
+ variant {
+   err: LoanError;
+   ok: RepayQuote;
+ };
+type Result_20 = 
+ variant {
+   err: SwapError;
+   ok: SwapQuote;
+ };
+type Result_2 = 
+ variant {
+   err: ReserveTopUpError;
+   ok: ReserveTopUp;
+ };
+type Result_19 = 
+ variant {
+   err: ReconcileError;
+   ok: ReservedReconciliation;
+ };
+type Result_18 = 
+ variant {
+   err: GuaranteeError;
+   ok: RedeemResult;
+ };
+type Result_17 = 
+ variant {
+   err: text;
+   ok: FxRatesView;
+ };
+type Result_16 = 
+ variant {
+   err: RefusePairError;
+   ok: PairRequestView;
+ };
+type Result_15 = 
+ variant {
+   err: RemoveLiquidityError;
+   ok: RemoveLiquidityResult;
+ };
+type Result_14 = 
+ variant {
+   err: RemoveLiquidityError;
+   ok: RemoveLiquidityToWalletResult;
+ };
+type Result_13 = 
+ variant {
+   err: RemovePairError;
+   ok: PoolView;
+ };
+type Result_12 = 
+ variant {
+   err: LoanError;
+   ok: RepayResult;
+ };
+type Result_11 = 
+ variant {
+   err: RequestPairError;
+   ok: PairRequestView;
+ };
+type Result_10 = 
+ variant {
+   err: variant {notAdmin;};
+   ok: vec TokenState;
+ };
+type Result_1 = 
+ variant {
+   err: AddressBookError;
+   ok: Contact;
+ };
 type Result = 
+ variant {
+   err: DexWithdrawError;
+   ok: DexTransferView;
+ };
+type ReservedReconciliation = 
  record {
-   hasMore: bool;
-   rows: vec vec Cell;
+   by: principal;
+   previousReserved: nat;
+   reconciledAt: int;
+ };
+type ReserveWithdrawal = 
+ record {
+   amountE8s: nat;
+   blockIndex: nat;
+   timestamp: Timestamp;
+ };
+type ReserveView = 
+ record {
+   circulationOutside: nat;
+   invariantHolds: bool;
+   legacyPending: vec LegacyGuaranteeBalance;
+   lent: vec ReserveTokenLine;
+   lentUsdE8: nat;
+   liquidUsdE8: nat;
+   perToken: vec ReserveTokenLine;
+   requiredUsdE8: nat;
+   reservePerTtti: opt nat;
+   reserveUsdE8: nat;
+   shortfallUsdE8: nat;
+ };
+type ReserveTopUpError = 
+ variant {
+   amountTooSmall;
+   callFailed: text;
+   insufficientAllowance: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   insufficientFunds: record {balance: nat;};
+   ledgerError: text;
+   notAdmin;
+   transferInProgress;
+ };
+type ReserveTopUp = 
+ record {
+   admin: principal;
+   amount: nat;
+   at: Timestamp;
+   block: nat;
+   id: nat;
+   token: PayToken;
+ };
+type ReserveTokenLine = 
+ record {
+   balance: nat;
+   rateUsdE8: opt nat;
+   token: PayToken;
+   valueUsdE8: nat;
+ };
+type ReserveStatus = 
+ variant {
+   ok;
+   shortfall;
+   surplus;
+ };
+type ReserveRedeemRule = 
+ variant {
+   parity;
+   reserveShare;
+ };
+type ReserveRead = 
+ record {
+   accountLabel: text;
+   at: Timestamp;
+   compared: bool;
+   covered: bool;
+   debit: nat;
+   gap: nat;
+   kind: AccountKind;
+   owed: nat;
+   paying: nat;
+   real: nat;
+   stage: ReadStage;
+   token: DexToken;
+ };
+type ReserveProgress = 
+ record {
+   accountIndex: nat;
+   accountsCompared: nat;
+   accountsToCompare: nat;
+   active: bool;
+   alertDecided: bool;
+   batch: nat;
+   batchSize: nat;
+   excludedZero: nat;
+   lastBatchAt: opt Timestamp;
+   phase: ReservePhase;
+   runId: nat;
+   startedAt: opt Timestamp;
+   targetCount: nat;
+   targetIndex: nat;
+   totalBatches: nat;
+   unreadable: nat;
+ };
+type ReservePhase = 
+ variant {
+   finished;
+   idle;
+   inProgress;
+ };
+type ReservePayoutLine = 
+ record {
+   amount: nat;
+   ledgerFee: nat;
+   netAmount: nat;
+   netValueUsdE8: nat;
+   rateUsdE8: nat;
+   token: PayToken;
+   valueUsdE8: nat;
+ };
+type ReserveLeftAsideLine = 
+ record {
+   amount: nat;
+   ledgerFee: nat;
+   token: PayToken;
+   valueUsdE8: nat;
+ };
+type ReserveGapView = 
+ record {
+   bookValueUsdE8: nat;
+   circulationOutside: nat;
+   coverageBps: opt nat;
+   coverageShortfall: bool;
+   coverageShortfallUsdE8: nat;
+   requiredUsdE8: nat;
+   reserveUsdE8: nat;
+   shortfallUsdE8: nat;
+ };
+type ReserveFillView = 
+ record {
+   bookValueUsdE8: nat;
+   coverageBps: opt nat;
+   coverageShortfall: bool;
+   coverageShortfallUsdE8: nat;
+   lines: vec ReserveFillLine;
+   requiredUsdE8: nat;
+   reserveUsdE8: nat;
+   shortfallUsdE8: nat;
+ };
+type ReserveFillLine = 
+ record {
+   amount: opt nat;
+   approveAmount: opt nat;
+   avgEntryRateUsdE8: nat;
+   coverageAmount: opt nat;
+   coverageApproveAmount: opt nat;
+   coverageValueUsdE8: opt nat;
+   decimals: nat;
+   ledgerFee: nat;
+   rateUsdE8: opt nat;
+   token: PayToken;
+   valueUsdE8: opt nat;
+ };
+type ReserveCoverageView = 
+ record {
+   bookValueUsdE8: nat;
+   circulationOutside: nat;
+   coverageBps: opt nat;
+   coverageE8: opt nat;
+   dropUsdE8: nat;
+   marketValueUsdE8: nat;
+   perToken: vec CoverageTokenLine;
+   redemptionGapPerTtti: opt nat;
+   redemptionValuePerTtti: opt nat;
+   requiredUsdE8: nat;
+   shortfall: bool;
+   shortfallUsdE8: nat;
+ };
+type ReserveCoverage = 
+ record {
+   dailyConsumptionCycles: nat;
+   fillBps: nat;
+   monthlyConsumptionCycles: nat;
+   monthsCoveredX100: nat;
+   rateKnown: bool;
+   totalCycles: nat;
+   yearTargetCycles: nat;
+   yearTargetE8s: opt nat;
+ };
+type ReserveConversionQuote = 
+ record {
+   applies: bool;
+   conversionCost: nat;
+   conversionInput: nat;
+   maxDeviationBps: nat;
+   reserveAmount: nat;
+   reserveToken: PayToken;
+   route: opt Route;
+ };
+type ReserveCheckView = 
+ record {
+   accounts: vec AccountResult;
+   checkedAt: Timestamp;
+   error: opt LastError;
+   lastSuccessAt: opt Timestamp;
+   progress: ReserveProgress;
+   results: vec TokenReserveResult;
+ };
+type ReserveCheck = 
+ record {
+   checkedAt: Timestamp;
+   error: opt LastError;
+   lastSuccessAt: opt Timestamp;
+   results: vec TokenReserveResult;
+ };
+type ReserveBreakdown = 
+ record {
+   binding: ReserveBinding;
+   consolidatedUsdE8: opt nat;
+   dailyAverageUsdE8: opt nat;
+   floorUsdE8: nat;
+   reserveUsdE8: nat;
+ };
+type ReserveBinding = 
+ variant {
+   consolidated;
+   dailyAverage;
+   floor;
+ };
+type ReserveAlert = 
+ record {
+   accountsCompared: nat;
+   accountsToCompare: nat;
+   at: Timestamp;
+   id: nat;
+   message: text;
+   runId: nat;
+ };
+type RequestedToken = 
+ record {
+   decimals: nat8;
+   fee: nat;
+   ledgerId: principal;
+   name: text;
+   symbol: text;
+ };
+type RequestStatus = 
+ variant {
+   approved: record {
+               at: Timestamp;
+               poolId: PoolId;
+             };
+   pending;
+   refused: record {
+              at: Timestamp;
+              reason: text;
+            };
+ };
+type RequestPairError = 
+ variant {
+   anonymous;
+   cooldown: record {until: Timestamp;};
+   depositFailed: text;
+   insufficientAllowance: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   insufficientFunds: record {balance: nat;};
+   invalidToken: text;
+   ledgerUnreachable: text;
+   messageTooLong: record {max: nat;};
+   metadataUnavailable: text;
+   missingStandards: record {
+                       icrc1: bool;
+                       icrc2: bool;
+                     };
+   pairExists: record {
+                 poolId: opt PoolId;
+                 requestId: opt RequestId;
+               };
+   payTokenNotAccepted: text;
+   rateUnavailable: text;
+   requestInProgress;
+   tooManyPending: record {max: nat;};
+   unknownCounterToken;
+ };
+type RequestPairArgs = 
+ record {
+   counter: CounterToken;
+   feeTier: FeeTier;
+   ledgerId: principal;
+   message: text;
+   payToken: DexToken;
+ };
+type RequestId = nat;
+type RequestChecks = 
+ record {
+   copiedSymbolOf: opt text;
+   icrc1: bool;
+   icrc2: bool;
+   metadataRead: bool;
+   pairUnique: bool;
+ };
+type RepayResult = 
+ record {
+   closed: bool;
+   collateralBlock: opt nat;
+   collateralReturned: nat;
+   lines: vec RepayLineOutcome;
+   loan: opt LoanView;
+   repaidUsdE8: nat;
+ };
+type RepayQuote = 
+ record {
+   closes: bool;
+   collateralReturned: nat;
+   lines: vec TokenAmount;
+   valueUsdE8: nat;
+ };
+type RepayLineOutcome = 
+ record {
+   amount: nat;
+   outcome: variant {
+              failed: text;
+              ok: record {block: nat;};
+            };
+   token: PayToken;
+ };
+type RemovePairError = 
+ variant {
+   alreadyAnnounced: record {effectiveAt: Timestamp;};
+   alreadyRemoved;
+   notAuthorized;
+   poolNotFound;
+   reasonEmpty;
+   reasonTooLong: record {maximumChars: nat;};
+ };
+type RemoveLiquidityToWalletResult = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   pool: PoolView;
+   poolId: PoolId;
+   positionId: PositionId;
+   send0: WalletSendOutcome;
+   send1: WalletSendOutcome;
+   shares: nat;
+ };
+type RemoveLiquidityResult = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   pool: PoolView;
+   poolId: PoolId;
+   positionId: PositionId;
+   shares: nat;
+ };
+type RemoveLiquidityError = 
+ variant {
+   anonymous;
+   awaitingRelay: record {rank: nat;};
+   notPositionOwner;
+   operationInProgress;
+   poolNotFound;
+   positionLocked: record {unlockAt: Timestamp;};
+   positionNotFound;
+ };
+type RemovalView = 
+ variant {
+   announced:
+    record {
+      announcedAt: Timestamp;
+      effectiveAt: Timestamp;
+      reason: text;
+    };
+   cancelled:
+    record {
+      announcedAt: Timestamp;
+      cancelledAt: Timestamp;
+      effectiveAt: Timestamp;
+      reason: text;
+    };
+   completed:
+    record {
+      announcedAt: Timestamp;
+      completedAt: Timestamp;
+      effectiveAt: Timestamp;
+      reason: text;
+    };
+   executing:
+    record {
+      announcedAt: Timestamp;
+      effectiveAt: Timestamp;
+      reason: text;
+      startedAt: Timestamp;
+    };
+   none;
+ };
+type RemainderChoice = 
+ variant {
+   pool;
+   wallet;
+ };
+type RelayOutcome = 
+ record {
+   positionsFreed: nat;
+   positionsShortened: nat;
+   relayWeight: nat;
+   shortenedWeight: nat;
+   weight: nat;
+ };
+type RefusePairError = 
+ variant {
+   notAuthorized;
+   notPending;
+   reasonRequired;
+   reasonTooLong: record {max: nat;};
+   requestNotFound;
+ };
+type ReferenceUnavailable = 
+ variant {
+   noReadableSource;
+   rateUnavailable: record {
+                      token0: bool;
+                      token1: bool;
+                    };
+ };
+type ReferenceSourceKind = 
+ variant {
+   icpswap;
+   native;
+ };
+type ReferenceSource = 
+ record {
+   counter: DexToken;
+   depthUsdE8: nat;
+   kind: ReferenceSourceKind;
+   poolId: opt PoolId;
+   readAt: Timestamp;
+   sourceLabel: text;
+   tttiPriceUsdE8: nat;
+   weightBps: nat;
+ };
+type ReferenceReadingEntry = 
+ variant {
+   notReadYet: record {counter: DexToken;};
+   read: ReferenceReading;
+ };
+type ReferenceReading = 
+ record {
+   counter: DexToken;
+   outcome: ReadingOutcome;
+   poolCanister: opt principal;
+   readAt: Timestamp;
+ };
+type ReferencePrice = 
+ record {
+   available: bool;
+   computedAt: Timestamp;
+   expected: opt Ratio;
+   kind: PoolKind;
+   poolId: PoolId;
+   ratesValid: bool;
+   sources: vec ReferenceSource;
+   toleranceBps: nat;
+   tttiPriceUsdE8: opt nat;
+   unavailable: opt ReferenceUnavailable;
+ };
+type ReferenceCheck = 
+ record {
+   applicable: bool;
+   deviationBps: opt nat;
+   expected: opt Ratio;
+   toleranceBps: nat;
+   unavailable: opt ReferenceUnavailable;
+   withinBand: bool;
+ };
+type RedemptionId = nat;
+type Redemption = 
+ record {
+   account: Account;
+   createdAt: Timestamp;
+   id: RedemptionId;
+   netAmount: nat;
+   owner: principal;
+   payout: DexTransferAttempt;
+   rateUsdE8: opt nat;
+   status: DexTransferStatus;
+   thirdPartyFee: nat;
+   token: PayToken;
+   tttiAmount: nat;
+   tttiPullBlock: opt nat;
+ };
+type RedeemResult = 
+ record {
+   leftAside: vec ReserveLeftAsideLine;
+   redemptions: vec Redemption;
+ };
+type RedeemQuote = 
+ record {
+   circulationOutside: nat;
+   leftAside: vec ReserveLeftAsideLine;
+   netPayoutUsdE8: nat;
+   parityUsdE8: nat;
+   payoutUsdE8: nat;
+   payouts: vec ReservePayoutLine;
+   proportionalUsdE8: nat;
+   reservePerTtti: opt nat;
+   reserveUsdE8: nat;
+   rule: ReserveRedeemRule;
+   tttiAllowanceRequired: nat;
+   tttiAmount: nat;
+   tttiNetAmount: nat;
+   tttiTransferFee: nat;
+ };
+type RecoveryAction = 
+ variant {
+   finishMint;
+   none;
+   refund;
+ };
+type ReconcileError = 
+ variant {
+   notAdmin;
+   notPaused;
+   openTraces;
+   purchaseInFlight;
+ };
+type ReceivingWalletsResult = 
+ variant {
+   err: TreasuryError;
+   ok: vec ReceivingWalletView;
+ };
+type ReceivingWalletView = 
+ record {
+   accountText: opt text;
+   setAt: opt Timestamp;
+   setBy: opt principal;
+   token: PayToken;
+   wallet: opt Account;
+ };
+type ReceivingWalletResult = 
+ variant {
+   err: TreasuryError;
+   ok: ReceivingWalletView;
+ };
+type ReadingStep = 
+ variant {
+   metadata;
+   poolLookup;
+   quote;
+   reserve;
+   spotPrice;
+ };
+type ReadingOutcome = 
+ variant {
+   failed: record {
+             detail: opt text;
+             step: ReadingStep;
+           };
+   ok: record {
+         counterPerTttiE8: nat;
+         method: ReadingMethod;
+       };
+ };
+type ReadingMethod = 
+ variant {
+   quote;
+   spot;
+ };
+type ReadStage = 
+ variant {
+   payout;
+   reread;
+ };
+type Ratio = 
+ record {
+   denominator: nat;
+   numerator: nat;
+ };
+type RateUseKind = 
+ variant {
+   auctionSettlement;
+   mint;
+   redemption;
+ };
+type RateUse = 
+ record {
+   kind: RateUseKind;
+   n: nat;
+   rate: FreshRate;
+   ref: nat;
+   usedAt: Timestamp;
+ };
+type RateE8 = nat;
+type QuoteArgs = 
+ record {
+   amount: MintAmount;
+   choice: RemainderChoice;
+   targetPoolId: opt PoolId;
+   token: PayToken;
+ };
+type Quantity = 
+ variant {
+   baseUnits: nat;
+   decimal: text;
+ };
+type PurchaseTrace = 
+ record {
+   amount: nat;
+   buyer: principal;
+   created_at_time: nat64;
+   memo: blob;
+   n: nat;
+   "reserved": nat;
+   token: PayToken;
  };
 type PurchaseResult = 
  variant {
@@ -207,31 +1997,45 @@ type PurchaseErrorCode =
  variant {
    aboveRemaining:
     record {
-      maximumIcpE8s: nat;
+      maximumPayAmount: nat;
       maximumTtti: nat;
       requestedTtti: nat;
+      token: PayToken;
     };
+   acknowledgementRequired;
    anonymousCaller;
-   approvalMissing: record {allowance: nat;};
-   autoDepositsDisabled;
+   approvalMissing: record {
+                      allowance: nat;
+                      token: PayToken;
+                    };
    belowMinimum: record {
                    minimumTtti: nat;
                    requestedTtti: nat;
                  };
    deliveryFailedRefundFailed;
    deliveryFailedRefunded;
-   icpLedgerError;
-   insufficientIcp: record {balance: nat;};
+   insufficientBalance: record {
+                          balance: nat;
+                          token: PayToken;
+                        };
    invalidAmount;
+   ledgerError: record {token: PayToken;};
+   ledgerMismatch:
+    record {
+      actualDecimals: nat8;
+      actualFee: nat;
+      expectedDecimals: nat8;
+      expectedFee: nat;
+      token: PayToken;
+    };
    notConfigured;
-   presaleComplete;
-   priceMoved: record {
-                 maxIcpE8s: nat;
-                 requiredIcpE8s: nat;
-               };
-   priceUnavailable;
+   priceUnavailable: record {token: PayToken;};
+   purchaseInProgress;
+   receivingWalletNotConfigured: record {token: PayToken;};
+   replacedByLiquidityMint;
+   saleComplete;
    salesPaused;
-   transfersFrozen;
+   tokenNotConfigured: record {token: PayToken;};
  };
 type PurchaseError = 
  record {
@@ -239,11 +2043,41 @@ type PurchaseError =
    conversion: opt Conversion;
    message: text;
  };
+type PurchaseAcknowledgement = 
+ record {
+   accepted: bool;
+   acceptedAt: opt AcknowledgedAt;
+ };
 type PublicTreasuryInfo = 
  record {
    icpAccount: Account;
-   marginBps: nat;
-   mode: TreasuryMode;
+   tokenAccounts: vec TokenAccountInfo;
+ };
+type PublicDexPause = 
+ record {
+   paused: bool;
+   reasonToken: opt DexToken;
+ };
+type PublicBoard = 
+ record {
+   creator: CreatorSection;
+   cycles: CyclesSection;
+   permanentLiquidity: PermanentSection;
+ };
+type ProtocolLiquidityView = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   fromFees0: nat;
+   fromFees1: nat;
+   fromTreasury0: nat;
+   fromTreasury1: nat;
+   lastAddedAt: opt Timestamp;
+   poolId: PoolId;
+   shares: nat;
+   token0Symbol: text;
+   token1Symbol: text;
+   totalShares: nat;
  };
 type PriceSource = 
  variant {
@@ -256,56 +2090,676 @@ type PriceResult =
    Err: text;
    Ok: IcpPrice;
  };
-type PresaleStatus = 
+type PriceError = 
  record {
-   allocation: nat;
-   complete: bool;
-   fallbackEnabled: bool;
-   fallbackRate: nat;
-   liveRate: opt nat;
-   minPurchase: nat;
-   priceSource: PriceSource;
-   priceStale: bool;
-   priceUpdatedAt: Timestamp;
-   priceUsdE8: nat;
-   remaining: nat;
-   "reserved": nat;
-   salesPaused: bool;
-   sold: nat;
-   tokenPriceUsd: nat;
-   transfersFrozen: bool;
+   at: Timestamp;
+   message: text;
  };
-type PreparedTransfer = 
+type Prepared = 
+ record {
+   choice: RemainderChoice;
+   conversionCost: nat;
+   creator: nat;
+   dust: nat;
+   guarantee: nat;
+   handTtti: nat;
+   ledgerFee: nat;
+   lockedToken: nat;
+   lockedTtti: nat;
+   mShareE6: nat;
+   payAmount: nat;
+   payUsdE8: nat;
+   pooledTtti: nat;
+   positionToken: nat;
+   q: nat;
+   rateSource: PriceSource;
+   rateUsdE8: nat;
+   token: PayToken;
+   validUntil: int;
+ };
+type PotSliceReport = 
+ record {
+   more: bool;
+   paid0: nat;
+   paid1: nat;
+   phase: SharingPhase;
+   poolId: PoolId;
+   processed: nat;
+ };
+type PositionView = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   createdAt: Timestamp;
+   feesCollected0: nat;
+   feesCollected1: nat;
+   id: PositionId;
+   isCreator: bool;
+   lockDurationNs: nat;
+   lockStartedAt: Timestamp;
+   locked: bool;
+   mintShareE6: nat;
+   owner: principal;
+   poolId: PoolId;
+   relayReceivedNs: nat;
+   remainingNs: nat;
+   seniorityMultiplierBps: nat;
+   shares: nat;
+   token0Symbol: text;
+   token1Symbol: text;
+   unlockAt: Timestamp;
+   unlocked: bool;
+   withdrawable: bool;
+ };
+type PositionLendingView = 
+ record {
+   capacityUsdE8: nat;
+   earnedTotal: nat;
+   engaged: bool;
+   engagedAt: opt Timestamp;
+   exitRank: opt nat;
+   exitWithdraws: bool;
+   lentTtti: nat;
+   multiplierBps: nat;
+   pending: nat;
+   positionId: nat;
+   seniorityNs: nat;
+   ttti: nat;
+   unlentTtti: nat;
+   withdrawTtti: nat;
+ };
+type PositionId = nat;
+type PositionBonusWeight = 
+ record {
+   poolId: PoolId;
+   positionId: nat;
+   remainingLockNs: nat;
+   valueIcpE8s: nat;
+   weight: nat;
+ };
+type PoolView = 
+ record {
+   acceptsDeposits: bool;
+   acceptsSwaps: bool;
+   acceptsWithdrawals: bool;
+   approvalStatement: opt text;
+   createdAt: Timestamp;
+   depth: PoolDepth;
+   feeBps: nat;
+   feeTier: FeeTier;
+   firstDepositMinimum: PoolMinimums;
+   gauge: UsdGauge;
+   guaranteedDepth: GuaranteedDepth;
+   id: PoolId;
+   kind: PoolKind;
+   launchMinimumTotalUsdE8: nat;
+   lockedShares: nat;
+   lockedSharesStatement: text;
+   minimumLocked: PoolMinimums;
+   minimumsSet: bool;
+   newPairBadgeActive: bool;
+   newPairBadgeUntil: opt Timestamp;
+   poolAccount: DexAccount;
+   protocolFee0: nat;
+   protocolFee1: nat;
+   removal: RemovalView;
+   removedAt: opt Timestamp;
+   requestId: opt RequestId;
+   reserve0: nat;
+   reserve1: nat;
+   spread: opt PoolSpread;
+   status: PoolStatus;
+   subaccount: blob;
+   subaccountText: text;
+   swapState: SwapState;
+   swapThresholdUsdE8: nat;
+   thresholdBasis: ThresholdBasis;
+   thresholdMeasuredUsdE8: opt nat;
+   token0: PoolTokenView;
+   token1: PoolTokenView;
+   totalShares: nat;
+ };
+type PoolTokenView = 
+ record {
+   decimals: nat8;
+   isTttiT: bool;
+   ledgerId: principal;
+   symbol: text;
+ };
+type PoolStatus = 
+ variant {
+   active;
+   filling;
+   removed;
+ };
+type PoolSpreadReport = 
+ record {
+   computedAt: Timestamp;
+   consolidatedPriceUsdE8: opt nat;
+   pools: vec PoolSpread;
+   thresholdBps: nat;
+ };
+type PoolSpreadAlert = 
+ record {
+   computedAt: Timestamp;
+   consolidatedPriceUsdE8: nat;
+   counterSymbol: text;
+   poolId: PoolId;
+   poolPriceUsdE8: nat;
+   positionIds: vec PositionId;
+   spreadBps: int;
+   thresholdBps: nat;
+ };
+type PoolSpread = 
+ record {
+   counterSymbol: text;
+   exceedsThreshold: bool;
+   poolId: PoolId;
+   priceUsdE8: opt nat;
+   referencePriceUsdE8: opt nat;
+   spreadBps: opt int;
+   status: SpreadStatus;
+ };
+type PoolSide = 
+ variant {
+   token0;
+   token1;
+ };
+type PoolPrice = 
+ record {
+   reserveToken: nat;
+   reserveTtti: nat;
+   tokenPerTtti: opt nat;
+   usdPerTtti: opt nat;
+ };
+type PoolMinimums = 
+ record {
+   token0: opt nat;
+   token1: opt nat;
+ };
+type PoolKind = 
+ variant {
+   tttiPair;
+   utilityPair;
+ };
+type PoolIndicators = 
+ record {
+   activity: Activity;
+   concentration: Concentration;
+   depth: Depth;
+   fees: FeeSharing;
+   isOpen: bool;
+   liquidity: LiquidityBreakdown;
+   poolId: PoolId;
+   reserve0: nat;
+   reserve1: nat;
+   token0Symbol: text;
+   token1Symbol: text;
+   unlock: UnlockSchedule;
+   valueUsdE8: opt nat;
+ };
+type PoolId = nat;
+type PoolDepth = 
+ record {
+   basis: DepthBasis;
+   missingRate: record {
+                  token0: bool;
+                  token1: bool;
+                };
+   usdE8: opt nat;
+ };
+type PoolCapRatioView = 
+ record {
+   averageRatio24h: opt nat;
+   capitalisationReference: variant {targetPrice;};
+   capitalisationReferenceUsdE8: nat;
+   capitalisationUsdE8: opt nat;
+   circulatingTttiT: nat;
+   computedAt: Timestamp;
+   consolidatedPriceUsdE8: opt nat;
+   currentRatio: opt nat;
+   lockedShare: nat;
+   lockedShareScale: nat;
+   poolCount: nat;
+   poolsValueUsdE8: opt nat;
+   ratioScale: nat;
+   retainedRatio: opt nat;
+   samples: nat;
+   targetRatio: nat;
+ };
+type PermanentSummary = 
+ record {
+   maxDeviationBps: nat;
+   pools: vec PermanentPoolSummary;
+   setAside: vec PermanentSetAsideView;
+   setAsideValueIcpE8s: nat;
+   targetPoolId: opt PoolId;
+   thresholdIcpE8s: nat;
+   totalLockedShares: nat;
+ };
+type PermanentSetAsideView = 
+ record {
+   amount: nat;
+   symbol: text;
+   token: DexToken;
+   valueIcpE8s: opt nat;
+ };
+type PermanentSection = 
+ record {
+   journalEntries: nat;
+   latestEntries: vec PermanentLogEntry;
+   summary: PermanentSummary;
+ };
+type PermanentRoute = 
+ variant {
+   icpswap: principal;
+   native: PoolId;
+ };
+type PermanentPoolSummary = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   lockedShares: nat;
+   poolId: PoolId;
+   token0Symbol: text;
+   token1Symbol: text;
+   totalShares: nat;
+   valueUsdE8: opt nat;
+ };
+type PermanentLogPage = 
+ record {
+   entries: vec PermanentLogEntry;
+   total: nat;
+ };
+type PermanentLogEntry = 
+ record {
+   amount: nat;
+   at: Timestamp;
+   id: nat;
+   kind: PermanentKind;
+   otherAmount: nat;
+   otherToken: opt DexToken;
+   poolId: opt PoolId;
+   reason: opt text;
+   route: opt PermanentRoute;
+   shares: nat;
+   token: DexToken;
+ };
+type PermanentKind = 
+ variant {
+   accrued;
+   failed;
+   injected;
+   rebalanced;
+   waiting;
+ };
+type PendingPotView = 
+ record {
+   dayStart: Timestamp;
+   nextSharingAt: Timestamp;
+   pending0: nat;
+   pending1: nat;
+   poolId: PoolId;
+   sharingRunning: bool;
+ };
+type PayoutResult = 
+ variant {
+   err: PayoutError;
+   ok: CreatorPayoutView;
+ };
+type PayoutError = 
+ variant {
+   belowFee: record {
+               fee: nat;
+               held: nat;
+             };
+   noWallet;
+   nothingToPay;
+   paused;
+   payoutInProgress;
+ };
+type PaymentToMintArgs = 
+ record {
+   choice: RemainderChoice;
+   payAmount: nat;
+   targetPoolId: opt PoolId;
+   token: PayToken;
+ };
+type PaymentToMint = 
+ record {
+   choice: RemainderChoice;
+   conversionCost: nat;
+   mShareE6: nat;
+   payAmount: nat;
+   payAmountGiven: nat;
+   payUsdE8: nat;
+   rateUsdE8: nat;
+   rateValidUntil: Timestamp;
+   token: PayToken;
+   totalPayAmount: nat;
+   tttiAmount: nat;
+ };
+type PayTokenStatus = 
+ record {
+   decimals: nat8;
+   feeBps: nat;
+   fundsCycles: bool;
+   ledgerCanisterId: principal;
+   ledgerFee: nat;
+   liveRate: opt nat;
+   minimumUsdE8: nat;
+   priceFetchedAt: Timestamp;
+   priceSource: PriceSource;
+   priceUsable: bool;
+   priceUsdE8: nat;
+   priceValidUntil: Timestamp;
+   symbol: text;
+   token: PayToken;
+   treasuryConfigured: bool;
+ };
+type PayToken = 
+ variant {
+   ckbtc;
+   cketh;
+   ckusdc;
+   ckusdt;
+   icp;
+ };
+type PauseReason = 
+ record {
+   at: Timestamp;
+   internalTotal: nat;
+   ledgerTotal: nat;
+   token: DexToken;
+ };
+type PairRequestView = 
+ record {
+   checks: RequestChecks;
+   copiedSymbol: bool;
+   counter: PoolTokenView;
+   createdAt: Timestamp;
+   depositAmount: nat;
+   depositBlock: nat;
+   depositToken: DexToken;
+   feeBps: nat;
+   feeTier: FeeTier;
+   id: RequestId;
+   kind: PoolKind;
+   message: text;
+   refundBlock: opt nat;
+   refundStatus: PairRefundStatus;
+   requester: principal;
+   status: RequestStatus;
+   token: RequestedToken;
+ };
+type PairRefundStatus = 
+ variant {
+   inProgress;
+   needsReview;
+   none;
+   refunded: nat;
+ };
+type Page_3 = 
+ record {
+   items: vec DexTransferView;
+   nextCursor: opt nat;
+ };
+type Page_2 = 
+ record {
+   items: vec RoutedSwap;
+   nextCursor: opt nat;
+ };
+type Page_1 = 
+ record {
+   items: vec RateUse;
+   nextCursor: opt nat;
+ };
+type Page = 
+ record {
+   items: vec SweepTransferView;
+   nextCursor: opt nat;
+ };
+type OwnerSendView = 
+ record {
+   amount: nat;
+   attempt: nat;
+   block: opt nat;
+   createdAt: Timestamp;
+   createdAtTimeNs: nat64;
+   destination: Account;
+   fee: opt nat;
+   id: nat;
+   lastError: opt text;
+   memoText: text;
+   sends: nat;
+   source: OwnerSendSource;
+   status: OwnerSendStatus;
+   token: PayToken;
+   updatedAt: Timestamp;
+ };
+type OwnerSendStatus = 
+ variant {
+   failed: text;
+   needsReview;
+   pending;
+   sent: nat;
+ };
+type OwnerSendSource = 
+ variant {
+   accumulated;
+   mint: nat;
+   settlement: record {from: TreasurySource;};
+   treasurySweep;
+   withdrawal: record {
+                 by: principal;
+                 from: TreasurySource;
+               };
+ };
+type OwnerSendPage = 
+ record {
+   items: vec OwnerSendView;
+   offset: nat;
+   total: nat;
+ };
+type OwnerAccumulated = 
+ record {
+   amount: nat;
+   token: PayToken;
+ };
+type OpenAuctionError = 
+ variant {
+   alreadyOpen;
+   emptyLot;
+   paused;
+ };
+type ObservedFee = 
+ record {
+   feeToLiquidityBps: opt nat;
+   feesUsdE8: opt nat;
+   liquidityUsdE8: opt nat;
+   periodDays: nat;
+ };
+type MyWalletPayouts = 
+ record {
+   carries: vec WalletCarryView;
+   payouts: vec WalletPayoutView;
+ };
+type MyLoanView = 
+ record {
+   events: vec LoanEvent;
+   lendable: vec LendableView;
+   loan: opt LoanView;
+   market: LoanMarketView;
+   maxBorrowUsdE8: nat;
+   positions: vec PositionLendingView;
+ };
+type MyErc20Deposits = 
+ record {
+   purchase: opt DepositTracking;
+   wallet: opt DepositTracking;
+ };
+type MyBtcDeposits = 
+ record {
+   purchase: opt DepositTracking__1;
+   wallet: opt DepositTracking__1;
+ };
+type MyBalance = 
+ record {
+   pendingSettlement: nat;
+   token: PayToken;
+   withdrawable: nat;
+ };
+type Mismatch = 
+ record {
+   at: Timestamp;
+   id: nat;
+   internalTotal: nat;
+   ledgerTotal: nat;
+   token: DexToken;
+ };
+type MintTreasuryAccount = 
+ record {
+   account: Account;
+   balance: opt nat;
+   legacyExternalAccount: opt Account;
+   token: PayToken;
+ };
+type MintTokenPrice = 
+ record {
+   conversionCostPerTtti: opt nat;
+   minimumConversionCost: opt nat;
+   minimumPayAmount: opt nat;
+   minimumTotalPayAmount: opt nat;
+   payAmountPerTtti: opt nat;
+   rateUsdE8: opt nat;
+   rateValidUntil: opt Timestamp;
+   token: PayToken;
+   totalPayAmountPerTtti: opt nat;
+   walletMinimumPayAmount: opt nat;
+   walletMinimumTotalPayAmount: opt nat;
+   walletPayAmountPerTtti: opt nat;
+   walletTotalPayAmountPerTtti: opt nat;
+ };
+type MintStatus = 
+ variant {
+   completed;
+   inProgress;
+   refundFailed;
+   refunded;
+   refunding;
+ };
+type MintPricePreview = 
+ record {
+   computedAt: Timestamp;
+   mShareE6: nat;
+   minimumMintUsdE8: nat;
+   minimumMintWalletUsdE8: nat;
+   minimumTtti: nat;
+   mintCostPer100UsdE8: nat;
+   prepaidRedemptionCostPer100UsdE8: nat;
+   pricePerTttiUsdE8: nat;
+   pricePerTttiWalletUsdE8: nat;
+   tokens: vec MintTokenPrice;
+ };
+type MintPoolPreview = 
+ record {
+   consolidatedPriceAfter: ConsolidatedMintPrice;
+   consolidatedPriceBefore: ConsolidatedMintPrice;
+   feeBps: nat;
+   firstDeposit: bool;
+   gapAfterBps: opt int;
+   gapBeforeBps: opt int;
+   isRecommended: bool;
+   noIndependentReference: bool;
+   poolId: PoolId;
+   priceAfter: PoolPrice;
+   priceBefore: PoolPrice;
+   quotedAt: Timestamp;
+   recommendedPoolId: opt PoolId;
+   token: PayToken;
+   tttiAmount: nat;
+   zap: opt ZapSwap;
+ };
+type MintPoolOption = 
+ record {
+   depthUsdE8: opt nat;
+   feeBps: nat;
+   gapBps: opt int;
+   noIndependentReference: bool;
+   poolId: PoolId;
+   price: PoolPrice;
+   recommended: bool;
+   referencePrice: ConsolidatedMintPrice;
+ };
+type MintPoolList = 
+ record {
+   computedAt: Timestamp;
+   consolidatedPrice: ConsolidatedMintPrice;
+   pools: vec MintPoolOption;
+   recommendedPoolId: opt PoolId;
+   token: PayToken;
+ };
+type MintId = nat;
+type MintFeeLpView = 
+ record {
+   balances: vec MintFeeBalance;
+   claims: vec MintFeeClaimView;
+ };
+type MintFeeClaimView = 
  record {
    amount: nat;
    createdAt: Timestamp;
-   fee: nat;
-   from: Account;
-   ledger: principal;
-   memo: opt blob;
-   to: Account;
+   memoText: text;
+   n: nat;
+   status: MintFeeClaimStatus;
+   token: PayToken;
  };
-type OriginalDocument = 
- record {
-   "blob": ExternalBlob;
-   filename: text;
-   mimeType: text;
- };
-type OracleStatus = 
+type MintFeeClaimStatus = 
  variant {
-   ok;
-   stale;
-   unavailable;
+   completed: nat;
+   failed: text;
+   inProgress;
+   needsReview;
  };
-type OnRampLink = 
+type MintFeeBalance = 
  record {
-   name: text;
-   url: text;
+   claimable: nat;
+   claimed: nat;
+   token: PayToken;
  };
-type MintResult = 
+type MintChoiceFigures = 
+ record {
+   choice: RemainderChoice;
+   conversionCost: nat;
+   creatorAmount: nat;
+   dustAmount: nat;
+   freeTokenAmount: nat;
+   freeTttiAmount: nat;
+   handTttiAmount: nat;
+   liquidityUsdE8: nat;
+   lockedTokenAmount: nat;
+   lockedTttiAmount: nat;
+   payAmount: nat;
+   payUsdE8: nat;
+   pooledTokenAmount: nat;
+   pooledTttiAmount: nat;
+   totalPayAmount: nat;
+ };
+type MintArgs = 
+ record {
+   choice: RemainderChoice;
+   deadline: Timestamp;
+   maxPayAmount: nat;
+   quantity: Quantity;
+   recipient: opt principal;
+   slippageBps: opt nat;
+   targetPoolId: opt PoolId;
+   token: PayToken;
+ };
+type MintAmount = 
  variant {
-   Err: TransferError;
-   Ok: nat;
+   ttti: Quantity;
+   usd: nat;
  };
 type MetadataValue = 
  variant {
@@ -314,20 +2768,534 @@ type MetadataValue =
    Nat: nat;
    Text: text;
  };
+type LpBonusView = 
+ record {
+   claimableE8s: nat;
+   claimedE8s: nat;
+   claims: vec BonusClaimView;
+   positions: vec PositionBonusWeight;
+ };
+type LoanView = 
+ record {
+   accruedAt: Timestamp;
+   collateral: nat;
+   debtShares: nat;
+   debtUsdE8: nat;
+   id: nat;
+   interestDueUsdE8: nat;
+   interestPaidTtti: nat;
+   interestPaidUsdE8: nat;
+   liquidationDebtUsdE8: opt nat;
+   liquidationPriceUsdE8: opt nat;
+   maxDebtUsdE8: opt nat;
+   openedAt: Timestamp;
+   rateBps: nat;
+   ratioBps: opt nat;
+   repayAll: vec TokenAmount;
+ };
+type LoanPayout = 
+ record {
+   amount: nat;
+   netAmount: nat;
+   outcome: WalletSendOutcome;
+   token: PayToken;
+ };
+type LoanMarketView = 
+ record {
+   borrowLtvBps: nat;
+   capacityUsdE8: nat;
+   collateralAccountBalance: nat;
+   collateralBooked: nat;
+   collateralValueUsdE8: opt nat;
+   computedAt: Timestamp;
+   debtShares: nat;
+   engagedPositions: nat;
+   engagedTtti: nat;
+   exitQueue: nat;
+   floorUsdE8: opt nat;
+   leavingUsdE8: nat;
+   lentShareBps: nat;
+   lentUsdE8: nat;
+   liquidUsdE8: nat;
+   liquidationLtvBps: nat;
+   loans: nat;
+   mintOngoing: bool;
+   nextInterestAt: Timestamp;
+   nextPayoutAt: Timestamp;
+   priceUsdE8: opt nat;
+   rateBps: nat;
+   reservePerTttiUsdE8: opt nat;
+   reserveUsdE8: nat;
+   targetLtvBps: nat;
+   unavailable: opt LoanClosedReason;
+   usedUsdE8: nat;
+   utilizationBps: nat;
+ };
+type LoanEventKind = 
+ variant {
+   borrowed: record {
+               collateralAdded: nat;
+               usdE8: nat;
+             };
+   closed: record {collateralReturned: nat;};
+   engaged: record {positionId: nat;};
+   exitQueued: record {positionId: nat;};
+   liquidated:
+    record {
+      collateralSeized: nat;
+      debtUsdE8: nat;
+      floorUsdE8: nat;
+      priceUsdE8: nat;
+      ratioBps: nat;
+    };
+   released: record {positionId: nat;};
+   repaid: record {
+             collateralReturned: nat;
+             usdE8: nat;
+           };
+ };
+type LoanEvent = 
+ record {
+   at: Timestamp;
+   kind: LoanEventKind;
+   loanId: opt nat;
+   n: nat;
+   owner: principal;
+ };
+type LoanError = 
+ variant {
+   acknowledgementRequired;
+   allowanceInsufficient: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   alreadyEngaged;
+   amountTooSmall;
+   anonymous;
+   closed: LoanClosedReason;
+   dexPaused;
+   exceedsCapacity: record {availableUsdE8: nat;};
+   exceedsCollateralLimit: record {maxBorrowUsdE8: nat;};
+   exceedsLendableLiquidity: record {availableUsdE8: nat;};
+   lendingLocked: record {unlockAt: Timestamp;};
+   noLoan;
+   notEngaged;
+   notPositionOwner;
+   notTttiPool;
+   nothingToLend;
+   operationInProgress;
+   payoutBelowLedgerFees;
+   positionNotFound;
+   pullFailed: text;
+   rateNotFresh: record {
+                   detail: text;
+                   token: PayToken;
+                 };
+   salesPaused;
+   slippage: record {
+               expectedPayoutUsdE8: nat;
+               payoutUsdE8: nat;
+             };
+   transferFailed: text;
+   tttiBalanceInsufficient: record {
+                              balance: nat;
+                              required: nat;
+                            };
+ };
+type LoanClosedReason = 
+ variant {
+   halfLent;
+   noCapacity;
+   noCirculation;
+   noPrice;
+   rateMissing: PayToken;
+ };
+type ListSubaccountsArgs = 
+ record {
+   owner: principal;
+   start: opt Subaccount;
+ };
+type LiquidityMintResult = 
+ record {
+   choice: RemainderChoice;
+   conversionCost: nat;
+   createdAt: Timestamp;
+   creatorAmount: nat;
+   freePositionId: opt PositionId;
+   guaranteeAmount: nat;
+   handTttiAmount: nat;
+   lockedPositionId: opt PositionId;
+   lockedTokenAmount: nat;
+   lockedTttiAmount: nat;
+   mShareE6: nat;
+   mintId: MintId;
+   owner: principal;
+   payAmount: nat;
+   paymentBlock: nat;
+   poolId: PoolId;
+   positionId: opt PositionId;
+   positionTokenAmount: nat;
+   positionTttiAmount: nat;
+   priceAfter: PoolPrice;
+   priceBefore: PoolPrice;
+   rateUsdE8: nat;
+   reserveAmount: nat;
+   reserveToken: PayToken;
+   shares: nat;
+   token: PayToken;
+   totalPaid: nat;
+   tttiAmount: nat;
+   zap: opt ZapSwap;
+ };
+type LiquidityMintQuote = 
+ record {
+   choice: RemainderChoice;
+   choices: record {
+              pool: MintChoiceFigures;
+              wallet: MintChoiceFigures;
+            };
+   consolidatedPriceAfter: ConsolidatedMintPrice;
+   consolidatedPriceBefore: ConsolidatedMintPrice;
+   creatorAmount: nat;
+   dustAmount: nat;
+   firstDeposit: bool;
+   guaranteeAmount: nat;
+   handTttiAmount: nat;
+   ledgerFee: nat;
+   lockedTokenAmount: nat;
+   lockedTttiAmount: nat;
+   mShareE6: nat;
+   noIndependentReference: bool;
+   payAmount: nat;
+   payUsdE8: nat;
+   poolId: PoolId;
+   positionTokenAmount: nat;
+   positionTttiAmount: nat;
+   priceAfter: PoolPrice;
+   priceBefore: PoolPrice;
+   quotedAt: Timestamp;
+   rateUsdE8: nat;
+   rateValidUntil: Timestamp;
+   reserve: ReserveConversionQuote;
+   shares: nat;
+   token: PayToken;
+   totalPayAmount: nat;
+   tttiAmount: nat;
+   zap: opt ZapSwap;
+ };
+type LiquidityMintError = 
+ variant {
+   aboveCap:
+    record {
+      capTtti: nat;
+      remainingTtti: nat;
+      requestedTtti: nat;
+      returnedToContractTtti: nat;
+      soldTtti: nat;
+    };
+   acknowledgementRequired;
+   anonymousCaller;
+   belowMinimum:
+    record {
+      granularityTtti: nat;
+      minimumTtti: nat;
+      requestedTtti: nat;
+    };
+   deadlineExpired: record {
+                      deadline: Timestamp;
+                      now: Timestamp;
+                    };
+   depositFailedRefundFailed: record {
+                                cause: text;
+                                mintId: MintId;
+                              };
+   depositFailedRefunded: record {
+                            cause: text;
+                            mintId: MintId;
+                          };
+   depositFailedRefunding: record {
+                             cause: text;
+                             mintId: MintId;
+                           };
+   dexPaused;
+   firstDepositBelowMinimum: record {
+                               minimumTtti: nat;
+                               requestedTtti: nat;
+                             };
+   insufficientAllowance:
+    record {
+      allowance: nat;
+      required: nat;
+      token: PayToken;
+    };
+   insufficientBalance: record {
+                          balance: nat;
+                          required: nat;
+                          token: PayToken;
+                        };
+   invalidAmount;
+   invalidSlippage: record {maximumBps: nat;};
+   invalidTargetPool: record {
+                        poolId: PoolId;
+                        reason: InvalidTargetReason;
+                      };
+   ledgerError: record {
+                  message: text;
+                  token: PayToken;
+                };
+   maxPayExceeded: record {
+                     maxPayAmount: nat;
+                     payAmount: nat;
+                   };
+   minimumsNotSet;
+   mintEnded;
+   poolNotFound: record {token: PayToken;};
+   poolRemoved;
+   poolUnavailable: record {message: text;};
+   purchaseInProgress;
+   rateNotFresh: record {
+                   detail: text;
+                   token: PayToken;
+                 };
+   rateSourcesDiverge:
+    record {
+      coinbaseUsdE8: opt nat;
+      coingeckoUsdE8: opt nat;
+      differenceBps: opt nat;
+      maximumBps: nat;
+      token: PayToken;
+    };
+   rateUnavailable: record {token: PayToken;};
+   removalAnnounced: record {effectiveAt: Timestamp;};
+   reserveConversionDeviation: record {
+                                 deviationBps: nat;
+                                 maximumBps: nat;
+                               };
+   reserveConversionFailed: record {message: text;};
+   salesPaused;
+   slippageExceeded: record {toleranceBps: nat;};
+   tooManyDecimals:
+    record {
+      given: text;
+      granularityTtti: nat;
+      maxDecimals: nat;
+      minimumTtti: nat;
+    };
+ };
+type LiquidityMint = 
+ record {
+   choice: RemainderChoice;
+   createdAt: Timestamp;
+   handTttiAmount: nat;
+   id: MintId;
+   lockedPositionId: opt PositionId;
+   lockedTokenAmount: nat;
+   lockedTttiAmount: nat;
+   mShareE6: nat;
+   owner: principal;
+   payAmount: nat;
+   payer: principal;
+   paymentBlock: opt nat;
+   poolId: PoolId;
+   positionId: opt PositionId;
+   rateUsdE8: nat;
+   refundWithdrawalN: opt nat;
+   refusalCause: opt text;
+   status: MintStatus;
+   token: PayToken;
+   tttiAmount: nat;
+ };
+type LiquidityInjection = 
+ record {
+   amountIn: nat;
+   error: opt text;
+   id: nat;
+   liquidityShares: nat;
+   minTttiOut: nat;
+   pairAmountIn: nat;
+   poolId: PoolId;
+   startedAt: Timestamp;
+   status: InjectionStatus;
+   swapAmountIn: nat;
+   token: PayToken;
+   tttiReceived: nat;
+   updatedAt: Timestamp;
+   used0: nat;
+   used1: nat;
+   venue: SwapVenue;
+ };
+type LiquidityBreakdown = 
+ record {
+   firmAmount0: nat;
+   firmAmount1: nat;
+   firmBps: nat;
+   firmShares: nat;
+   freeAmount0: nat;
+   freeAmount1: nat;
+   freeBps: nat;
+   freeShares: nat;
+   totalShares: nat;
+ };
+type LendableView = 
+ record {
+   lendableTtti: nat;
+   lentTtti: nat;
+   poolId: nat;
+ };
+type LendResult = 
+ record {
+   lentTtti: nat;
+   positionIds: vec nat;
+ };
+type LegacyGuaranteeBalance = 
+ record {
+   balance: nat;
+   token: PayToken;
+ };
+type LegacyConversion = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+   tokenIn: PayToken;
+ };
 type LegacyBlockInfo = 
  record {
    boundaryIndex: nat;
    currentDecimals: nat8;
    legacyDecimals: nat8;
  };
+type LastError = 
+ record {
+   at: Timestamp;
+   message: text;
+ };
+type KeptInDexReason = 
+ variant {
+   belowFee: record {fee: nat;};
+   ledgerError: text;
+   notReserved;
+ };
+type InvalidTargetReason = 
+ variant {
+   otherPair;
+   removalAnnounced: record {effectiveAt: Timestamp;};
+   removed;
+   unknownPool;
+ };
+type InvalidReason = 
+ variant {
+   memoTooLong: record {maxBytes: nat;};
+   nicknameEmpty;
+   nicknameTooLong: record {maxChars: nat;};
+   principalNotAllowed;
+ };
+type InjectionStatus = 
+ variant {
+   addingLiquidity;
+   completed;
+   failed: text;
+   needsReview;
+   swapping;
+ };
+type InjectionPage = 
+ record {
+   items: vec LiquidityInjection;
+   offset: nat;
+   total: nat;
+ };
+type IndicatorsStatus = 
+ record {
+   lastComputedAt: opt Timestamp;
+   lastError: opt LastError;
+   lastResult: opt ComputationResult;
+   lastSuccessAt: opt Timestamp;
+   snapshotAt: opt Timestamp;
+ };
+type IndexTransfer = 
+ record {
+   amount: Tokens;
+   created_at_time: opt nat64;
+   fee: opt Tokens;
+   from: Account;
+   memo: opt blob;
+   spender: opt Account;
+   to: Account;
+ };
+type IndexTransaction = 
+ record {
+   approve: opt IndexApprove;
+   authorized_burn: opt IndexAuthorizedBurn;
+   authorized_mint: opt IndexAuthorizedMint;
+   burn: opt IndexBurn;
+   fee_collector: opt IndexFeeCollector;
+   kind: text;
+   mint: opt IndexMint;
+   timestamp: nat64;
+   transfer: opt IndexTransfer;
+ };
+type IndexStatus = record {num_blocks_synced: BlockIndex;};
+type IndexMint = 
+ record {
+   amount: Tokens;
+   created_at_time: opt nat64;
+   fee: opt nat;
+   memo: opt blob;
+   to: Account;
+ };
+type IndexFeeCollector = 
+ record {
+   caller: opt principal;
+   fee_collector: opt Account;
+   mthd: opt text;
+   ts: opt nat64;
+ };
+type IndexBurn = 
+ record {
+   amount: Tokens;
+   created_at_time: opt nat64;
+   fee: opt nat;
+   from: Account;
+   memo: opt blob;
+   spender: opt Account;
+ };
+type IndexAuthorizedMint = 
+ record {
+   amount: nat;
+   caller: opt principal;
+   created_at_time: opt nat64;
+   mthd: opt text;
+   reason: opt text;
+   to: Account;
+ };
+type IndexAuthorizedBurn = 
+ record {
+   amount: nat;
+   caller: opt principal;
+   created_at_time: opt nat64;
+   from: Account;
+   mthd: opt text;
+   reason: opt text;
+ };
+type IndexApprove = 
+ record {
+   amount: Tokens;
+   created_at_time: opt nat64;
+   expected_allowance: opt Tokens;
+   expires_at: opt nat64;
+   fee: opt Tokens;
+   from: Account;
+   memo: opt blob;
+   spender: Account;
+ };
 type IcpPrice = 
  record {
+   fetchedAt: Timestamp;
+   lastError: opt PriceError;
+   lastSuccessAt: opt Timestamp;
    source: PriceSource;
-   stale: bool;
-   status: OracleStatus;
-   updatedAt: Timestamp;
+   usable: bool;
    usdE8: nat;
-   usdMicro: nat;
+   validUntil: Timestamp;
  };
 type HttpRequestResult = 
  record {
@@ -344,6 +3312,136 @@ type HolderKind =
  variant {
    feeCollector;
    holder;
+ };
+type HistoryToken = 
+ variant {
+   ckbtc;
+   cketh;
+   ckusdc;
+   ckusdt;
+   icp;
+   tttiT;
+ };
+type HistoryRow = 
+ record {
+   amount: opt nat;
+   block: opt nat;
+   counterparty: opt text;
+   detail: text;
+   id: text;
+   kind: HistoryKind;
+   memo: opt text;
+   status: text;
+   timestamp: int;
+   token: opt HistoryToken;
+ };
+type HistoryResult = 
+ variant {
+   err: HistoryError;
+   ok: HistoryPage;
+ };
+type HistoryPage = 
+ record {
+   items: vec HistoryRow;
+   limit: nat;
+   offset: nat;
+   total: nat;
+ };
+type HistoryKind = 
+ variant {
+   destination;
+   liquidity;
+   mintDeposit;
+   redemption;
+   refund;
+   reserveTopUp;
+   revenueSent;
+   swap;
+ };
+type HistoryFilter = 
+ variant {
+   all;
+   destination;
+   liquidity;
+   mintDeposit;
+   redemption;
+   refund;
+   reserveTopUp;
+   revenueSent;
+   swap;
+ };
+type HistoryError = variant {notAdmin;};
+type GuaranteedDepth = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   depth: PoolDepth;
+   lockedPositionShares: nat;
+   permanentShares: nat;
+ };
+type GuaranteeError = 
+ variant {
+   acknowledgementRequired;
+   allowanceInsufficient: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   amountExceedsCirculation: record {
+                               circulation: nat;
+                               requested: nat;
+                             };
+   amountTooSmall;
+   anonymous;
+   callFailed: text;
+   conversionFailed: text;
+   nothingToConvert;
+   payoutBelowLedgerFees: record {leftAside: vec ReserveLeftAsideLine;};
+   pullFailed: text;
+   rateNotFresh: record {
+                   detail: text;
+                   token: PayToken;
+                 };
+   rateUnavailable: PayToken;
+   redemptionInProgress;
+   reserveEmpty;
+   reserveLiquidityLent: record {
+                           liquidUsdE8: nat;
+                           payoutUsdE8: nat;
+                         };
+   salesPaused;
+   slippage: record {
+               expectedPayoutUsdE8: nat;
+               payoutUsdE8: nat;
+             };
+   tttiBalanceInsufficient: record {
+                              balance: nat;
+                              required: nat;
+                            };
+ };
+type GuaranteeAccountView = 
+ record {
+   accountBalance: nat;
+   token: DexToken;
+ };
+type Guarantee = 
+ record {
+   amount: nat;
+   createdAt: Timestamp;
+   mintId: MintId;
+   owner: principal;
+   token: PayToken;
+ };
+type GetTransactionsResult = 
+ variant {
+   Err: GetTransactionsErr;
+   Ok: GetTransactions;
+ };
+type GetTransactionsErr = record {message: text;};
+type GetTransactions = 
+ record {
+   balance: Tokens;
+   oldest_tx_id: opt BlockIndex;
+   transactions: vec TransactionWithId;
  };
 type GetBlocksResult = 
  record {
@@ -362,17 +3460,91 @@ type GetBlocksArgs =
    start: nat;
  };
 type GetArchivesArgs = record {from: opt principal;};
+type GetAccountTransactionsArgs = 
+ record {
+   account: Account;
+   max_results: nat;
+   start: opt BlockIndex;
+ };
+type FxRatesView = 
+ record {
+   ecbDate: opt text;
+   fetchedAt: opt Timestamp;
+   lastAttemptAt: opt Timestamp;
+   lastError: opt text;
+   rates: vec FxRateView;
+ };
+type FxRateView = 
+ record {
+   code: text;
+   rateE8: opt RateE8;
+ };
+type FreshRate = 
+ record {
+   controlReadAt: Timestamp;
+   controlSource: PriceSource;
+   controlUsdE8: nat;
+   differenceBps: nat;
+   readAt: Timestamp;
+   source: PriceSource;
+   token: PayToken;
+   usdE8: nat;
+ };
 type ForwardStatus = 
  variant {
    failed: text;
    forwarded: nat;
+   needsReview;
    notRequired;
    pending;
  };
-type ForwardRetryResult = 
+type FinishMintResult = 
  variant {
-   err: text;
-   ok: nat;
+   alreadyDone: text;
+   minted: record {
+             conversionId: nat;
+             tttiOut: nat;
+           };
+   refundOpened: record {refundSats: nat;};
+   refused: text;
+ };
+type FeeTotals = 
+ record {
+   collected0: nat;
+   collected1: nat;
+   lp0: nat;
+   lp1: nat;
+   permanent0: nat;
+   permanent1: nat;
+ };
+type FeeTier = 
+ variant {
+   bps100;
+   bps30;
+   bps5;
+ };
+type FeeSplitSource = 
+ variant {
+   buyback;
+   mint;
+ };
+type FeeSplitRow = 
+ record {
+   id: nat;
+   source: FeeSplitSource;
+   split: FeeSplit;
+ };
+type FeeSplit = 
+ record {
+   creator: nat;
+   cyclesE8s: nat;
+ };
+type FeeSharing = 
+ record {
+   cumulative: FeeTotals;
+   cumulativeSince: opt Timestamp;
+   last7d: FeeTotals;
+   observed: ObservedFee;
  };
 type FeeCollectorInfo = 
  record {
@@ -384,21 +3556,79 @@ type FeeBounds =
    max: nat;
    min: nat;
  };
-type ExternalBlob = blob;
-type ExactQuoteResult = 
- variant {
-   Err: PurchaseError;
-   Ok: ExactQuote;
- };
-type ExactQuote = 
+type FeeAccountView = 
  record {
-   icpCostE8s: nat;
-   maxIcpE8s: nat;
-   priceStale: bool;
-   priceUsdE8: nat;
-   protectionBps: nat;
-   tttiAmount: nat;
-   usedFallback: bool;
+   accountText: text;
+   owner: principal;
+   readAt: Timestamp;
+   subaccountHex: text;
+   tokens: vec FeeAccountTokenView;
+ };
+type FeeAccountTokenView = 
+ record {
+   balance: opt nat;
+   injected: nat;
+   received: nat;
+   redistributedToLps: nat;
+   setAside: nat;
+   token: PayToken;
+ };
+type FeeAccountResult = 
+ variant {
+   err: TreasuryError;
+   ok: FeeAccountView;
+ };
+type ExtendLockResult = 
+ record {
+   pool: PoolView;
+   position: PositionView;
+   relay: RelayOutcome;
+ };
+type ExtendLockError = 
+ variant {
+   anonymous;
+   cannotShortenLock: record {unlockAt: Timestamp;};
+   lockTooLong: record {maximumUnlockAt: Timestamp;};
+   lockTooShort: record {minimumNs: nat;};
+   notPositionOwner;
+   operationInProgress;
+   poolNotFound;
+   poolRemoved;
+   positionNotFound;
+   removalAnnounced: record {effectiveAt: Timestamp;};
+ };
+type ExcludedRereadProgress = 
+ record {
+   active: bool;
+   batchSize: nat;
+   excludedCount: nat;
+   lastBatchAt: opt Timestamp;
+   lastFinishedAt: opt Timestamp;
+   nextRunAt: opt Timestamp;
+   read: nat;
+   reincluded: nat;
+   runId: nat;
+   startedAt: opt Timestamp;
+   unreadable: nat;
+ };
+type EthUsdRate = 
+ record {
+   fetchedAt: Timestamp;
+   source: PriceSource;
+   usdE8: nat;
+   validUntil: Timestamp;
+ };
+type EstimatedShareView = 
+ record {
+   dayFractionBps: nat;
+   estimated0: nat;
+   estimated1: nat;
+   lockedNs: nat;
+   nextSharingAt: Timestamp;
+   owner: principal;
+   poolId: PoolId;
+   positionId: PositionId;
+   weight: nat;
  };
 type Error = 
  variant {
@@ -422,6 +3652,417 @@ type Error =
    UnknownNonce;
    UntrustedSsoSource: record {domain: text;};
  };
+type Erc20Token = 
+ variant {
+   eth;
+   usdc;
+   usdt;
+ };
+type Erc20Refund = record {attempt: TransferAttempt;};
+type Erc20DepositResult = 
+ variant {
+   Err: Erc20DepositError;
+   Ok: DepositTracking;
+ };
+type Erc20DepositInfoResult = 
+ variant {
+   Err: Erc20DepositError;
+   Ok: Erc20DepositInfo;
+ };
+type Erc20DepositInfo = 
+ record {
+   decimals: nat8;
+   ethContractAddress: text;
+   helperContractAddress: opt text;
+   infoFetchedAt: opt Timestamp;
+   ledgerFee: nat;
+   ledgerId: principal;
+   minDepositAmount: nat;
+   minterCanisterId: principal;
+   purchase: Destination;
+   purchaseFeeBps: nat;
+   suggestedPollSeconds: nat;
+   symbol: text;
+   token: Erc20Token;
+   wallet: Destination;
+ };
+type Erc20DepositErrorCode = 
+ variant {
+   acknowledgementRequired;
+   anonymousCaller;
+   minterUnavailable;
+   noDepositYet;
+   purchaseInProgress;
+   tokenNotSupported;
+ };
+type Erc20DepositError = 
+ record {
+   code: Erc20DepositErrorCode;
+   message: text;
+ };
+type DexWithdrawError = 
+ variant {
+   amountTooSmall: record {minimum: nat;};
+   anonymous;
+   insufficientBalance: record {available: nat;};
+   ledgerError: text;
+   payoutNotCovered: record {
+                       accountBalance: nat;
+                       amount: nat;
+                     };
+   transferInProgress;
+ };
+type DexTransferView = 
+ record {
+   amount: nat;
+   attempt: nat;
+   createdAtTimeNs: nat64;
+   direction: DexTransferDirection;
+   fee: nat;
+   from: DexAccount;
+   lastError: opt text;
+   ledgerAmount: nat;
+   memoText: text;
+   n: nat;
+   owner: principal;
+   sends: nat;
+   status: DexTransferStatus;
+   to: DexAccount;
+   token: DexToken;
+ };
+type DexTransferStatus = 
+ variant {
+   completed: nat;
+   failed: text;
+   inProgress;
+   needsReview;
+ };
+type DexTransferRequest = 
+ record {
+   amount: nat;
+   fee: opt nat;
+   from: Account;
+   to: Account;
+   token: DexToken;
+ };
+type DexTransferDirection = 
+ variant {
+   deposit;
+   withdrawal;
+ };
+type DexTransferAttempt = 
+ record {
+   attempt: nat;
+   created_at_time: nat64;
+   lastError: opt text;
+   memo: blob;
+   n: nat;
+   outcome: AttemptOutcome;
+   request: DexTransferRequest;
+   sends: nat;
+ };
+type DexTokenInfo = 
+ record {
+   decimals: nat8;
+   fee: nat;
+   ledgerId: principal;
+   minimumDeposit: nat;
+   minimumWithdrawal: nat;
+   symbol: text;
+   token: DexToken;
+ };
+type DexToken = 
+ variant {
+   ckbtc;
+   cketh;
+   ckusdc;
+   ckusdt;
+   icp;
+   tttiT;
+ };
+type DexReserveStatus = 
+ record {
+   accountHistory: vec AccountMismatch;
+   accounts: vec AccountResult;
+   alert: opt ReserveAlert;
+   checkInProgress: bool;
+   excludedReread: ExcludedRereadProgress;
+   history: vec Mismatch;
+   lastCheck: opt ReserveCheck;
+   lastGaps: vec AccountGap;
+   pause: DexPauseView;
+   progress: ReserveProgress;
+   reads: vec ReserveRead;
+   schedule: AuditSchedule;
+   unresolvedShortfallCount: nat;
+ };
+type DexReserveError = 
+ variant {
+   checkFailed: text;
+   checkInProgress;
+   notPaused;
+   unauthorized;
+ };
+type DexPauseView = 
+ record {
+   account: opt AccountRef;
+   paused: bool;
+   reason: opt PauseReason;
+   resumed: opt ResumeRecord;
+ };
+type DexIndicatorsSnapshot = 
+ record {
+   computedAt: Timestamp;
+   pools: vec PoolIndicators;
+   proofs: vec TokenProof;
+   reserveCheckedAt: opt Timestamp;
+ };
+type DexIndicatorsError = variant {unauthorized;};
+type DexDepositError = 
+ variant {
+   amountTooSmall: record {minimum: nat;};
+   anonymous;
+   insufficientAllowance: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   insufficientFunds: record {balance: nat;};
+   ledgerError: text;
+   transferInProgress;
+ };
+type DexConfig = 
+ record {
+   approvalStatement: text;
+   defaultSlippageBps: nat;
+   depositAccount: DexAccount;
+   feeTiers: vec FeeTier;
+   firstDepositMultiplier: nat;
+   launchDepthStatement: text;
+   launchMinimumTotalUsdE8: nat;
+   lockedFeeSharePercent: nat;
+   lockedSharesStatement: text;
+   lpFeeSharePercent: nat;
+   maxLockNs: nat;
+   maxPendingPerUser: nat;
+   messageMaxChars: nat;
+   minLockNs: nat;
+   newPairBadgeNs: int;
+   protocolFeeSharePercent: nat;
+   protocolStatement: text;
+   rateGraceNs: nat;
+   rateValidForNs: nat;
+   reasonMaxChars: nat;
+   referenceToleranceBps: nat;
+   refusalCooldownNs: int;
+   relayDivisor: nat;
+   removalNoticeNs: nat;
+   requestDeposit: nat;
+   requestDepositAccounts: vec record {
+                                 account: DexAccount;
+                                 token: DexToken;
+                               };
+   requestDepositUsdE8: nat;
+   swapDeadlineMaxNs: nat;
+   swapThresholdUsdE8: nat;
+   tttiMinimumLocked: nat;
+   tttiTUsdE8: nat;
+   usdRateScale: nat;
+ };
+type DexBalanceView = 
+ record {
+   available: nat;
+   ledgerId: principal;
+   "reserved": nat;
+   symbol: text;
+   token: DexToken;
+ };
+type DexBalanceBreakdownSnapshot = 
+ record {
+   checkedAt: Timestamp;
+   complete: bool;
+   tokens: vec TokenBalanceBreakdown;
+ };
+type DexAmountArgs = 
+ record {
+   amount: nat;
+   token: DexToken;
+ };
+type DexAccount = 
+ record {
+   owner: principal;
+   subaccount: opt blob;
+ };
+type Destination = 
+ record {
+   owner: principal;
+   ownerBytes32: text;
+   subaccountBytes32: text;
+   subaccountHex: text;
+ };
+type DepthSide = 
+ record {
+   amountIn: nat;
+   amountOut: nat;
+ };
+type DepthLevel = 
+ record {
+   token0In: DepthSide;
+   token1In: DepthSide;
+ };
+type DepthBasis = 
+ variant {
+   sumOfSides;
+   twiceNonTttiSide;
+ };
+type Depth = 
+ record {
+   fivePercent: DepthLevel;
+   onePercent: DepthLevel;
+   twoPercent: DepthLevel;
+ };
+type DepositTracking__1 = 
+ record {
+   btcAddress: text;
+   createdAt: Timestamp;
+   deposits: vec DepositEntry__1;
+   errorKind: opt DepositErrorKind__1;
+   errorMessage: opt text;
+   kind: DepositKind;
+   lastCheckedAt: opt Timestamp;
+   stage: DepositStage__1;
+ };
+type DepositTracking = 
+ record {
+   createdAt: Timestamp;
+   depositOwner: principal;
+   depositSubaccountHex: text;
+   deposits: vec DepositEntry;
+   errorKind: opt DepositErrorKind;
+   errorMessage: opt text;
+   kind: DepositKind;
+   lastCheckedAt: opt Timestamp;
+   stage: DepositStage;
+   token: Erc20Token;
+ };
+type DepositStage__1 = 
+ variant {
+   addressShown;
+   confirming: record {
+                 current: nat;
+                 required: nat;
+               };
+   delivered;
+   depositDetected;
+   error;
+   minted;
+   pendingRate;
+   refunded;
+ };
+type DepositStage = 
+ variant {
+   awaitingDeposit;
+   ckTokenReceived;
+   confirming;
+   delivered;
+   error;
+   ethTxDetected;
+   minting;
+   refunded;
+ };
+type DepositQuote = 
+ record {
+   choice: RemainderChoice;
+   choicePayment: nat;
+   choicePooledAmount: nat;
+   conversionApplies: bool;
+   conversionBuffer: nat;
+   creatorAmount: nat;
+   handE8s: nat;
+   lockedAmount: nat;
+   mShareE6: nat;
+   payment: nat;
+   positionAmount: nat;
+   rateUsdE8: nat;
+   required: nat;
+   reserveAmount: nat;
+   reserveToken: PayToken;
+   token: PayToken;
+ };
+type DepositMintParams = 
+ record {
+   choice: RemainderChoice;
+   deadline: Timestamp;
+   maxPayAmount: nat;
+   slippageBps: nat;
+   targetPoolId: PoolId;
+ };
+type DepositKind = 
+ variant {
+   purchase;
+   wallet;
+ };
+type DepositErrorKind__1 = 
+ variant {
+   minterUnavailable;
+   other;
+   receivingWalletNotConfigured;
+   refundFailed;
+   tainted;
+   unrecoverable;
+   valueTooSmall;
+ };
+type DepositErrorKind = 
+ variant {
+   minterUnavailable;
+   other;
+   receivingWalletNotConfigured;
+   refundFailed;
+   tokenNotSupported;
+   unrecoverable;
+   valueTooSmall;
+ };
+type DepositEntry__1 = 
+ record {
+   btcDetectedSats: nat;
+   btcRefund: opt BtcRefund;
+   btcTxids: vec text;
+   causePermanent: bool;
+   ckbtcMintBlockIndex: opt nat;
+   ckbtcMintedSats: nat;
+   ckbtcPendingSats: nat;
+   conversionCause: opt text;
+   conversionId: opt nat;
+   costToRefund: opt BtcCostToRefund;
+   detectedAt: Timestamp;
+   errorKind: opt DepositErrorKind__1;
+   errorMessage: opt text;
+   index: nat;
+   refundedSats: nat;
+   stage: DepositStage__1;
+   tttiDelivered: nat;
+   updatedAt: Timestamp;
+ };
+type DepositEntry = 
+ record {
+   causePermanent: bool;
+   conversionCause: opt text;
+   conversionId: opt nat;
+   detectedAt: Timestamp;
+   errorKind: opt DepositErrorKind;
+   errorMessage: opt text;
+   ethTxHash: opt text;
+   feeAmount: nat;
+   index: nat;
+   ledgerBlockIndex: opt nat;
+   netAmount: nat;
+   paidAmount: nat;
+   refund: opt Erc20Refund;
+   refundedAmount: nat;
+   stage: DepositStage;
+   token: Erc20Token;
+   tttiReceived: nat;
+   updatedAt: Timestamp;
+ };
 type DeliveryAddressResult = 
  variant {
    Err: DeliveryAddressError;
@@ -440,60 +4081,663 @@ type DeliveryAddressError =
    code: DeliveryAddressErrorCode;
    message: text;
  };
+type DcTrigger = 
+ variant {
+   daily;
+   threshold;
+ };
+type DcLeg = 
+ record {
+   amountIn: nat;
+   converted: bool;
+   deviationBps: nat;
+   executionIcpOutE8s: nat;
+   poolId: PoolId;
+   referenceIcpOutE8s: nat;
+   tokenSymbol: text;
+ };
+type DcBatchStatus = 
+ variant {
+   failed: text;
+   needsReview;
+   nothingToConvert;
+   sending;
+   sent: nat;
+   waitingPriceDeviation;
+ };
+type DcBatch = 
+ record {
+   at: Timestamp;
+   id: nat;
+   legs: vec DcLeg;
+   status: DcBatchStatus;
+   toBonusE8s: nat;
+   toCyclesE8s: nat;
+   trigger: DcTrigger;
+ };
+type DayRollReport = 
+ record {
+   dayStart: Timestamp;
+   nextSharingAt: Timestamp;
+   poolsStarted: nat;
+   rolled: bool;
+ };
 type DataCertificate = 
  record {
    certificate: blob;
    hash_tree: blob;
+ };
+type CyclesStatus = 
+ record {
+   coverage: opt ReserveCoverage;
+   cyclesBalance: nat;
+   lastTopUp: opt TopUpRecord;
+   pendingFeeShareE8s: nat;
+   reserveAccount: Account;
+   reserveBalanceE8s: nat;
+   reserveFloorE8s: nat;
+   topUpThreshold: nat;
+   withdrawals: vec ReserveWithdrawal;
+ };
+type CyclesShareView = 
+ record {
+   autonomyDays: opt nat;
+   highAutonomyDays: nat;
+   lastAdjustAt: opt Timestamp;
+   lowAutonomyDays: nat;
+   maxShareBps: nat;
+   maxStepBps: nat;
+   minAdjustIntervalNs: nat;
+   minShareBps: nat;
+   nextAdjustAfter: opt Timestamp;
+   shareBps: nat;
+   targetShareBps: nat;
+ };
+type CyclesSection = 
+ record {
+   coverage: opt ReserveCoverage;
+   cyclesBalance: nat;
+   pendingFeeShareE8s: nat;
+   reserveBalanceE8s: nat;
+ };
+type CyclesFeeSettlement = 
+ record {
+   attempt: DexTransferAttempt;
+   createdAt: Timestamp;
+   grossE8s: nat;
+   n: nat;
+   netE8s: nat;
+   status: DexTransferStatus;
+ };
+type CreatorTokenView = 
+ record {
+   buybackFee: nat;
+   held: nat;
+   inFlight: nat;
+   lastCreditAt: opt Timestamp;
+   mintFee: nat;
+   paidOut: nat;
+   routerShare: nat;
+   swapFeeShare: nat;
+   symbol: text;
+   token: DexToken;
+   transferFee: nat;
+ };
+type CreatorSetAside = 
+ record {
+   amount: nat;
+   mintId: MintId;
+   token: PayToken;
+ };
+type CreatorSection = 
+ record {
+   tokens: vec CreatorTokenView;
+   transferFeeCollectorE8s: nat;
+ };
+type CreatorPayoutView = 
+ record {
+   createdAt: Timestamp;
+   grossAmount: nat;
+   memoText: text;
+   n: nat;
+   netAmount: nat;
+   status: DexTransferStatus;
+   symbol: text;
+ };
+type CreatorHoldingsView = 
+ record {
+   payouts: vec CreatorPayoutView;
+   tokens: vec CreatorTokenView;
+   transferFeeCollectorE8s: nat;
+ };
+type CoverageTokenLine = 
+ record {
+   avgEntryRateUsdE8: nat;
+   bookValueUsdE8: nat;
+   decimals: nat;
+   dropUsdE8: opt nat;
+   marketValueUsdE8: opt nat;
+   rateUsdE8: opt nat;
+   token: PayToken;
+   units: nat;
+ };
+type CounterToken = 
+ variant {
+   ckbtc;
+   ckusdc;
+   ckusdt;
+   icp;
+   poolToken: principal;
+   tttiT;
+ };
+type CoreArgs = 
+ record {
+   deadline: opt int;
+   expectedShares: nat;
+   mintId: MintId;
+   owner: principal;
+   p: Prepared;
+   payer: principal;
+   paymentBlock: nat;
+   slippage: nat;
+   targetPoolId: opt PoolId;
  };
 type ConversionStatus = 
  variant {
    completed;
    failed;
    refundFailed;
+   refundReview;
    refunded;
  };
 type Conversion = 
  record {
    depositor: principal;
+   feeAmount: opt nat;
+   feeBps: nat;
    forward: ForwardStatus;
    fromCollector: nat;
    icpAmount: nat;
    id: nat;
    message: opt text;
+   mintBlock: opt nat;
    minted: nat;
+   netAmount: opt nat;
+   payAmount: nat;
+   payToken: PayToken;
+   paymentBlock: opt nat;
    priceUsdE8: nat;
    recipient: Account;
    status: ConversionStatus;
-   timestamp: Timestamp;
+   timestamp: Timestamp__15;
    tttiAmount: nat;
    usedFallback: bool;
+ };
+type ContactInput = 
+ record {
+   memo: opt blob;
+   nickname: text;
+   "principal": principal;
+ };
+type ContactId = nat;
+type Contact = 
+ record {
+   createdAt: int;
+   id: ContactId;
+   memo: opt blob;
+   nickname: text;
+   "principal": principal;
+   updatedAt: int;
+ };
+type ConsolidatedUnavailable = 
+ variant {
+   noOpenPool;
+   noValidRate;
+ };
+type ConsolidatedSource = 
+ record {
+   counterSymbol: text;
+   depthUsdE8: nat;
+   poolId: PoolId;
+   priceUsdE8: nat;
+   weightBps: nat;
+ };
+type ConsolidatedPrice = 
+ record {
+   computedAt: Timestamp;
+   dailyAverageUsdE8: opt nat;
+   dailySamples: nat;
+   hourlyAverageUsdE8: opt nat;
+   hourlySamples: nat;
+   price: variant {
+            available: nat;
+            unavailable: ConsolidatedUnavailable;
+          };
+   sources: vec ConsolidatedSource;
+ };
+type ConsolidatedMintPrice = 
+ variant {
+   available: nat;
+   unavailable: ConsolidatedUnavailable;
+ };
+type Concentration = 
+ record {
+   largestPositionBps: nat;
+   permanentProtocolBps: nat;
+   positionCount: nat;
+   topFiveBps: nat;
+ };
+type ComputationResult = 
+ variant {
+   failed;
+   ok;
+ };
+type Comparison = 
+ record {
+   checkedAt: int;
+   custodyLedger: nat;
+   owed: nat;
+   poolProtocolFees: nat;
+   poolReserves: nat;
+   routerSetAside: nat;
+   shortfall: nat;
+   status: variant {
+             balanced;
+             shortfall;
+             surplus;
+           };
+   surplus: nat;
+   userBalances: nat;
+ };
+type CollectState = 
+ variant {
+   confirmed;
+   unknown;
+ };
+type ClosingRate = 
+ record {
+   token: PayToken;
+   usdE8: opt nat;
+ };
+type ClosedStatus = 
+ variant {
+   fullySold;
+   partiallySold;
+   unsold;
+ };
+type ClosedBidView = 
+ record {
+   auctionId: AuctionId;
+   bidder: principal;
+   choice: RemainderChoice;
+   createdAt: Timestamp;
+   deposited: nat;
+   id: BidId;
+   outcome: BidOutcome;
+   priceB: nat;
+   pricePaidB: nat;
+   quantityE8s: nat;
+   requiredDeposit: nat;
+   returned: nat;
+   servedDeposit: nat;
+   servedE8s: nat;
+   settlement: BidSettlement;
+   token: PayToken;
+ };
+type ClosedAuctionView = 
+ record {
+   bidCount: nat;
+   blockSale: bool;
+   carriedOverE8s: nat;
+   closedAt: Timestamp;
+   closesAt: Timestamp;
+   id: AuctionId;
+   lotSizeE8s: nat;
+   openedAt: Timestamp;
+   rates: vec ClosingRate;
+   remainderE8s: nat;
+   reserve: ReserveBreakdown;
+   servedE8s: nat;
+   settlement: AuctionSettlementSummary;
+   status: ClosedStatus;
+ };
+type ClaimMintFeeResult = 
+ variant {
+   err: ClaimMintFeeError;
+   ok: MintFeeClaimView;
+ };
+type ClaimMintFeeError = 
+ variant {
+   anonymous;
+   belowLedgerFee: record {fee: nat;};
+   claimInProgress;
+   nothingToClaim;
+   payoutNotCovered: record {
+                       accountBalance: nat;
+                       amount: nat;
+                     };
+ };
+type ClaimBonusResult = 
+ variant {
+   err: ClaimBonusError;
+   ok: BonusClaimView;
+ };
+type ClaimBonusError = 
+ variant {
+   anonymous;
+   belowMinimum: record {minimumE8s: nat;};
+   claimInProgress;
+   nothingToClaim;
+   payoutNotCovered: record {
+                       accountBalance: nat;
+                       amount: nat;
+                     };
+ };
+type Check = 
+ record {
+   applied: opt ReviewResult;
+   checkedAt: int;
+   kind: TransferKind;
+   purchaseId: nat;
+   verdict: Verdict;
  };
 type Cell = 
  record {
    name: text;
    value: Value__2;
  };
-type BurnResult = 
+type CancelRemovalError = 
  variant {
-   Err: TransferError;
-   Ok: nat;
+   alreadyCancelled;
+   alreadyCompleted;
+   alreadyExecuting;
+   noAnnouncement;
+   notAuthorized;
+   poolNotFound;
  };
+type BtcUsdRate = 
+ record {
+   fetchedAt: Timestamp;
+   source: PriceSource;
+   usdE8: nat;
+   validUntil: Timestamp;
+ };
+type BtcRefundPurpose = 
+ variant {
+   deliveryFailedExcess;
+   excess;
+   fullRefund;
+ };
+type BtcRefund = 
+ record {
+   attempt: TransferAttempt;
+   purpose: BtcRefundPurpose;
+ };
+type BtcMintDiagnosis = 
+ record {
+   buyer: text;
+   causePermanent: bool;
+   conversionCause: opt text;
+   costAttemptOpen: bool;
+   depositSubaccountHex: text;
+   dexPaused: bool;
+   lastErrorKind: opt text;
+   lastErrorText: opt text;
+   minimumMint: nat;
+   mintableRemaining: nat;
+   pendingCkbtcSats: nat;
+   purchaseLockHeld: bool;
+   recommendedAction: RecoveryAction;
+   salesPaused: bool;
+   subaccountBalanceSats: nat;
+   trackingStage: text;
+   validRateAvailable: bool;
+   verdictCode: text;
+   verdictText: text;
+ };
+type BtcDepositResult = 
+ variant {
+   Err: BtcDepositError;
+   Ok: DepositTracking__1;
+ };
+type BtcDepositInfo = 
+ record {
+   checkFeeSats: nat;
+   ckbtcLedgerId: principal;
+   depositMinSats: nat;
+   infoFetchedAt: opt Timestamp;
+   minConfirmations: nat;
+   minterCanisterId: principal;
+   purchaseFeeBps: nat;
+   suggestedPollSeconds: nat;
+ };
+type BtcDepositErrorCode = 
+ variant {
+   acknowledgementRequired;
+   anonymousCaller;
+   minterUnavailable;
+   noAddressYet;
+   purchaseInProgress;
+ };
+type BtcDepositError = 
+ record {
+   code: BtcDepositErrorCode;
+   message: text;
+ };
+type BtcCostToRefund = 
+ record {
+   amount: nat;
+   conversionId: opt nat;
+   refundedBlock: opt nat;
+ };
+type BorrowResult = 
+ record {
+   collateralBlock: opt nat;
+   loan: LoanView;
+   loanId: nat;
+   payouts: vec LoanPayout;
+ };
+type BorrowQuote = 
+ record {
+   collateralAfter: nat;
+   collateralToAdd: nat;
+   debtAfterUsdE8: nat;
+   debtBeforeUsdE8: nat;
+   leftAside: vec ReserveLeftAsideLine;
+   liquidationDebtUsdE8: nat;
+   liquidationPriceUsdE8: opt nat;
+   maxBorrowUsdE8: nat;
+   netPayoutUsdE8: nat;
+   payouts: vec ReservePayoutLine;
+   rateBps: nat;
+   ratioAfterBps: nat;
+   tttiFee: nat;
+   walletTtti: nat;
+ };
+type BorrowArgs = 
+ record {
+   addCollateral: nat;
+   amountUsdE8: nat;
+   minNetPayoutUsdE8: nat;
+ };
+type BonusClaimView = 
+ record {
+   amountE8s: nat;
+   createdAt: Timestamp;
+   memoText: text;
+   n: nat;
+   status: DexTransferStatus;
+ };
+type BlockIndex = nat;
 type Block = 
  record {
    block: Value__1;
    id: nat;
  };
+type BidSettlement = 
+ record {
+   attemptedAt: opt Timestamp;
+   auctionId: AuctionId;
+   bidId: BidId;
+   bidder: principal;
+   carriedE8s: nat;
+   choice: RemainderChoice;
+   creatorShare: nat;
+   failureReason: opt text;
+   guaranteeAmount: nat;
+   handE8s: nat;
+   lockedAmount: nat;
+   lockedPositionId: opt nat;
+   mShareE6: nat;
+   mintedE8s: nat;
+   positionAmount: nat;
+   positionId: opt nat;
+   settledAt: opt Timestamp;
+   settledE8s: nat;
+   status: SettlementStatus__1;
+   surplusReturned: nat;
+   takenAmount: nat;
+   token: PayToken;
+ };
+type BidOutcome = 
+ variant {
+   discardedBelowReserve;
+   notServed;
+   partiallyServed;
+   served;
+ };
+type BidId = nat;
+type BidError = 
+ variant {
+   allowanceInsufficient: record {
+                            allowance: nat;
+                            required: nat;
+                          };
+   anonymous;
+   bidInProgress;
+   depositBelowLedgerFee: record {
+                            deposited: nat;
+                            fee: nat;
+                          };
+   depositBelowRequired: record {
+                           deposited: nat;
+                           required: nat;
+                         };
+   insufficientFunds: record {
+                        balance: nat;
+                        required: nat;
+                      };
+   invalidPrice;
+   ledgerError: text;
+   noOpenAuction;
+   paused;
+   poolChoiceOnly;
+   priceBelowMinimum: record {
+                        bidUsdE8: opt nat;
+                        minimumUsdE8: nat;
+                      };
+   quantityBelowMinimum: record {minimum: nat;};
+   rateUnavailable: record {token: PayToken;};
+   tooManyBids: record {maximum: nat;};
+   wholeLotRequired: record {lotSizeE8s: nat;};
+ };
+type Bid = 
+ record {
+   auctionId: AuctionId;
+   bidder: principal;
+   block: nat;
+   choice: RemainderChoice;
+   createdAt: Timestamp;
+   deposited: nat;
+   id: BidId;
+   memo: blob;
+   priceB: nat;
+   quantityE8s: nat;
+   requiredDeposit: nat;
+   token: PayToken;
+ };
 type BalanceSnapshot = 
  record {
    decimals: nat8;
-   exportedAt: Timestamp;
+   exportedAt: Timestamp__15;
    holders: vec SnapshotEntry;
    totalSupply: nat;
  };
-type BalanceResult = 
+type AutonomyView = 
+ record {
+   autonomyDays: opt nat;
+   avg30dCyclesPerDay: opt nat;
+   avg7dCyclesPerDay: opt nat;
+   computedAt: Timestamp;
+   cyclesBalance: nat;
+   oldestSampleAt: opt Timestamp;
+   reserveBalanceE8s: nat;
+   reserveCyclesEstimate: opt nat;
+   sampleCount: nat;
+   targetDays: nat;
+   totalCycles: nat;
+ };
+type AuditSchedule = 
+ record {
+   frequency: text;
+   intervalSeconds: nat;
+   lastFullCheckAt: opt Timestamp;
+   lastRereadAt: opt Timestamp;
+   lastStartedAt: opt Timestamp;
+   nextFullCheckAt: opt Timestamp;
+   pendingRereads: nat;
+ };
+type AuctionView = 
+ record {
+   auctionId: opt AuctionId;
+   blockSale: bool;
+   closesAt: opt Timestamp;
+   closingPending: bool;
+   consolidatedPriceUsdE8: opt nat;
+   dailyAverageUsdE8: opt nat;
+   guaranteeRecoverable: bool;
+   lotRemainderE8s: nat;
+   lotSizeE8s: nat;
+   maxBidsPerPerson: nat;
+   minQuantityE8s: nat;
+   open: bool;
+   openedAt: opt Timestamp;
+   pendingLotE8s: nat;
+   pendingRemainderE8s: nat;
+   reserveBinding: ReserveBinding;
+   reserveFloorUsdE8: nat;
+   reservePriceUsdE8: nat;
+   reservePrices: vec TokenReservePrice;
+ };
+type AuctionSettlementSummary = 
+ record {
+   failedCarriedE8s: nat;
+   failedCount: nat;
+   pendingCount: nat;
+   settledCount: nat;
+   settledE8s: nat;
+ };
+type AuctionResultView = 
+ record {
+   auction: ClosedAuctionView;
+   bids: vec ClosedBidView;
+ };
+type AuctionId = nat;
+type Auction = 
+ record {
+   blockSale: bool;
+   closesAt: Timestamp;
+   id: AuctionId;
+   lotSizeE8s: nat;
+   openedAt: Timestamp;
+   remainderE8s: nat;
+ };
+type AttemptOutcome = 
  variant {
-   Err: WalletError;
-   Ok: TokenBalance;
+   failed: text;
+   pending;
+   succeeded: nat;
+   unknown;
  };
 type ArchiveInfo = 
  record {
@@ -506,14 +4750,25 @@ type ApproveResult =
    Err: ApproveError;
    Ok: nat;
  };
+type ApprovePairError = 
+ variant {
+   invalidMinimums;
+   minimumsNotAllowed;
+   minimumsRequired;
+   notAuthorized;
+   notPending;
+   pairExists: record {poolId: PoolId;};
+   refundFailed: text;
+   requestNotFound;
+ };
 type ApproveError = 
  variant {
    AllowanceChanged: record {current_allowance: nat;};
    BadFee: record {expected_fee: nat;};
-   CreatedInFuture: record {ledger_time: Timestamp;};
+   CreatedInFuture: record {ledger_time: Timestamp__15;};
    Duplicate: record {duplicate_of: nat;};
-   Expired: record {ledger_time: Timestamp;};
-   ExpiredFrom: record {ledger_time: Timestamp;};
+   Expired: record {ledger_time: Timestamp__15;};
+   ExpiredFrom: record {ledger_time: Timestamp__15;};
    GenericError: record {
                    error_code: nat;
                    message: text;
@@ -525,9 +4780,9 @@ type ApproveError =
 type ApproveArgs = 
  record {
    amount: nat;
-   created_at_time: opt Timestamp;
+   created_at_time: opt Timestamp__15;
    expected_allowance: opt nat;
-   expires_at: opt Timestamp;
+   expires_at: opt Timestamp__15;
    fee: opt nat;
    from_subaccount: opt Subaccount;
    memo: opt blob;
@@ -541,13 +4796,181 @@ type AllowanceArgs =
 type Allowance = 
  record {
    allowance: nat;
-   expires_at: opt Timestamp;
+   expires_at: opt Timestamp__15;
  };
-type AdminSwitches = 
+type AllocationSkip = 
  record {
-   fallbackEnabled: bool;
-   salesPaused: bool;
-   transfersFrozen: bool;
+   poolId: nat;
+   reason: text;
+ };
+type AllocationPoolAdd = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   poolId: nat;
+   shares: nat;
+ };
+type AddressBookError = 
+ variant {
+   anonymous;
+   duplicateNickname;
+   invalidInput: InvalidReason;
+   limitReached: record {max: nat;};
+   notFound;
+ };
+type AddLiquidityResult = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   lockedShares: nat;
+   pool: PoolView;
+   position: PositionView;
+   relay: RelayOutcome;
+   shares: nat;
+   surplus0: nat;
+   surplus1: nat;
+ };
+type AddLiquidityQuoteArgs = 
+ record {
+   amount: nat;
+   counterAmount: opt nat;
+   poolId: PoolId;
+   side: PoolSide;
+   slippageBps: opt nat;
+ };
+type AddLiquidityQuote = 
+ record {
+   amount0: nat;
+   amount1: nat;
+   counterAmount: nat;
+   counterSide: PoolSide;
+   depthAfterUsdE8: opt nat;
+   gaugeAfter: UsdGauge;
+   isFirstDeposit: bool;
+   lockedShares: nat;
+   opensPool: bool;
+   poolId: PoolId;
+   referenceCheck: ReferenceCheck;
+   shares: nat;
+   slippageBps: nat;
+   totalSharesAfter: nat;
+ };
+type AddLiquidityError = 
+ variant {
+   anonymous;
+   belowMinimum: record {
+                   token0Minimum: opt nat;
+                   token1Minimum: opt nat;
+                 };
+   counterAmountRequired;
+   insufficientBalance:
+    record {
+      available: nat;
+      required: nat;
+      token: DexToken;
+    };
+   invalidSlippage: record {maximumBps: nat;};
+   lockTooLong: record {maximumNs: nat;};
+   lockTooShort: record {minimumNs: nat;};
+   locksRemoved;
+   minimumsNotSet;
+   notPositionOwner;
+   operationInProgress;
+   poolNotFound;
+   poolRemoved;
+   positionNotFound;
+   ratioMismatch: record {requiredCounterAmount: nat;};
+   referenceOutOfBand:
+    record {
+      deviationBps: nat;
+      expected: Ratio;
+      toleranceBps: nat;
+    };
+   referenceUnavailable: ReferenceUnavailable;
+   removalAnnounced: record {effectiveAt: Timestamp;};
+   slippageExceeded:
+    record {
+      actualCounterAmount: nat;
+      expectedCounterAmount: nat;
+      toleranceBps: nat;
+    };
+   unsupportedToken;
+   zeroAmount;
+   zeroShares;
+ };
+type AddLiquidityArgs = 
+ record {
+   amount: nat;
+   counterAmount: opt nat;
+   lockDurationNs: opt nat;
+   poolId: PoolId;
+   side: PoolSide;
+   slippageBps: opt nat;
+ };
+type ActivityWindow = 
+ record {
+   swapCount: nat;
+   volume0: nat;
+   volume1: nat;
+   volumeUsdE8: opt nat;
+ };
+type Activity = 
+ record {
+   last24h: ActivityWindow;
+   last7d: ActivityWindow;
+ };
+type AcknowledgementError = variant {anonymousCaller;};
+type AcknowledgedAt = int;
+type Account__3 = 
+ record {
+   owner: principal;
+   subaccount: opt blob;
+ };
+type AccountResult = 
+ record {
+   accountLabel: text;
+   checkedAt: Timestamp;
+   difference: int;
+   feeAdjustment: nat;
+   kind: AccountKind;
+   ledgerBalance: nat;
+   owed: nat;
+   status: ReserveStatus;
+   token: DexToken;
+ };
+type AccountRef = 
+ record {
+   accountLabel: text;
+   kind: AccountKind;
+   token: DexToken;
+ };
+type AccountMismatch = 
+ record {
+   accountLabel: text;
+   at: Timestamp;
+   id: nat;
+   kind: AccountKind;
+   ledgerBalance: nat;
+   owed: nat;
+   token: DexToken;
+ };
+type AccountKind = 
+ variant {
+   auctionDeposits;
+   dexHoldings;
+   mintFee;
+   protocolFees;
+   requestDeposits;
+ };
+type AccountGap = 
+ record {
+   accountLabel: text;
+   at: Timestamp;
+   gap: nat;
+   kind: AccountKind;
+   owed: nat;
+   real: nat;
+   token: DexToken;
  };
 type Account = 
  record {
@@ -555,53 +4978,177 @@ type Account =
    subaccount: opt Subaccount;
  };
 service : {
-  _immutableObjectStorageBlobsAreLive: (hashes: vec blob) -> (vec bool) query;
-  _immutableObjectStorageBlobsToDelete: () -> (vec blob) query;
-  _immutableObjectStorageConfirmBlobDeletion: (blobs: vec blob) -> ();
-  _immutableObjectStorageCreateCertificate: (blobHash: text) ->
-   (_ImmutableObjectStorageCreateCertificateResult);
-  _immutableObjectStorageRefillCashier: (refillInformation:
-   opt _ImmutableObjectStorageRefillInformation) ->
-   (_ImmutableObjectStorageRefillResult);
-  _immutableObjectStorageUpdateGatewayPrincipals: () -> ();
   _initialize_access_control: () -> ();
-  _internet_identity_sign_in_finish: () -> (Result__1);
+  _internet_identity_sign_in_finish: () -> (Result_47);
   _internet_identity_sign_in_start: () -> (blob);
+  acceptPurchaseAcknowledgements: () ->
+   (variant {
+      err: AcknowledgementError;
+      ok: PurchaseAcknowledgement;
+    });
+  addContact: (input: ContactInput) -> (Result_1);
+  addLiquidity: (args: AddLiquidityArgs) -> (Result_46);
+  addLiquidityAndLend: (positionId: opt nat, args: AddLiquidityArgs) ->
+   (Result_46);
+  addLiquidityToPosition: (positionId: nat, args: AddLiquidityArgs) ->
+   (Result_46);
+  adminGetRouterFees: () ->
+   (variant {
+      err: RouterAdminError;
+      ok: vec RouterFeeView;
+    }) query;
+  adminListRoutedSwaps: (cursor: opt nat, limit: nat) ->
+   (variant {
+      err: RouterAdminError;
+      ok: Page_2;
+    }) query;
+  approvePair: (requestId: nat, minimums: opt TokenMinimums) -> (Result_45);
   assignCallerUserRole: (user: principal, role: UserRole) -> ();
-  burn: (from: Account, amount: nat) -> (BurnResult);
-  buyExactTtti: (recipient: opt Account, tttiAmount: nat, maxIcpE8s: 
-   nat) -> (PurchaseResult);
+  auctionSettleCore: (args: SettleCoreArgs) -> (SettleCoreResult);
+  borrow: (args: BorrowArgs) -> (Result_44);
+  cancelPairRemoval: (poolId: nat) -> (Result_43);
+  checkBtcPurchaseDeposit: () -> (BtcDepositResult);
+  checkBtcWalletDeposit: () -> (BtcDepositResult);
+  checkBtcWalletDepositFor: (owner: principal) -> (BtcDepositResult);
+  checkErc20Deposit: (token: Erc20Token) -> (Erc20DepositResult);
+  checkErc20DepositFor: (owner: principal, token: Erc20Token) ->
+   (Erc20DepositResult);
+  checkTransferUnderReview: (kind: TransferKind, purchaseId: nat) ->
+   (Result_42);
+  claimLpBonus: () -> (ClaimBonusResult);
+  claimMintFee: (token: PayToken) -> (ClaimMintFeeResult);
   clearDeliveryAddress: () -> (bool);
   convertDeposit: (recipient: opt Account, icpAmount: nat) ->
    (PurchaseResult);
-  execute: (qJson: text) -> (Result) query;
+  convertDepositWith: (token: PayToken, recipient: opt Account, payAmount:
+   nat, tttiTarget: opt nat) -> (PurchaseResult);
+  convertLegacyGuarantees: () -> (Result_41);
+  convertMyHeldBtc: (params: DepositMintParams) -> (BtcDepositResult);
+  convertMyHeldErc20: (token: Erc20Token, params: DepositMintParams) ->
+   (Erc20DepositResult);
+  deleteContact: (id: ContactId) -> (Result_40);
+  depositToDex: (args: DexAmountArgs) -> (Result_39);
+  diagnoseBtcMint: (input: text) -> (BtcMintDiagnosis);
+  engageLendingPosition: (positionId: nat) -> (Result_38);
+  execute: (qJson: text) -> (Result__1) query;
   exportBalanceSnapshot: () -> (BalanceSnapshot) query;
-  getAdminSwitches: () -> (AdminSwitches) query;
+  extendLock: (positionId: nat, newUnlockAt: int) -> (Result_37);
+  finishBtcMint: (input: text, refund: bool) -> (FinishMintResult);
   getApiDoc: () -> (text) query;
-  getBalance: (canisterId: principal, account: Account) -> (BalanceResult);
+  getAuctionResult: (auctionId: AuctionId) -> (opt AuctionResultView) query;
+  getAuctionView: () -> (AuctionView) query;
+  getBtcDepositInfo: () -> (BtcDepositInfo) query;
+  getBtcPurchaseAddress: () -> (BtcDepositResult);
+  getBtcUsdRate: () -> (opt BtcUsdRate) query;
+  getBtcWalletAddress: () -> (BtcDepositResult);
+  getBtcWalletAddressFor: (owner: principal) -> (BtcDepositResult);
+  getBtcWalletDepositsFor: (owner: principal) ->
+   (opt DepositTracking__1) query;
   getBurnAccount: () -> (Account) query;
-  getCallerIcpBalance: () -> (nat);
-  getCallerUserProfile: () -> (opt UserProfile) query;
   getCallerUserRole: () -> (UserRole) query;
   getCanisterPrincipal: () -> (principal) query;
+  getClosedAuctions: () -> (vec ClosedAuctionView) query;
+  getConsolidatedTttiPrice: () -> (ConsolidatedPrice) query;
   getConversions: () -> (vec Conversion) query;
+  getCreatorHoldings: () -> (CreatorHoldingsView) query;
+  getCyclesAutonomy: () -> (AutonomyView) query;
+  getCyclesShare: () -> (CyclesShareView) query;
+  getCyclesShareHistory: () -> (vec ShareChange) query;
+  getCyclesStatus: () -> (CyclesStatus) query;
   getDeliveryAddress: () -> (opt Account) query;
-  getFailedForwards: () -> (vec Conversion) query;
+  getDexBalanceBreakdown: () -> (DexBalanceBreakdownSnapshot) query;
+  getDexBalances: (owner: principal) -> (vec DexBalanceView) query;
+  getDexConfig: () -> (DexConfig) query;
+  getDexCustodyAccounts: () ->
+   (vec record {
+          account: Account__3;
+          token: DexToken;
+        }) query;
+  getDexCustodyComparison: () ->
+   (vec record {
+          comparison: opt Comparison;
+          token: DexToken;
+        }) query;
+  getDexDepositAccount: (owner: principal) -> (DexAccount) query;
+  getDexEstimatedShare: (positionId: nat) -> (opt EstimatedShareView) query;
+  getDexIndicators: () -> (opt DexIndicatorsSnapshot) query;
+  getDexIndicatorsStatus: () -> (Result_36) query;
+  getDexPauseStatus: () -> (PublicDexPause) query;
+  getDexPendingPot: (poolId: nat) -> (opt PendingPotView) query;
+  getDexPendingPots: () -> (vec PendingPotView) query;
+  getDexPool: (poolId: nat) -> (opt PoolView) query;
+  getDexPoolAccount: (poolId: nat) -> (opt DexAccount) query;
+  getDexPosition: (positionId: nat) -> (opt PositionView) query;
+  getDexReserveStatus: () -> (Result_35) query;
+  getDexSweepProgress: () -> (SweepProgress) query;
+  getDexSweepState: () -> (vec TokenState) query;
+  getDexTokens: () -> (vec DexTokenInfo) query;
+  getDexTransfers: (owner: principal) -> (vec DexTransferView) query;
+  getDexTransfersPage: (owner: principal, cursor: opt nat, limit: nat) ->
+   (Page_3) query;
+  getErc20DepositInfo: (token: Erc20Token) -> (Erc20DepositInfoResult);
+  getErc20DepositInfoFor: (owner: principal, token: Erc20Token) ->
+   (Erc20DepositInfoResult);
+  getEthUsdRate: () -> (opt EthUsdRate) query;
   getFeeCollector: () -> (FeeCollectorInfo) query;
+  getFxRates: () -> (FxRatesView) query;
+  getGuaranteeAccounts: () -> (vec GuaranteeAccountView) query;
   getIcpPrice: () -> (IcpPrice) query;
+  getLastWeeklyAllocation: () -> (opt WeeklyAllocation) query;
   getLegacyBlockInfo: () -> (LegacyBlockInfo) query;
-  getOnRampLinks: () -> (vec OnRampLink) query;
-  getOriginalWhitePaper: () -> (opt OriginalDocument) query;
-  getPresaleStatus: () -> (PresaleStatus) query;
+  getLoanMarket: () -> (LoanMarketView) query;
+  getMintAmountForPayment: (args: PaymentToMintArgs) -> (Result_34) query;
+  getMintFeeAccount: () -> (FeeAccountResult);
+  getMintPoolPreview: (args: QuoteArgs) -> (Result_33) query;
+  getMintPricePreview: () -> (MintPricePreview) query;
+  getMintTreasuryAccounts: () -> (vec MintTreasuryAccount) query;
+  getMyAuctionBids: () -> (vec Bid) query;
+  getMyBtcDeposits: () -> (MyBtcDeposits) query;
+  getMyConversions: () -> (vec Conversion) query;
+  getMyDexEstimatedShares: () -> (vec EstimatedShareView) query;
+  getMyErc20Deposits: (token: Erc20Token) -> (MyErc20Deposits) query;
+  getMyErc20DepositsFor: (owner: principal, token: Erc20Token) ->
+   (opt DepositTracking) query;
+  getMyGuarantees: () -> (vec Guarantee) query;
+  getMyLiquidityMints: () -> (vec LiquidityMint) query;
+  getMyLoan: () -> (MyLoanView) query;
+  getMyLpBonus: () -> (LpBonusView) query;
+  getMyMintFees: () -> (MintFeeLpView) query;
+  getMyPairRequests: () -> (vec PairRequestView) query;
+  getMyPoolSpreadAlerts: () -> (vec PoolSpreadAlert) query;
+  getMyPurchaseAcknowledgement: () -> (PurchaseAcknowledgement) query;
+  getMyRoutedSwaps: (cursor: opt nat, limit: nat) -> (Page_2) query;
+  getMyWalletPayouts: () -> (MyWalletPayouts) query;
+  getMyWithdrawable: () -> (vec MyBalance) query;
+  getOwnerAccumulated: () -> (vec OwnerAccumulated) query;
+  getPayAmountForTtti: (args: TttiToPayArgs) -> (Result_32) query;
+  getPermanentLiquiditySummary: () -> (PermanentSummary) query;
+  getPoolCapRatio: () -> (PoolCapRatioView) query;
+  getPoolSpreads: () -> (PoolSpreadReport) query;
+  getProtocolLiquidity: () -> (vec ProtocolLiquidityView) query;
+  getPublicBoard: () -> (PublicBoard) query;
   getPublicTreasuryInfo: () -> (opt PublicTreasuryInfo) query;
-  getTokenMetadata: (canisterId: principal) -> (TokenResult);
+  getRateUses: (cursor: opt nat, limit: nat) -> (Page_1) query;
+  getReceivingWallets: () -> (ReceivingWalletsResult) query;
+  getReferencePrice: (poolId: nat) -> (opt ReferencePrice) query;
+  getReferenceReadings: () -> (vec ReferenceReadingEntry) query;
+  getReserveCoverage: () -> (ReserveCoverageView) query;
+  getReserveFillAmounts: () -> (ReserveFillView) query;
+  getReserveGap: () -> (ReserveGapView) query;
+  getReserveView: () -> (ReserveView) query;
+  getSaleStatus: () -> (SaleStatus) query;
+  getSetAsideAmounts: () -> (vec SetAsideView) query;
+  getSettlementStatus: () -> (SettlementStatusResult) query;
+  getTechnicalDetails: () -> (TechnicalDetails) query;
+  getTokenPrices: () -> (vec TokenPrice) query;
   getTreasuryConfig: () -> (opt TreasuryConfig) query;
-  getTreasuryState: () -> (TreasuryState);
-  getUserProfile: (user: principal) -> (opt UserProfile) query;
+  getTreasurySweepStatus: () -> (TreasurySweepView) query;
+  getUpgradeReadiness: () -> (UpgradeReadiness) query;
+  get_account_transactions: (args: GetAccountTransactionsArgs) ->
+   (GetTransactionsResult) query;
   get_fee: () -> (nat) query;
   get_fee_bounds: () -> (FeeBounds) query;
   get_max_supply: () -> (nat) query;
-  handleDeposit: (icpAmount: nat) -> (PurchaseResult);
   icrc10_supported_standards: () -> (vec SupportedStandard) query;
   icrc1_balance_of: (account: Account) -> (nat) query;
   icrc1_decimals: () -> (nat8) query;
@@ -615,7 +5162,7 @@ service : {
   icrc1_supported_standards: () -> (vec SupportedStandard) query;
   icrc1_symbol: () -> (text) query;
   icrc1_total_supply: () -> (nat) query;
-  icrc1_transfer: (args: TransferArgs) -> (TransferResult__1);
+  icrc1_transfer: (args: TransferArgs) -> (TransferResult);
   icrc2_allowance: (args: AllowanceArgs) -> (Allowance) query;
   icrc2_approve: (args: ApproveArgs) -> (ApproveResult);
   icrc2_transfer_from: (args: TransferFromArgs) -> (TransferFromResult);
@@ -623,24 +5170,122 @@ service : {
   icrc3_get_blocks: (args: vec GetBlocksArgs) -> (GetBlocksResult) query;
   icrc3_get_tip_certificate: () -> (opt DataCertificate) query;
   icrc3_supported_block_types: () -> (vec SupportedBlockType) query;
-  initializeAccessControl: () -> ();
   isCallerAdmin: () -> (bool) query;
-  listTokens: () -> (vec TokenDescriptor);
-  mint: (to: Account, amount: nat) -> (MintResult);
-  prepareTransfer: (canisterId: principal, from: Account, to: Account,
-   amount: nat, memo: opt blob) -> (TransferResult);
-  publishOriginalWhitePaper: (document: OriginalDocument) -> ();
-  quoteExactTtti: (tttiAmount: nat) -> (ExactQuoteResult) query;
+  ledger_id: () -> (principal) query;
+  lendLiquidity: (poolId: opt nat, fractionE6: nat) -> (Result_31);
+  liquidityMintCore: (args: CoreArgs) -> (LiquidityMintResult);
+  listAdminHistory: (filter: HistoryFilter, token: opt HistoryToken, offset:
+   nat, limit: nat) -> (HistoryResult) query;
+  listCreatorPayoutsToReview: () -> (vec CreatorPayoutView) query;
+  listCreatorSetAsides: (offset: nat, limit: nat) ->
+   (vec CreatorSetAside) query;
+  listCyclesFeeSettlements: (offset: nat, limit: nat) ->
+   (vec CyclesFeeSettlement) query;
+  listCyclesFeeSettlementsToReview: () -> (vec CyclesFeeSettlement) query;
+  listCyclesFeeSplits: (source: FeeSplitSource, offset: nat, limit: nat) ->
+   (vec FeeSplitRow) query;
+  listDcBatches: () -> (vec DcBatch) query;
+  listDexPools: () -> (vec PoolView) query;
+  listDexPositionsOf: (owner: principal) -> (vec PositionView) query;
+  listDexSweepTransfers: (cursor: opt nat, limit: nat) -> (Page) query;
+  listGuarantees: (offset: nat, limit: nat) -> (vec Guarantee) query;
+  listLiquidityInjections: (offset: nat, limit: nat) -> (InjectionPage) query;
+  listMintPools: (token: PayToken) -> (MintPoolList) query;
+  listMyContacts: () -> (Result_30) query;
+  listMyRedemptions: () -> (vec Redemption) query;
+  listOwnerSends: (offset: nat, limit: nat) -> (OwnerSendPage) query;
+  listPairRequests: () -> (vec PairRequestView) query;
+  listPermanentLiquidityLog: (offset: nat, limit: nat) ->
+   (PermanentLogPage) query;
+  listPoolPositions: (poolId: nat) -> (vec PositionView) query;
+  listReviewChecks: () -> (vec Check) query;
+  listTransfersToReview: () -> (vec TransferReview) query;
+  listTransfersToReviewFiltered: (filter: ReviewFilter) ->
+   (vec TransferReview) query;
+  listTreasuryWithdrawals: (offset: nat, limit: nat) ->
+   (WithdrawalPageResult) query;
+  listWeeklyAllocations: () -> (vec WeeklyAllocation) query;
+  list_subaccounts: (args: ListSubaccountsArgs) -> (vec Subaccount) query;
+  markCreatorPayoutArrived: (n: nat, block: nat) -> (variant {
+                                                       err: text;
+                                                       ok;
+                                                     });
+  markCreatorPayoutNotArrived: (n: nat) -> (variant {
+                                              err: text;
+                                              ok;
+                                            });
+  markCyclesFeeSettlementArrived: (n: nat, block: nat) ->
+   (variant {
+      err: text;
+      ok;
+    });
+  markCyclesFeeSettlementNotArrived: (n: nat) -> (variant {
+                                                    err: text;
+                                                    ok;
+                                                  });
+  markRefundedManually: (kind: TransferKind, purchaseId: nat, block: 
+   nat) -> (ReviewResult);
+  markTransferArrived: (kind: TransferKind, purchaseId: nat, block: nat) ->
+   (ReviewResult);
+  markTransferNotArrived: (kind: TransferKind, purchaseId: nat) ->
+   (ReviewResult);
+  mintLiquidity: (args: MintArgs) -> (Result_29);
+  openAuction: () -> (Result_28);
+  payCreatorFees: (token: DexToken) -> (PayoutResult);
+  placeAuctionBid: (token: PayToken, quantityE8s: nat, priceB: nat,
+   depositAmount: nat, choice: RemainderChoice) -> (Result_27);
+  quoteAddLiquidity: (args: AddLiquidityQuoteArgs) -> (Result_26) query;
+  quoteAuctionDeposit: (token: PayToken, priceB: nat, quantityE8s: nat,
+   choice: RemainderChoice) -> (Result_25) query;
+  quoteBorrow: (amountUsdE8: nat) -> (Result_24) query;
+  quoteGuaranteeRedeem: (tttiAmount: nat) -> (Result_23) query;
+  quoteLiquidityMint: (args: QuoteArgs) -> (Result_22) query;
+  quoteRepay: (fractionE6: nat) -> (Result_21) query;
+  quoteRoutedSwap: (args: RoutedQuoteArgs) ->
+   (variant {
+      err: RouteError;
+      ok: RoutedQuote;
+    });
+  quoteSwap: (poolId: nat, tokenIn: DexToken, amountIn: nat, slippageBps:
+   nat) -> (Result_20) query;
+  reconcileReserved: () -> (Result_19);
+  redeemGuarantee: (tttiAmount: nat, expectedPayoutUsdE8: nat) -> (Result_18);
+  refreshFxRates: () -> (Result_17);
   refreshIcpPrice: () -> (PriceResult);
-  retryTreasuryForward: (conversionId: nat) -> (ForwardRetryResult);
-  saveCallerUserProfile: (profile: UserProfile) -> ();
+  refreshReferenceSources: () -> (nat);
+  refreshTokenPrice: (token: PayToken) -> (TokenPriceResult);
+  refusePair: (requestId: nat, reason: text) -> (Result_16);
+  removeLiquidity: (positionId: nat) -> (Result_15);
+  removeLiquidityToWallet: (positionId: nat) -> (Result_14);
+  removePair: (poolId: nat, reason: text) -> (Result_13);
+  repayLoan: (fractionE6: nat) -> (Result_12);
+  requestPair: (args: RequestPairArgs) -> (Result_11);
+  resendDexSweepTransfers: () -> (Result_10);
+  resumeDex: () -> (Result_9);
+  routedSwap: (args: RoutedSwapArgs) ->
+   (variant {
+      err: RouteError;
+      ok: RoutedSwapResult;
+    });
+  runDexPotSlice: (poolId: nat) -> (PotSliceReport);
+  runDexReserveCheck: () -> (Result_8);
+  runDexSweep: () -> (Result_7);
   schema: () -> (text) query;
   setDeliveryAddress: (principalText: text) -> (DeliveryAddressResult);
-  setFallbackEnabled: (enabled: bool) -> ();
-  setOnRampLinks: (links: vec OnRampLink) -> ();
+  setReceivingWallet: (token: PayToken, account: Account) ->
+   (ReceivingWalletResult);
   setSalesPaused: (paused: bool) -> ();
-  setTransfersFrozen: (frozen: bool) -> ();
-  setTreasuryConfig: (config: TreasuryConfig) -> (TreasuryConfigResult);
-  set_fee: (newFee: nat) -> (SetFeeResult);
+  setUtilityPairMinimums: (poolId: nat, minimums: TokenMinimums) ->
+   (Result_6);
+  settleAuctionWinners: (auctionId: AuctionId) -> (Result_5);
+  startDexDayRoll: () -> (DayRollReport);
+  status: () -> (IndexStatus) query;
+  stopLending: (positionId: nat) -> (Result_4);
+  swap: (poolId: nat, tokenIn: DexToken, amountIn: nat, minAmountOut: 
+   nat, deadline: int) -> (Result_3);
+  topUpCycles: () -> (TopUpResult);
+  topUpGuaranteeReserve: (token: PayToken, amount: nat) -> (Result_2);
   transform: (input: TransformationInput) -> (TransformationOutput) query;
+  updateContact: (id: ContactId, input: ContactInput) -> (Result_1);
+  withdrawFromDex: (args: DexAmountArgs) -> (Result);
 }

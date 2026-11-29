@@ -3,470 +3,239 @@ import Principal "mo:core/Principal";
 import List "mo:core/List";
 import Array "mo:core/Array";
 import Nat "mo:core/Nat";
+import Nat8 "mo:core/Nat8";
 import Nat32 "mo:core/Nat32";
+import Nat64 "mo:core/Nat64";
 import Int "mo:core/Int";
 import Char "mo:core/Char";
 import Text "mo:core/Text";
 import Time "mo:core/Time";
-import Error "mo:core/Error";
-import OutCall "mo:caffeineai-http-outcalls/outcall";
 import Common "../types/common";
-import Presale "../types/presale";
+import Sale "../types/presale";
+import Pay "../types/pay-token";
 import IcrcLib "icrc";
 import TreasuryLib "treasury";
+import PayTokenLib "pay-token";
 import OracleLib "oracle";
+import CyclesReserveLib "cycles-reserve";
+import CanisterInfoLib "canister-info";
+import CkbtcMinterLib "ckbtc-minter";
+import RetryLib "retry";
 
+// TTTI-T sale: status, acknowledgements, delivery addresses and the balance
+// snapshot export.
 module {
   public type Account = Common.Account;
-  public type PresaleStatus = Presale.PresaleStatus;
-  public type AdminSwitches = Presale.AdminSwitches;
-  public type PurchaseResult = Presale.PurchaseResult;
-  public type PurchaseError = Presale.PurchaseError;
-  public type DeliveryAddressResult = Presale.DeliveryAddressResult;
-  public type DeliveryAddressError = Presale.DeliveryAddressError;
-  public type BalanceSnapshot = Presale.BalanceSnapshot;
+  public type SaleStatus = Sale.SaleStatus;
+  public type TechnicalDetails = Sale.TechnicalDetails;
+  public type AcknowledgementStore = Sale.AcknowledgementStore;
+  public type PurchaseAcknowledgement = Sale.PurchaseAcknowledgement;
+  public type AcknowledgementError = Sale.AcknowledgementError;
+  public type PurchaseResult = Sale.PurchaseResult;
+  public type PurchaseError = Sale.PurchaseError;
+  public type DeliveryAddressResult = Sale.DeliveryAddressResult;
+  public type DeliveryAddressError = Sale.DeliveryAddressError;
+  public type BalanceSnapshot = Sale.BalanceSnapshot;
+  public type PayTokenStatus = Sale.PayTokenStatus;
+  public type PayToken = Pay.PayToken;
 
-  // Stable presale state. `sold` = TTTI-P actually delivered by the presale;
-  // `reserved` = TTTI-P held for in-flight purchases (reserved before the first
+  // Stable sale state. `sold` = TTTI-T delivered by the sale (cumulative);
+  // `reserved` = TTTI-T held for in-flight purchases (reserved before the first
   // await, released on failure, moved to `sold` on success).
-  public type PresaleStore = {
+  public type SaleStore = {
     var sold : Nat;
     var reserved : Nat;
     var salesPaused : Bool;
-    var fallbackEnabled : Bool;
   };
 
   // Everything the purchase pipeline touches.
   public type PurchaseContext = {
-    presale : PresaleStore;
+    sale : SaleStore;
     treasury : TreasuryLib.TreasuryStore;
     ledger : IcrcLib.Ledger;
     oracle : OracleLib.OracleStore;
+    tokenRates : OracleLib.TokenRateStore;
+    acknowledgements : AcknowledgementStore;
     icpLedger : TreasuryLib.IcpLedger;
-    transform : OutCall.Transform;
     canister : Principal;
+    cyclesReserve : CyclesReserveLib.CyclesReserveStore;
+    // Retry module context for the purchase's forward (FW) and reserve share (SH).
+    transfers : RetryLib.TransferContext;
   };
 
-  // Presale allocation: exactly 1 TTTI-P.
-  public let ALLOCATION : Nat = 100_000_000;
-  // Minimum purchase: 1 USD = 0.0001 TTTI-P.
+  // Minimum purchase: 0.0001 TTTI-T (1.01 USD with the 1% fee in ICP, ckBTC,
+  // ckUSDC or ckUSDT).
   public let MIN_PURCHASE : Nat = 10_000;
-  // Reference price: 1 TTTI-P = 10 000 USD.
+  // Base price: 1 TTTI-T = 10 000 USD.
   public let TOKEN_PRICE_USD : Nat = 10_000;
 
   // --- Status and switches ---------------------------------------------------
 
-  // remaining = ALLOCATION - sold - reserved (saturating at 0).
-  public func remaining(presale : PresaleStore) : Nat {
-    let used = presale.sold + presale.reserved;
-    if (used >= ALLOCATION) {
-      return 0;
-    };
-    let left : Int = ALLOCATION - used;
-    left.toNat();
+  // What can still be sold: fresh minting only, mintableRemaining - reserved
+  // (saturating at 0). PTM-9b: transfer fees belong to the creator and are
+  // never part of what is available.
+  public func available(sale : SaleStore, ledger : IcrcLib.Ledger, canister : Principal) : Nat {
+    ignore canister;
+    let sellable = IcrcLib.mintableRemaining(ledger);
+    if (sellable > sale.reserved) Nat.sub(sellable, sale.reserved) else 0;
   };
 
-  public func status(presale : PresaleStore, treasury : TreasuryLib.TreasuryStore, ledger : IcrcLib.Ledger, oracle : OracleLib.OracleStore) : PresaleStatus {
+  // Per pay token: fee bps, minimum USD, ledger id, decimals, ledger fee,
+  // treasury account configured and rate status at `now`.
+  public func payTokenStatuses(_treasury : TreasuryLib.TreasuryStore, oracle : OracleLib.OracleStore, tokenRates : OracleLib.TokenRateStore, now : Int) : [PayTokenStatus] {
+    PayTokenLib.ALL.map(
+      func token {
+        let rate = OracleLib.storeFor(oracle, tokenRates, token);
+        {
+          token;
+          symbol = PayTokenLib.symbol(token);
+          ledgerCanisterId = PayTokenLib.ledgerId(token);
+          decimals = PayTokenLib.expectedDecimals(token);
+          ledgerFee = PayTokenLib.expectedFee(token);
+          feeBps = PayTokenLib.feeBps(token);
+          minimumUsdE8 = PayTokenLib.minimumUsdE8(token);
+          fundsCycles = PayTokenLib.fundsCycles(token);
+          // Mint revenue: 1 % of the amount paid goes to the creator after the cycles reserve.
+          treasuryConfigured = true;
+          priceUsdE8 = rate.usdE8;
+          priceSource = rate.source;
+          priceFetchedAt = rate.fetchedAt;
+          priceValidUntil = rate.validUntil;
+          priceUsable = OracleLib.isUsable(rate, now);
+          liveRate = PayTokenLib.liveRate(token, rate.usdE8);
+        };
+      }
+    );
+  };
+
+  public func status(sale : SaleStore, treasury : TreasuryLib.TreasuryStore, ledger : IcrcLib.Ledger, oracle : OracleLib.OracleStore, tokenRates : OracleLib.TokenRateStore, canister : Principal) : SaleStatus {
+    let avail = available(sale, ledger, canister);
+    let now = Time.now();
+    let mintable = IcrcLib.mintableRemaining(ledger);
+    let ended = mintable < MIN_PURCHASE;
     {
-      allocation = ALLOCATION;
-      sold = presale.sold;
-      reserved = presale.reserved;
-      remaining = remaining(presale);
-      complete = presale.sold >= ALLOCATION;
+      maxSupply = IcrcLib.getMaxSupply();
+      totalSupply = IcrcLib.totalSupply(ledger);
+      mintableRemaining = mintable;
+      mintEnded = ended;
+      remainderE8s = if ended mintable else 0;
+      feeAccountBalance = IcrcLib.balanceOf(ledger, IcrcLib.feeCollectorAccount(canister));
+      sold = sale.sold;
+      reserved = sale.reserved;
+      available = avail;
+      complete = avail == 0 and sale.reserved == 0;
       minPurchase = MIN_PURCHASE;
       tokenPriceUsd = TOKEN_PRICE_USD;
-      salesPaused = presale.salesPaused;
-      transfersFrozen = IcrcLib.isFrozen(ledger);
-      fallbackEnabled = presale.fallbackEnabled;
-      fallbackRate = switch (treasury.config) {
-        case (?c) { c.rate };
-        case null { 0 };
-      };
+      cyclesFeeBps = TreasuryLib.CYCLES_FEE_BPS;
+      salesPaused = sale.salesPaused;
       priceUsdE8 = oracle.usdE8;
-      priceUpdatedAt = oracle.updatedAt;
       priceSource = oracle.source;
-      priceStale = OracleLib.isStale(oracle);
-      liveRate = TreasuryLib.liveRateFromPrice(treasury, oracle.usdE8);
+      priceFetchedAt = oracle.fetchedAt;
+      priceValidUntil = oracle.validUntil;
+      priceUsable = OracleLib.isUsable(oracle, now);
+      liveRate = PayTokenLib.liveRate(#icp, oracle.usdE8);
+      payTokens = payTokenStatuses(treasury, oracle, tokenRates, now);
     };
   };
 
-  public func switches(presale : PresaleStore, ledger : IcrcLib.Ledger) : AdminSwitches {
+  // Static facts plus live ledger figures shown on the site.
+  public func technicalDetails(ledger : IcrcLib.Ledger, canister : Principal, canisterInfo : CanisterInfoLib.CanisterInfoStore, treasury : TreasuryLib.TreasuryStore, oracle : OracleLib.OracleStore, tokenRates : OracleLib.TokenRateStore) : TechnicalDetails {
+    let feeAccount = IcrcLib.feeCollectorAccount(canister);
     {
-      salesPaused = presale.salesPaused;
-      transfersFrozen = IcrcLib.isFrozen(ledger);
-      fallbackEnabled = presale.fallbackEnabled;
+      ledgerCanisterId = canister;
+      tokenName = IcrcLib.tokenName();
+      tokenSymbol = IcrcLib.tokenSymbol();
+      decimals = IcrcLib.decimals();
+      standards = IcrcLib.supportedStandards().map(func s = s.name);
+      icpLedgerCanisterId = TreasuryLib.icpLedger();
+      oracleSources = [
+        "Coinbase spot price for ICP-USD, BTC-USD, USDC-USD and USDT-USD (https://api.coinbase.com/v2/prices/<PAIR>/spot)",
+        "CoinGecko simple price for internet-computer, bitcoin, usd-coin and tether, if Coinbase is unavailable (https://api.coingecko.com/api/v3/simple/price)",
+      ];
+      refreshPolicy = "Just before each mint, each cession and each auction settlement, the contract reads the USD rates it needs itself, from Coinbase and CoinGecko in parallel. These are non-replicated HTTP calls: one network node makes each call. The rate used was read less than 30 seconds earlier, and the other source confirms it within 2 % (a reading less than 5 minutes old). Without a fresh, confirmed rate the operation is refused and nothing is taken. The rates are also refreshed once an hour for display.";
+      maxRateAgeSeconds = OracleLib.MAX_RATE_AGE_NS / 1_000_000_000;
+      tokenPriceUsd = TOKEN_PRICE_USD;
+      cyclesFeeBps = TreasuryLib.CYCLES_FEE_BPS;
+      minPurchase = MIN_PURCHASE;
+      smallestUnit = 1;
+      roundingRule = "TTTI-T amounts are rounded down to 1 base unit (0.00000001 TTTI-T). The cost of a delivered amount is rounded up to 1 base unit of the paid token (ICP and ckBTC: 8 decimals; ckUSDC and ckUSDT: 6 decimals).";
+      excessPaymentHandling = "No amount of the paid token beyond the cost of what is delivered is taken.";
+      deliveryOrder = "Fresh minting first, up to the 1 TTTI-T max supply (100_000_000 base units); what can still be minted is the max supply minus the total supply. Tokens cannot be burned. Transfer fees collected in the fee account belong to the creator and are never delivered to buyers.";
+      transferFee = IcrcLib.getFee(ledger);
+      maxSupply = IcrcLib.getMaxSupply();
+      totalSupply = IcrcLib.totalSupply(ledger);
+      feeAccount;
+      feeAccountBalance = IcrcLib.balanceOf(ledger, feeAccount);
+      cyclesReserveAccount = CyclesReserveLib.reserveAccount(canister);
+      reserveFloorE8s = CyclesReserveLib.RESERVE_FLOOR_E8S;
+      reserveRule = CyclesReserveLib.RESERVE_RULE;
+      controllers = canisterInfo.controllers;
+      moduleHash = CanisterInfoLib.moduleHashHex(canisterInfo);
+      canisterInfoFetchedAt = canisterInfo.fetchedAt;
+      legacyBlockBoundary = IcrcLib.legacyBlockInfo(ledger).boundaryIndex;
+      payTokens = payTokenStatuses(treasury, oracle, tokenRates, Time.now());
+      ckbtcMinterId = Principal.fromText(CkbtcMinterLib.MINTER_ID);
     };
   };
 
-  public func setSalesPaused(presale : PresaleStore, paused : Bool) : () {
-    presale.salesPaused := paused;
+  public func setSalesPaused(sale : SaleStore, paused : Bool) : () {
+    sale.salesPaused := paused;
   };
 
-  public func setFallbackEnabled(presale : PresaleStore, enabled : Bool) : () {
-    presale.fallbackEnabled := enabled;
-  };
+  // --- One-time purchase acknowledgement -------------------------------------
 
-  // --- Purchase pipeline -----------------------------------------------------
+  // Version of the wallet terms shown at a new acceptance (3 since PTM-11b:
+  // Guarantee reserve redemption; 4: the cession pays at most 10 000 USD per
+  // TTTI-T, the lower of 10 000 USD and its share of the reserve, and ckETH is
+  // listed). The acceptance is one-time: a stored record of
+  // ANY version counts as accepted, so a later bump never asks anyone again.
+  // `version` in the record only proves which text was shown.
+  public let CURRENT_ACK_VERSION : Nat = 4;
 
-  func failure(code : Presale.PurchaseErrorCode, message : Text) : PurchaseError {
-    { code; message; conversion = null };
-  };
-
-  func refuse(code : Presale.PurchaseErrorCode, message : Text) : PurchaseResult {
-    #Err(failure(code, message));
-  };
-
-  let PRICE_UNAVAILABLE : Text = "Price unavailable — please try again in a moment";
-  let TRANSFERS_FROZEN : Text = "Token transfers are currently frozen; purchases are paused";
-
-  // Refusal for a paused or completed presale, or null when sales are open.
-  func gate(presale : PresaleStore) : ?PurchaseError {
-    if (presale.salesPaused) {
-      return ?failure(#salesPaused, "Sales are paused");
-    };
-    if (presale.sold >= ALLOCATION) {
-      return ?failure(#presaleComplete, "Presale complete");
-    };
-    null;
-  };
-
-  // Minimum / remaining refusal for `requested` TTTI-P, or null when allowed.
-  // A request below the minimum is allowed when it takes the whole remainder.
-  // `phrase` precedes the requested amount in the message.
-  func limitError(requested : Nat, rem : Nat, maxIcp : Nat, phrase : Text) : ?PurchaseError {
-    if (requested < MIN_PURCHASE and requested < rem) {
-      return ?{
-        code = #belowMinimum({ minimumTtti = MIN_PURCHASE; requestedTtti = requested });
-        message = "Minimum purchase is 0.0001 TTTI-P (1 USD); " # phrase # " " # TreasuryLib.formatE8(requested) # " TTTI-P";
-        conversion = null;
-      };
-    };
-    if (requested > rem or rem == 0) {
-      return ?{
-        code = #aboveRemaining({
-          maximumTtti = rem;
-          maximumIcpE8s = maxIcp;
-          requestedTtti = requested;
-        });
-        message = "Only " # TreasuryLib.formatE8(rem) # " TTTI-P is available right now (about " # TreasuryLib.formatE8(maxIcp) # " ICP); " # phrase # " " # TreasuryLib.formatE8(requested) # " TTTI-P";
-        conversion = null;
-      };
-    };
-    null;
-  };
-
-  // ICP (e8s, rounded up) needed for exactly `ttti` TTTI-P with the live price
-  // or, when `useFallback`, the admin fallback rate. null when no usable price.
-  func exactCost(config : TreasuryLib.TreasuryConfig, useFallback : Bool, usdE8 : Nat, ttti : Nat) : ?Nat {
-    if (useFallback) {
-      TreasuryLib.icpForExactTttiFallback(ttti, config.rate);
-    } else {
-      TreasuryLib.icpForExactTtti(ttti, usdE8, config.marginBps);
+  // True when `caller` has a stored acknowledgement record of any version.
+  public func hasAccepted(store : AcknowledgementStore, caller : Principal) : Bool {
+    if (caller.isAnonymous()) return false;
+    switch (store.get(caller)) {
+      case (?_) { true };
+      case null { false };
     };
   };
 
-  // Read-only quote for buying exactly `tttiAmount` TTTI-P at the stored price
-  // (no outcall). Fallback rate only when enabled, rate > 0 and the price is
-  // stale or missing; otherwise the last known live price is quoted (flagged
-  // `priceStale`; the purchase refreshes it). Same refusals as a purchase.
-  public func quoteExact(presale : PresaleStore, treasury : TreasuryLib.TreasuryStore, oracle : OracleLib.OracleStore, tttiAmount : Nat) : Presale.ExactQuoteResult {
-    let config = switch (treasury.config) {
-      case (?c) { c };
+  // The caller's acknowledgement: accepted = true with the stored acceptedAt for
+  // a record of any version (accepted = false, acceptedAt = null otherwise,
+  // including anonymous callers).
+  public func getAcknowledgement(store : AcknowledgementStore, caller : Principal) : PurchaseAcknowledgement {
+    if (caller.isAnonymous()) {
+      return { accepted = false; acceptedAt = null };
+    };
+    switch (store.get(caller)) {
+      case (?record) { { accepted = true; acceptedAt = ?record.acceptedAt } };
+      case null { { accepted = false; acceptedAt = null } };
+    };
+  };
+
+  // Records the acceptance for a signed-in caller. Idempotent for a record of
+  // any version (keeps the first acceptedAt and its version as the proof); a
+  // new acceptance stores { acceptedAt = now; version = CURRENT_ACK_VERSION }.
+  // Anonymous -> #err(#anonymousCaller).
+  public func accept(store : AcknowledgementStore, caller : Principal, now : Sale.AcknowledgedAt) : { #ok : PurchaseAcknowledgement; #err : AcknowledgementError } {
+    if (caller.isAnonymous()) {
+      return #err(#anonymousCaller);
+    };
+    let at = switch (store.get(caller)) {
+      case (?record) { record.acceptedAt };
       case null {
-        return #Err(failure(#notConfigured, "The presale treasury is not configured yet"));
+        store.add(caller, { acceptedAt = now; version = CURRENT_ACK_VERSION });
+        now;
       };
     };
-    if (tttiAmount == 0) {
-      return #Err(failure(#invalidAmount, "Enter a TTTI-P amount greater than 0"));
-    };
-    switch (gate(presale)) {
-      case (?refused) { return #Err(refused) };
-      case null {};
-    };
-    let priceStale = OracleLib.isStale(oracle);
-    let useFallback = priceStale and presale.fallbackEnabled and config.rate > 0;
-    let usdE8 = oracle.usdE8;
-    let cost = exactCost(config, useFallback, usdE8, tttiAmount) ?? (return #Err(failure(#priceUnavailable, PRICE_UNAVAILABLE)));
-    let rem = remaining(presale);
-    switch (limitError(tttiAmount, rem, exactCost(config, useFallback, usdE8, rem) ?? 0, "you requested")) {
-      case (?refused) { return #Err(refused) };
-      case null {};
-    };
-    #Ok({
-      tttiAmount;
-      icpCostE8s = cost;
-      maxIcpE8s = TreasuryLib.maxIcpFor(cost);
-      priceUsdE8 = if (useFallback) 0 else usdE8;
-      usedFallback = useFallback;
-      priceStale;
-      protectionBps = TreasuryLib.EXACT_PRICE_PROTECTION_BPS;
-    });
+    #ok({ accepted = true; acceptedAt = ?at });
   };
 
-  // Returns `amount` of reserved TTTI-P to the pool (saturating at 0).
-  func release(presale : PresaleStore, amount : Nat) {
-    if (presale.reserved > amount) {
-      let left : Int = presale.reserved - amount;
-      presale.reserved := left.toNat();
-    } else {
-      presale.reserved := 0;
-    };
-  };
-
-  // What the buyer asked for: spend an ICP amount, or receive exactly
-  // `tttiAmount` TTTI-P paying at most `maxIcpE8s`.
-  type Request = {
-    #icp : Nat;
-    #exact : { tttiAmount : Nat; maxIcpE8s : Nat };
-  };
-
-  // ICP-amount purchase (convertDeposit / handleDeposit).
-  public func purchase(ctx : PurchaseContext, buyer : Principal, recipient : ?Account, icpAmount : Nat) : async PurchaseResult {
-    await* run(ctx, buyer, recipient, #icp(icpAmount));
-  };
-
-  // Exact TTTI-P purchase (buyExactTtti): the ICP cost is computed (rounded
-  // up) at purchase time; refused with #priceMoved before any ICP is taken
-  // when it exceeds `maxIcpE8s`. Only the cost is collected, never the cap.
-  public func purchaseExact(ctx : PurchaseContext, buyer : Principal, recipient : ?Account, tttiAmount : Nat, maxIcpE8s : Nat) : async PurchaseResult {
-    await* run(ctx, buyer, recipient, #exact({ tttiAmount; maxIcpE8s }));
-  };
-
-  // Shared purchase pipeline.
-  // Order: caller not anonymous -> configured -> amount > 0 -> not paused ->
-  // not complete -> transfers not frozen -> (exact: backend quote at the
-  // stored price) -> refresh price if stale (OracleLib.refreshIfStale) ->
-  // gate and freeze checks again -> if
-  // still stale and fallback disabled refuse #priceUnavailable -> price the
-  // request (ICP amount: single-floor TTTI-P; exact: ceiling ICP cost) ->
-  // minimum / remaining checks -> exact only: cost <= min(maxIcpE8s,
-  // maxIcpFor(backend quote)) -> RESERVE
-  // (before the first ICP await) -> TreasuryLib.collectIcp into { owner =
-  // canister; subaccount = null } -> IcrcLib.deliverFromCollectorOrMint to the
-  // delivery account (`recipient` ?? stored delivery address ?? buyer) -> on
-  // delivery failure refund (minus ICP_FEE) and record #refunded /
-  // #refundFailed -> on success commit reserved -> sold, record #completed,
-  // then forward ICP to the treasury icpAccount (failure recorded in
-  // `forward`, credit stands). Reservation is released on every failure path.
-  // Never traps.
-  func run(ctx : PurchaseContext, buyer : Principal, recipient : ?Account, request : Request) : async* PurchaseResult {
-    if (buyer.isAnonymous()) {
-      return refuse(#anonymousCaller, "Please sign in to buy TTTI-P");
-    };
-    let config = switch (ctx.treasury.config) {
-      case (?c) { c };
-      case null {
-        return refuse(#notConfigured, "The presale treasury is not configured yet");
-      };
-    };
-    switch (request) {
-      case (#icp(amount)) {
-        if (amount == 0) {
-          return refuse(#invalidAmount, "Enter an ICP amount greater than 0");
-        };
-      };
-      case (#exact(r)) {
-        if (r.tttiAmount == 0) {
-          return refuse(#invalidAmount, "Enter a TTTI-P amount greater than 0");
-        };
-      };
-    };
-    switch (gate(ctx.presale)) {
-      case (?refused) { return #Err(refused) };
-      case null {};
-    };
-    if (IcrcLib.isFrozen(ctx.ledger)) {
-      return refuse(#transfersFrozen, TRANSFERS_FROZEN);
-    };
-
-    // Exact purchases: the backend's own quote at the stored (pre-refresh)
-    // price, decided exactly like quoteExactTtti. null when no stored price;
-    // the fresh-price cost is then the reference.
-    let quotedCost : ?Nat = switch (request) {
-      case (#exact(r)) {
-        let useStoredFallback = OracleLib.isStale(ctx.oracle) and ctx.presale.fallbackEnabled and config.rate > 0;
-        exactCost(config, useStoredFallback, ctx.oracle.usdE8, r.tttiAmount);
-      };
-      case (#icp(_)) { null };
-    };
-
-    // Refresh the price when older than 5 minutes (may await an outcall).
-    let fresh = try {
-      await OracleLib.refreshIfStale(ctx.oracle, ctx.transform);
-    } catch (_) {
-      false;
-    };
-    // State may have changed while the price was refreshed.
-    switch (gate(ctx.presale)) {
-      case (?refused) { return #Err(refused) };
-      case null {};
-    };
-    if (IcrcLib.isFrozen(ctx.ledger)) {
-      return refuse(#transfersFrozen, TRANSFERS_FROZEN);
-    };
-
-    let usdE8 = ctx.oracle.usdE8;
-    let usedFallback = not fresh;
-    if (usedFallback and not (ctx.presale.fallbackEnabled and config.rate > 0)) {
-      return refuse(#priceUnavailable, PRICE_UNAVAILABLE);
-    };
-    let priceUsed = if (usedFallback) 0 else usdE8;
-    let rem = remaining(ctx.presale);
-
-    let (ttti, icpAmount) = switch (request) {
-      case (#icp(amount)) {
-        let converted = if (usedFallback) {
-          TreasuryLib.tttiFromFallback(amount, config.rate);
-        } else {
-          TreasuryLib.tttiFromPrice(amount, usdE8, config.marginBps);
-        };
-        let maxIcp = if (usedFallback) {
-          rem * TreasuryLib.ICP_DECIMALS / config.rate;
-        } else {
-          TreasuryLib.icpForTtti(rem, usdE8, config.marginBps);
-        };
-        switch (limitError(converted, rem, maxIcp, "this amount converts to")) {
-          case (?refused) { return #Err(refused) };
-          case null {};
-        };
-        (converted, amount);
-      };
-      case (#exact({ tttiAmount; maxIcpE8s })) {
-        let cost = exactCost(config, usedFallback, usdE8, tttiAmount) ?? (return refuse(#priceUnavailable, PRICE_UNAVAILABLE));
-        switch (limitError(tttiAmount, rem, exactCost(config, usedFallback, usdE8, rem) ?? 0, "you requested")) {
-          case (?refused) { return #Err(refused) };
-          case null {};
-        };
-        // Server-side 2% protection: the effective limit is the smaller of the
-        // caller's maximum and the backend quote plus the fixed protection, so
-        // a larger caller maximum never widens it.
-        let limit = Nat.min(maxIcpE8s, TreasuryLib.maxIcpFor(quotedCost ?? cost));
-        if (cost > limit) {
-          return refuse(
-            #priceMoved({ requiredIcpE8s = cost; maxIcpE8s = limit }),
-            "Price moved above your approved maximum — no ICP was taken, please retry",
-          );
-        };
-        (tttiAmount, cost);
-      };
-    };
-
-    // Reserve synchronously, before the first ICP ledger await, so concurrent
-    // purchases can never together exceed the allocation.
-    ctx.presale.reserved += ttti;
-
-    let canisterAccount : Account = { owner = ctx.canister; subaccount = null };
-    let collected : TreasuryLib.CollectResult = try {
-      await TreasuryLib.collectIcp(ctx.icpLedger, buyer, canisterAccount, icpAmount);
-    } catch (e) {
-      #callFailed(e.message());
-    };
-    switch (collected) {
-      case (#ok(_)) {};
-      case (#ledgerError(err)) {
-        release(ctx.presale, ttti);
-        let code : Presale.PurchaseErrorCode = switch (err) {
-          case (#InsufficientAllowance({ allowance })) {
-            #approvalMissing({ allowance });
-          };
-          case (#InsufficientFunds({ balance })) { #insufficientIcp({ balance }) };
-          case (_) { #icpLedgerError };
-        };
-        return #Err({
-          code;
-          message = TreasuryLib.transferFromErrorMessage(err);
-          conversion = null;
-        });
-      };
-      case (#callFailed(reason)) {
-        release(ctx.presale, ttti);
-        return refuse(#icpLedgerError, "The ICP ledger could not be reached; no ICP was taken (" # reason # ")");
-      };
-    };
-
-    // ICP is now held by the canister: every outcome below is recorded.
-    let to : Account = switch (recipient) {
-      case (?r) { r };
-      case null {
-        ctx.treasury.depositRecipients.get(buyer) ?? ({
-          owner = buyer;
-          subaccount = null;
-        });
-      };
-    };
-    let base : TreasuryLib.Conversion = {
-      id = 0;
-      depositor = buyer;
-      recipient = to;
-      icpAmount;
-      tttiAmount = ttti;
-      status = #completed;
-      timestamp = 0;
-      priceUsdE8 = priceUsed;
-      usedFallback;
-      fromCollector = 0;
-      minted = 0;
-      forward = #notRequired;
-      message = null;
-    };
-
-    switch (IcrcLib.deliverFromCollectorOrMint(ctx.ledger, ctx.canister, to, ttti)) {
-      case (#err(reason)) {
-        release(ctx.presale, ttti);
-        let refund : { #ok : Nat; #err : Text } = try {
-          await TreasuryLib.refundIcp(ctx.icpLedger, buyer, icpAmount);
-        } catch (e) {
-          #err(e.message());
-        };
-        let (status, code, message) : (TreasuryLib.ConversionStatus, Presale.PurchaseErrorCode, Text) = switch (refund) {
-          case (#ok(_)) {
-            (#refunded, #deliveryFailedRefunded, "TTTI-P delivery failed (" # reason # "); your ICP was refunded minus the 0.0001 ICP fee");
-          };
-          case (#err(refundReason)) {
-            (#refundFailed, #deliveryFailedRefundFailed, "TTTI-P delivery failed (" # reason # ") and the ICP refund also failed (" # refundReason # "); please contact support with this conversion");
-          };
-        };
-        let recorded = TreasuryLib.recordConversion(ctx.treasury, { base with status; message = ?message });
-        #Err({ code; message; conversion = ?recorded });
-      };
-      case (#ok(delivery)) {
-        release(ctx.presale, ttti);
-        ctx.presale.sold += ttti;
-        let target = config.icpAccount;
-        let needsForward = target != canisterAccount;
-        let pending : TreasuryLib.ForwardStatus = if (needsForward) #pending else #notRequired;
-        let recorded = TreasuryLib.recordConversion(
-          ctx.treasury,
-          {
-            base with fromCollector = delivery.fromCollector;
-            minted = delivery.minted;
-            forward = pending;
-          },
-        );
-        if (not needsForward) {
-          return #Ok(recorded);
-        };
-        // Forward the collected ICP to the treasury; a failure is recorded and
-        // never undoes the buyer's credit.
-        let forward : TreasuryLib.ForwardStatus = try {
-          await TreasuryLib.forwardIcp(ctx.icpLedger, canisterAccount, target, icpAmount);
-        } catch (e) {
-          #failed(e.message());
-        };
-        let note : ?Text = switch (forward) {
-          case (#failed(reason)) { ?("ICP forwarding to the treasury failed: " # reason) };
-          case (_) { null };
-        };
-        let forwarded : TreasuryLib.Conversion = { recorded with forward; message = note };
-        TreasuryLib.updateConversion(ctx.treasury, forwarded);
-        #Ok(forwarded);
-      };
-    };
-  };
 
   // --- Delivery address ------------------------------------------------------
 
-  func addressError(code : Presale.DeliveryAddressErrorCode, message : Text) : DeliveryAddressError {
+  func addressError(code : Sale.DeliveryAddressErrorCode, message : Text) : DeliveryAddressError {
     { code; message };
   };
 
@@ -535,7 +304,7 @@ module {
       return #err(invalid);
     };
     if (principal.isAnonymous()) {
-      return #err(addressError(#anonymousPrincipal, "The anonymous principal cannot receive TTTI-P; please paste your own Principal ID"));
+      return #err(addressError(#anonymousPrincipal, "The anonymous principal cannot receive TTTI-T; please paste your own Principal ID"));
     };
     #ok(principal);
   };
@@ -574,7 +343,7 @@ module {
   // collector, which is labeled #feeCollector).
   public func snapshot(ledger : IcrcLib.Ledger, canister : Principal, addresses : Map.Map<Principal, Account>) : BalanceSnapshot {
     let feeCollector = IcrcLib.feeCollectorAccount(canister);
-    func entry(holding : IcrcLib.HolderBalance) : Presale.SnapshotEntry {
+    func entry(holding : IcrcLib.HolderBalance) : Sale.SnapshotEntry {
       if (holding.account == feeCollector) {
         {
           account = holding.account;
