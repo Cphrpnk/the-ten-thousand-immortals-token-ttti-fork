@@ -1,0 +1,91 @@
+import type en from "./en";
+
+const ko: typeof en = {
+  dateLocale: "ko-KR",
+  title: "거래 내역",
+  subtitle: "ledger 활동을 시간순으로 표시하며, 최신 항목이 먼저 표시됩니다.",
+  totalBlocks: (count: string) => `블록 ${count}개`,
+  errorTitle: "블록 로그를 불러올 수 없습니다",
+  errorDescription:
+    "ledger가 응답하지 않았습니다. 연결을 확인한 후 다시 시도하세요.",
+  retry: "다시 시도",
+  tipTitle: "Tip 인증서",
+  tipCertified: "인증됨",
+  tipNoCertificate: "인증서 없음",
+  tipDescription:
+    "ledger가 반환한 tip 데이터입니다. 참고용으로 표시되며 이 브라우저에서 암호학적으로 검증되지 않습니다.",
+  tipEmptyLog:
+    "블록 로그가 비어 있어 아직 인증할 tip이 없습니다. 첫 거래 후 인증서가 표시됩니다.",
+  tipMissing: "ledger가 tip 인증서를 반환하지 않았습니다.",
+  tipIndex: "Tip 인덱스",
+  tipCertificateSize: "인증서 크기",
+  tipBytes: (size: string) => `${size}바이트`,
+  tipLastBlockHash: "마지막 블록 해시",
+  tipDecodeError: "hash tree를 디코딩할 수 없습니다",
+  tipReturnedBy: "ledger가 반환함.",
+  kindTransfer: "전송",
+  kindMint: "Mint",
+  kindBurn: "Ledger 조정",
+  kindApprove: "승인",
+  kindLegacyUnknown: "블록",
+  transferFromTitle: "승인된 spender에 의한 전송",
+  noFee: "수수료 없음",
+  feeCollectorTitle: (account: string) =>
+    `수수료 수취 계정 ${account}에 입금됨`,
+  toFeeCollector: "수수료 수취 계정으로",
+  detailSpender: "Spender",
+  detailMemo: "메모",
+  detailCreated: "생성",
+  detailExpires: "만료",
+  detailExpectedAllowance: "예상 allowance",
+  legacyBadge: "이전",
+  legacyBadgeTitle: (decimals: string) =>
+    `업그레이드 전 소수점 ${decimals}자리로 기록됨`,
+  parentHashTitle: (hash: string) => `부모 해시 ${hash}`,
+  parentHashAria: (hash: string, block: string) =>
+    `부모 해시 ${hash}, 블록 ${block}(으)로 이동`,
+  blockHash: "블록 해시",
+  blockHashCopy: "블록 해시 복사",
+  blockHashCopied: "복사됨",
+  minted: "발행됨",
+  ledger: "Ledger",
+  spenderNote: "spender",
+  via: (account: string) => `${account} 경유`,
+  allowance: "Allowance",
+  amount: "수량",
+  from: "보낸 사람",
+  to: "받는 사람",
+  spender: "Spender",
+  fee: "수수료",
+  feeCollector: "수수료 수취 계정",
+  time: "시간",
+  emptyTitle: "아직 거래가 없습니다",
+  emptyDescription:
+    "첫 블록이 기록되면 기록된 ledger 활동이 여기에 표시됩니다.",
+  emptyBack: "토큰 개요로 돌아가기",
+  pageLatest: "최신 블록",
+  pageNewerBlocks: "더 새로운 블록",
+  pageOlderBlocks: "더 오래된 블록",
+  pageOldest: "가장 오래된 블록",
+  pageNewer: "더 새로운",
+  pageOlder: "더 오래된",
+  paginationAria: "블록 내역 페이지",
+  pageOf: (range: string, page: string, total: string) =>
+    `${range} · ${total}페이지 중 ${page}페이지`,
+  rangeBlocks: (newest: string, oldest: string, total: string) =>
+    `블록 #${newest}–#${oldest} / 총 ${total}개`,
+  rangeEmpty: (total: string) => `블록 0 / ${total}개`,
+  colBlock: "블록",
+  colType: "유형",
+  colFrom: "보낸 사람",
+  colTo: "받는 사람",
+  colAmount: (symbol: string) => `수량 (${symbol})`,
+  colFee: "수수료",
+  colTime: "시간",
+  legacyNote: (boundary: string, legacy: string, current: string) =>
+    `#${boundary} 이전 블록은 소수점 ${legacy}자리, 이후 블록은 ${current}자리를 사용합니다.`,
+  legacyChainNote: (boundary: string, last: string) =>
+    `블록 0부터 ${last}까지는 테스트 버전에서 온 것입니다(이전 텍스트 형식, 체인 연결 없음). ICRC-3 체인은 블록 #${boundary}에서 시작하며, 이 블록은 마지막 이전 블록의 해시를 가리킵니다.`,
+};
+
+export default ko;

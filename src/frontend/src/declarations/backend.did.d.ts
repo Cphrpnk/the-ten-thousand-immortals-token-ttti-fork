@@ -14,24 +14,173 @@ export interface Account {
   'owner' : Principal,
   'subaccount' : [] | [Subaccount],
 }
-export interface AdminSwitches {
-  'salesPaused' : boolean,
-  'fallbackEnabled' : boolean,
-  'transfersFrozen' : boolean,
+export interface AccountGap {
+  'at' : Timestamp,
+  'gap' : bigint,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : bigint,
+  'real' : bigint,
+  'accountLabel' : string,
 }
+export type AccountKind = { 'dexHoldings' : null } |
+  { 'mintFee' : null } |
+  { 'requestDeposits' : null } |
+  { 'auctionDeposits' : null } |
+  { 'protocolFees' : null };
+export interface AccountMismatch {
+  'at' : Timestamp,
+  'id' : bigint,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : bigint,
+  'ledgerBalance' : bigint,
+  'accountLabel' : string,
+}
+export interface AccountRef {
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'accountLabel' : string,
+}
+export interface AccountResult {
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'difference' : bigint,
+  'kind' : AccountKind,
+  'owed' : bigint,
+  'feeAdjustment' : bigint,
+  'checkedAt' : Timestamp,
+  'ledgerBalance' : bigint,
+  'accountLabel' : string,
+}
+export interface Account__3 {
+  'owner' : Principal,
+  'subaccount' : [] | [Uint8Array],
+}
+export type AcknowledgedAt = bigint;
+export type AcknowledgementError = { 'anonymousCaller' : null };
+export interface Activity {
+  'last7d' : ActivityWindow,
+  'last24h' : ActivityWindow,
+}
+export interface ActivityWindow {
+  'volume0' : bigint,
+  'volume1' : bigint,
+  'volumeUsdE8' : [] | [bigint],
+  'swapCount' : bigint,
+}
+export interface AddLiquidityArgs {
+  'slippageBps' : [] | [bigint],
+  'side' : PoolSide,
+  'lockDurationNs' : [] | [bigint],
+  'counterAmount' : [] | [bigint],
+  'amount' : bigint,
+  'poolId' : PoolId,
+}
+export type AddLiquidityError = {
+    'insufficientBalance' : {
+      'token' : DexToken,
+      'available' : bigint,
+      'required' : bigint,
+    }
+  } |
+  { 'poolRemoved' : null } |
+  {
+    'belowMinimum' : {
+      'token0Minimum' : [] | [bigint],
+      'token1Minimum' : [] | [bigint],
+    }
+  } |
+  { 'invalidSlippage' : { 'maximumBps' : bigint } } |
+  { 'notPositionOwner' : null } |
+  { 'minimumsNotSet' : null } |
+  { 'lockTooLong' : { 'maximumNs' : bigint } } |
+  { 'counterAmountRequired' : null } |
+  { 'lockTooShort' : { 'minimumNs' : bigint } } |
+  { 'zeroAmount' : null } |
+  { 'poolNotFound' : null } |
+  { 'anonymous' : null } |
+  { 'referenceUnavailable' : ReferenceUnavailable } |
+  { 'locksRemoved' : null } |
+  { 'operationInProgress' : null } |
+  { 'zeroShares' : null } |
+  {
+    'referenceOutOfBand' : {
+      'expected' : Ratio,
+      'deviationBps' : bigint,
+      'toleranceBps' : bigint,
+    }
+  } |
+  {
+    'slippageExceeded' : {
+      'toleranceBps' : bigint,
+      'expectedCounterAmount' : bigint,
+      'actualCounterAmount' : bigint,
+    }
+  } |
+  { 'unsupportedToken' : null } |
+  { 'positionNotFound' : null } |
+  { 'removalAnnounced' : { 'effectiveAt' : Timestamp } } |
+  { 'ratioMismatch' : { 'requiredCounterAmount' : bigint } };
+export interface AddLiquidityQuote {
+  'slippageBps' : bigint,
+  'shares' : bigint,
+  'gaugeAfter' : UsdGauge,
+  'lockedShares' : bigint,
+  'counterSide' : PoolSide,
+  'opensPool' : boolean,
+  'isFirstDeposit' : boolean,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'totalSharesAfter' : bigint,
+  'depthAfterUsdE8' : [] | [bigint],
+  'counterAmount' : bigint,
+  'poolId' : PoolId,
+  'referenceCheck' : ReferenceCheck,
+}
+export interface AddLiquidityQuoteArgs {
+  'slippageBps' : [] | [bigint],
+  'side' : PoolSide,
+  'counterAmount' : [] | [bigint],
+  'amount' : bigint,
+  'poolId' : PoolId,
+}
+export interface AddLiquidityResult {
+  'surplus0' : bigint,
+  'surplus1' : bigint,
+  'shares' : bigint,
+  'lockedShares' : bigint,
+  'pool' : PoolView,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'position' : PositionView,
+  'relay' : RelayOutcome,
+}
+export type AddressBookError = { 'invalidInput' : InvalidReason } |
+  { 'anonymous' : null } |
+  { 'notFound' : null } |
+  { 'duplicateNickname' : null } |
+  { 'limitReached' : { 'max' : bigint } };
+export interface AllocationPoolAdd {
+  'shares' : bigint,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'poolId' : bigint,
+}
+export interface AllocationSkip { 'poolId' : bigint, 'reason' : string }
 export interface Allowance {
   'allowance' : bigint,
-  'expires_at' : [] | [Timestamp],
+  'expires_at' : [] | [Timestamp__15],
 }
 export interface AllowanceArgs { 'account' : Account, 'spender' : Account }
 export interface ApproveArgs {
   'fee' : [] | [bigint],
   'memo' : [] | [Uint8Array],
   'from_subaccount' : [] | [Subaccount],
-  'created_at_time' : [] | [Timestamp],
+  'created_at_time' : [] | [Timestamp__15],
   'amount' : bigint,
   'expected_allowance' : [] | [bigint],
-  'expires_at' : [] | [Timestamp],
+  'expires_at' : [] | [Timestamp__15],
   'spender' : Account,
 }
 export type ApproveError = {
@@ -39,13 +188,21 @@ export type ApproveError = {
   } |
   { 'TemporarilyUnavailable' : null } |
   { 'Duplicate' : { 'duplicate_of' : bigint } } |
-  { 'ExpiredFrom' : { 'ledger_time' : Timestamp } } |
+  { 'ExpiredFrom' : { 'ledger_time' : Timestamp__15 } } |
   { 'BadFee' : { 'expected_fee' : bigint } } |
   { 'AllowanceChanged' : { 'current_allowance' : bigint } } |
-  { 'CreatedInFuture' : { 'ledger_time' : Timestamp } } |
+  { 'CreatedInFuture' : { 'ledger_time' : Timestamp__15 } } |
   { 'TooOld' : null } |
-  { 'Expired' : { 'ledger_time' : Timestamp } } |
+  { 'Expired' : { 'ledger_time' : Timestamp__15 } } |
   { 'InsufficientFunds' : { 'balance' : bigint } };
+export type ApprovePairError = { 'minimumsNotAllowed' : null } |
+  { 'refundFailed' : string } |
+  { 'notAuthorized' : null } |
+  { 'requestNotFound' : null } |
+  { 'minimumsRequired' : null } |
+  { 'invalidMinimums' : null } |
+  { 'notPending' : null } |
+  { 'pairExists' : { 'poolId' : PoolId } };
 export type ApproveResult = { 'Ok' : bigint } |
   { 'Err' : ApproveError };
 export interface ArchiveInfo {
@@ -53,41 +210,528 @@ export interface ArchiveInfo {
   'canister_id' : Principal,
   'start' : bigint,
 }
-export type BalanceResult = { 'Ok' : TokenBalance } |
-  { 'Err' : WalletError };
+export type AttemptOutcome = { 'pending' : null } |
+  { 'unknown' : null } |
+  { 'failed' : string } |
+  { 'succeeded' : bigint };
+export interface Auction {
+  'id' : AuctionId,
+  'blockSale' : boolean,
+  'lotSizeE8s' : bigint,
+  'closesAt' : Timestamp,
+  'remainderE8s' : bigint,
+  'openedAt' : Timestamp,
+}
+export type AuctionId = bigint;
+export interface AuctionResultView {
+  'bids' : Array<ClosedBidView>,
+  'auction' : ClosedAuctionView,
+}
+export interface AuctionSettlementSummary {
+  'failedCarriedE8s' : bigint,
+  'pendingCount' : bigint,
+  'failedCount' : bigint,
+  'settledCount' : bigint,
+  'settledE8s' : bigint,
+}
+export interface AuctionView {
+  'reservePriceUsdE8' : bigint,
+  'reserveFloorUsdE8' : bigint,
+  'consolidatedPriceUsdE8' : [] | [bigint],
+  'auctionId' : [] | [AuctionId],
+  'open' : boolean,
+  'reserveBinding' : ReserveBinding,
+  'blockSale' : boolean,
+  'lotRemainderE8s' : bigint,
+  'reservePrices' : Array<TokenReservePrice>,
+  'pendingLotE8s' : bigint,
+  'lotSizeE8s' : bigint,
+  'closesAt' : [] | [Timestamp],
+  'closingPending' : boolean,
+  'maxBidsPerPerson' : bigint,
+  'dailyAverageUsdE8' : [] | [bigint],
+  'pendingRemainderE8s' : bigint,
+  'minQuantityE8s' : bigint,
+  'guaranteeRecoverable' : boolean,
+  'openedAt' : [] | [Timestamp],
+}
+export interface AuditSchedule {
+  'lastStartedAt' : [] | [Timestamp],
+  'lastRereadAt' : [] | [Timestamp],
+  'pendingRereads' : bigint,
+  'nextFullCheckAt' : [] | [Timestamp],
+  'intervalSeconds' : bigint,
+  'frequency' : string,
+  'lastFullCheckAt' : [] | [Timestamp],
+}
+export interface AutonomyView {
+  'avg30dCyclesPerDay' : [] | [bigint],
+  'computedAt' : Timestamp,
+  'totalCycles' : bigint,
+  'sampleCount' : bigint,
+  'autonomyDays' : [] | [bigint],
+  'reserveBalanceE8s' : bigint,
+  'reserveCyclesEstimate' : [] | [bigint],
+  'avg7dCyclesPerDay' : [] | [bigint],
+  'targetDays' : bigint,
+  'cyclesBalance' : bigint,
+  'oldestSampleAt' : [] | [Timestamp],
+}
 export interface BalanceSnapshot {
   'decimals' : number,
   'totalSupply' : bigint,
-  'exportedAt' : Timestamp,
+  'exportedAt' : Timestamp__15,
   'holders' : Array<SnapshotEntry>,
 }
+export interface Bid {
+  'id' : BidId,
+  'deposited' : bigint,
+  'token' : PayToken,
+  'quantityE8s' : bigint,
+  'requiredDeposit' : bigint,
+  'auctionId' : AuctionId,
+  'memo' : Uint8Array,
+  'createdAt' : Timestamp,
+  'priceB' : bigint,
+  'block' : bigint,
+  'choice' : RemainderChoice,
+  'bidder' : Principal,
+}
+export type BidError = { 'tooManyBids' : { 'maximum' : bigint } } |
+  { 'poolChoiceOnly' : null } |
+  { 'insufficientFunds' : { 'balance' : bigint, 'required' : bigint } } |
+  { 'quantityBelowMinimum' : { 'minimum' : bigint } } |
+  { 'invalidPrice' : null } |
+  { 'anonymous' : null } |
+  { 'rateUnavailable' : { 'token' : PayToken } } |
+  { 'ledgerError' : string } |
+  { 'wholeLotRequired' : { 'lotSizeE8s' : bigint } } |
+  { 'depositBelowLedgerFee' : { 'fee' : bigint, 'deposited' : bigint } } |
+  { 'allowanceInsufficient' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'noOpenAuction' : null } |
+  { 'bidInProgress' : null } |
+  { 'depositBelowRequired' : { 'deposited' : bigint, 'required' : bigint } } |
+  { 'paused' : null } |
+  {
+    'priceBelowMinimum' : {
+      'bidUsdE8' : [] | [bigint],
+      'minimumUsdE8' : bigint,
+    }
+  };
+export type BidId = bigint;
+export type BidOutcome = { 'served' : null } |
+  { 'discardedBelowReserve' : null } |
+  { 'notServed' : null } |
+  { 'partiallyServed' : null };
+export interface BidSettlement {
+  'status' : SettlementStatus__1,
+  'token' : PayToken,
+  'failureReason' : [] | [string],
+  'positionAmount' : bigint,
+  'creatorShare' : bigint,
+  'handE8s' : bigint,
+  'auctionId' : AuctionId,
+  'positionId' : [] | [bigint],
+  'surplusReturned' : bigint,
+  'mShareE6' : bigint,
+  'attemptedAt' : [] | [Timestamp],
+  'guaranteeAmount' : bigint,
+  'carriedE8s' : bigint,
+  'bidId' : BidId,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : [] | [bigint],
+  'takenAmount' : bigint,
+  'bidder' : Principal,
+  'mintedE8s' : bigint,
+  'settledE8s' : bigint,
+  'lockedAmount' : bigint,
+  'settledAt' : [] | [Timestamp],
+}
 export interface Block { 'id' : bigint, 'block' : Value__1 }
-export type BurnResult = { 'Ok' : bigint } |
-  { 'Err' : TransferError };
+export type BlockIndex = bigint;
+export interface BonusClaimView {
+  'n' : bigint,
+  'status' : DexTransferStatus,
+  'createdAt' : Timestamp,
+  'memoText' : string,
+  'amountE8s' : bigint,
+}
+export interface BorrowArgs {
+  'minNetPayoutUsdE8' : bigint,
+  'addCollateral' : bigint,
+  'amountUsdE8' : bigint,
+}
+export interface BorrowQuote {
+  'liquidationDebtUsdE8' : bigint,
+  'debtAfterUsdE8' : bigint,
+  'netPayoutUsdE8' : bigint,
+  'leftAside' : Array<ReserveLeftAsideLine>,
+  'tttiFee' : bigint,
+  'rateBps' : bigint,
+  'walletTtti' : bigint,
+  'collateralToAdd' : bigint,
+  'liquidationPriceUsdE8' : [] | [bigint],
+  'collateralAfter' : bigint,
+  'debtBeforeUsdE8' : bigint,
+  'ratioAfterBps' : bigint,
+  'payouts' : Array<ReservePayoutLine>,
+  'maxBorrowUsdE8' : bigint,
+}
+export interface BorrowResult {
+  'collateralBlock' : [] | [bigint],
+  'loan' : LoanView,
+  'loanId' : bigint,
+  'payouts' : Array<LoanPayout>,
+}
+export interface BtcCostToRefund {
+  'amount' : bigint,
+  'refundedBlock' : [] | [bigint],
+  'conversionId' : [] | [bigint],
+}
+export interface BtcDepositError {
+  'code' : BtcDepositErrorCode,
+  'message' : string,
+}
+export type BtcDepositErrorCode = { 'noAddressYet' : null } |
+  { 'minterUnavailable' : null } |
+  { 'anonymousCaller' : null } |
+  { 'purchaseInProgress' : null } |
+  { 'acknowledgementRequired' : null };
+export interface BtcDepositInfo {
+  'depositMinSats' : bigint,
+  'suggestedPollSeconds' : bigint,
+  'checkFeeSats' : bigint,
+  'infoFetchedAt' : [] | [Timestamp],
+  'minterCanisterId' : Principal,
+  'ckbtcLedgerId' : Principal,
+  'purchaseFeeBps' : bigint,
+  'minConfirmations' : bigint,
+}
+export type BtcDepositResult = { 'Ok' : DepositTracking__1 } |
+  { 'Err' : BtcDepositError };
+export interface BtcMintDiagnosis {
+  'salesPaused' : boolean,
+  'verdictCode' : string,
+  'pendingCkbtcSats' : bigint,
+  'verdictText' : string,
+  'causePermanent' : boolean,
+  'minimumMint' : bigint,
+  'lastErrorKind' : [] | [string],
+  'purchaseLockHeld' : boolean,
+  'lastErrorText' : [] | [string],
+  'subaccountBalanceSats' : bigint,
+  'recommendedAction' : RecoveryAction,
+  'dexPaused' : boolean,
+  'depositSubaccountHex' : string,
+  'costAttemptOpen' : boolean,
+  'buyer' : string,
+  'conversionCause' : [] | [string],
+  'trackingStage' : string,
+  'mintableRemaining' : bigint,
+  'validRateAvailable' : boolean,
+}
+export interface BtcRefund {
+  'attempt' : TransferAttempt,
+  'purpose' : BtcRefundPurpose,
+}
+export type BtcRefundPurpose = { 'deliveryFailedExcess' : null } |
+  { 'excess' : null } |
+  { 'fullRefund' : null };
+export interface BtcUsdRate {
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usdE8' : bigint,
+  'validUntil' : Timestamp,
+}
+export type CancelRemovalError = { 'alreadyExecuting' : null } |
+  { 'noAnnouncement' : null } |
+  { 'notAuthorized' : null } |
+  { 'poolNotFound' : null } |
+  { 'alreadyCancelled' : null } |
+  { 'alreadyCompleted' : null };
 export interface Cell { 'value' : Value__2, 'name' : string }
+export interface Check {
+  'kind' : TransferKind,
+  'applied' : [] | [ReviewResult],
+  'verdict' : Verdict,
+  'checkedAt' : bigint,
+  'purchaseId' : bigint,
+}
+export type ClaimBonusError = { 'belowMinimum' : { 'minimumE8s' : bigint } } |
+  { 'nothingToClaim' : null } |
+  { 'anonymous' : null } |
+  { 'payoutNotCovered' : { 'accountBalance' : bigint, 'amount' : bigint } } |
+  { 'claimInProgress' : null };
+export type ClaimBonusResult = { 'ok' : BonusClaimView } |
+  { 'err' : ClaimBonusError };
+export type ClaimMintFeeError = { 'belowLedgerFee' : { 'fee' : bigint } } |
+  { 'nothingToClaim' : null } |
+  { 'anonymous' : null } |
+  { 'payoutNotCovered' : { 'accountBalance' : bigint, 'amount' : bigint } } |
+  { 'claimInProgress' : null };
+export type ClaimMintFeeResult = { 'ok' : MintFeeClaimView } |
+  { 'err' : ClaimMintFeeError };
+export interface ClosedAuctionView {
+  'id' : AuctionId,
+  'status' : ClosedStatus,
+  'carriedOverE8s' : bigint,
+  'blockSale' : boolean,
+  'reserve' : ReserveBreakdown,
+  'servedE8s' : bigint,
+  'lotSizeE8s' : bigint,
+  'closedAt' : Timestamp,
+  'closesAt' : Timestamp,
+  'remainderE8s' : bigint,
+  'bidCount' : bigint,
+  'rates' : Array<ClosingRate>,
+  'openedAt' : Timestamp,
+  'settlement' : AuctionSettlementSummary,
+}
+export interface ClosedBidView {
+  'id' : BidId,
+  'deposited' : bigint,
+  'servedDeposit' : bigint,
+  'token' : PayToken,
+  'quantityE8s' : bigint,
+  'requiredDeposit' : bigint,
+  'auctionId' : AuctionId,
+  'createdAt' : Timestamp,
+  'pricePaidB' : bigint,
+  'servedE8s' : bigint,
+  'priceB' : bigint,
+  'choice' : RemainderChoice,
+  'outcome' : BidOutcome,
+  'bidder' : Principal,
+  'returned' : bigint,
+  'settlement' : BidSettlement,
+}
+export type ClosedStatus = { 'unsold' : null } |
+  { 'partiallySold' : null } |
+  { 'fullySold' : null };
+export interface ClosingRate { 'token' : PayToken, 'usdE8' : [] | [bigint] }
+export type CollectState = { 'confirmed' : null } |
+  { 'unknown' : null };
+export interface Comparison {
+  'status' : { 'surplus' : null } |
+    { 'shortfall' : null } |
+    { 'balanced' : null },
+  'poolProtocolFees' : bigint,
+  'poolReserves' : bigint,
+  'routerSetAside' : bigint,
+  'owed' : bigint,
+  'custodyLedger' : bigint,
+  'surplus' : bigint,
+  'userBalances' : bigint,
+  'shortfall' : bigint,
+  'checkedAt' : bigint,
+}
+export type ComputationResult = { 'ok' : null } |
+  { 'failed' : null };
+export interface Concentration {
+  'topFiveBps' : bigint,
+  'positionCount' : bigint,
+  'largestPositionBps' : bigint,
+  'permanentProtocolBps' : bigint,
+}
+export type ConsolidatedMintPrice = { 'available' : bigint } |
+  { 'unavailable' : ConsolidatedUnavailable };
+export interface ConsolidatedPrice {
+  'computedAt' : Timestamp,
+  'hourlyAverageUsdE8' : [] | [bigint],
+  'hourlySamples' : bigint,
+  'sources' : Array<ConsolidatedSource>,
+  'dailySamples' : bigint,
+  'dailyAverageUsdE8' : [] | [bigint],
+  'price' : { 'available' : bigint } |
+    { 'unavailable' : ConsolidatedUnavailable },
+}
+export interface ConsolidatedSource {
+  'depthUsdE8' : bigint,
+  'weightBps' : bigint,
+  'priceUsdE8' : bigint,
+  'counterSymbol' : string,
+  'poolId' : PoolId,
+}
+export type ConsolidatedUnavailable = { 'noValidRate' : null } |
+  { 'noOpenPool' : null };
+export interface Contact {
+  'id' : ContactId,
+  'principal' : Principal,
+  'nickname' : string,
+  'memo' : [] | [Uint8Array],
+  'createdAt' : bigint,
+  'updatedAt' : bigint,
+}
+export type ContactId = bigint;
+export interface ContactInput {
+  'principal' : Principal,
+  'nickname' : string,
+  'memo' : [] | [Uint8Array],
+}
 export interface Conversion {
   'id' : bigint,
   'status' : ConversionStatus,
   'depositor' : Principal,
+  'feeAmount' : [] | [bigint],
+  'netAmount' : [] | [bigint],
+  'feeBps' : bigint,
   'usedFallback' : boolean,
   'priceUsdE8' : bigint,
   'minted' : bigint,
   'recipient' : Account,
+  'paymentBlock' : [] | [bigint],
   'message' : [] | [string],
-  'timestamp' : Timestamp,
+  'timestamp' : Timestamp__15,
+  'payAmount' : bigint,
   'tttiAmount' : bigint,
+  'mintBlock' : [] | [bigint],
+  'payToken' : PayToken,
   'icpAmount' : bigint,
   'forward' : ForwardStatus,
   'fromCollector' : bigint,
 }
 export type ConversionStatus = { 'refundFailed' : null } |
+  { 'refundReview' : null } |
   { 'completed' : null } |
   { 'refunded' : null } |
   { 'failed' : null };
+export interface CoreArgs {
+  'p' : Prepared,
+  'expectedShares' : bigint,
+  'owner' : Principal,
+  'mintId' : MintId,
+  'deadline' : [] | [bigint],
+  'paymentBlock' : bigint,
+  'targetPoolId' : [] | [PoolId],
+  'payer' : Principal,
+  'slippage' : bigint,
+}
+export type CounterToken = { 'icp' : null } |
+  { 'tttiT' : null } |
+  { 'ckbtc' : null } |
+  { 'ckusdc' : null } |
+  { 'ckusdt' : null } |
+  { 'poolToken' : Principal };
+export interface CoverageTokenLine {
+  'decimals' : bigint,
+  'rateUsdE8' : [] | [bigint],
+  'token' : PayToken,
+  'bookValueUsdE8' : bigint,
+  'avgEntryRateUsdE8' : bigint,
+  'units' : bigint,
+  'marketValueUsdE8' : [] | [bigint],
+  'dropUsdE8' : [] | [bigint],
+}
+export interface CreatorHoldingsView {
+  'tokens' : Array<CreatorTokenView>,
+  'transferFeeCollectorE8s' : bigint,
+  'payouts' : Array<CreatorPayoutView>,
+}
+export interface CreatorPayoutView {
+  'n' : bigint,
+  'status' : DexTransferStatus,
+  'netAmount' : bigint,
+  'createdAt' : Timestamp,
+  'grossAmount' : bigint,
+  'memoText' : string,
+  'symbol' : string,
+}
+export interface CreatorSection {
+  'tokens' : Array<CreatorTokenView>,
+  'transferFeeCollectorE8s' : bigint,
+}
+export interface CreatorSetAside {
+  'token' : PayToken,
+  'mintId' : MintId,
+  'amount' : bigint,
+}
+export interface CreatorTokenView {
+  'buybackFee' : bigint,
+  'swapFeeShare' : bigint,
+  'token' : DexToken,
+  'routerShare' : bigint,
+  'lastCreditAt' : [] | [Timestamp],
+  'held' : bigint,
+  'mintFee' : bigint,
+  'transferFee' : bigint,
+  'paidOut' : bigint,
+  'inFlight' : bigint,
+  'symbol' : string,
+}
+export interface CyclesFeeSettlement {
+  'n' : bigint,
+  'status' : DexTransferStatus,
+  'attempt' : DexTransferAttempt,
+  'createdAt' : Timestamp,
+  'grossE8s' : bigint,
+  'netE8s' : bigint,
+}
+export interface CyclesSection {
+  'pendingFeeShareE8s' : bigint,
+  'reserveBalanceE8s' : bigint,
+  'coverage' : [] | [ReserveCoverage],
+  'cyclesBalance' : bigint,
+}
+export interface CyclesShareView {
+  'shareBps' : bigint,
+  'targetShareBps' : bigint,
+  'lastAdjustAt' : [] | [Timestamp],
+  'nextAdjustAfter' : [] | [Timestamp],
+  'autonomyDays' : [] | [bigint],
+  'minShareBps' : bigint,
+  'minAdjustIntervalNs' : bigint,
+  'maxShareBps' : bigint,
+  'lowAutonomyDays' : bigint,
+  'highAutonomyDays' : bigint,
+  'maxStepBps' : bigint,
+}
+export interface CyclesStatus {
+  'pendingFeeShareE8s' : bigint,
+  'lastTopUp' : [] | [TopUpRecord],
+  'reserveFloorE8s' : bigint,
+  'reserveAccount' : Account,
+  'reserveBalanceE8s' : bigint,
+  'withdrawals' : Array<ReserveWithdrawal>,
+  'coverage' : [] | [ReserveCoverage],
+  'cyclesBalance' : bigint,
+  'topUpThreshold' : bigint,
+}
 export interface DataCertificate {
   'certificate' : Uint8Array,
   'hash_tree' : Uint8Array,
 }
+export interface DayRollReport {
+  'nextSharingAt' : Timestamp,
+  'dayStart' : Timestamp,
+  'poolsStarted' : bigint,
+  'rolled' : boolean,
+}
+export interface DcBatch {
+  'at' : Timestamp,
+  'id' : bigint,
+  'toBonusE8s' : bigint,
+  'status' : DcBatchStatus,
+  'trigger' : DcTrigger,
+  'legs' : Array<DcLeg>,
+  'toCyclesE8s' : bigint,
+}
+export type DcBatchStatus = { 'sent' : bigint } |
+  { 'nothingToConvert' : null } |
+  { 'sending' : null } |
+  { 'needsReview' : null } |
+  { 'failed' : string } |
+  { 'waitingPriceDeviation' : null };
+export interface DcLeg {
+  'deviationBps' : bigint,
+  'amountIn' : bigint,
+  'tokenSymbol' : string,
+  'executionIcpOutE8s' : bigint,
+  'converted' : boolean,
+  'referenceIcpOutE8s' : bigint,
+  'poolId' : PoolId,
+}
+export type DcTrigger = { 'threshold' : null } |
+  { 'daily' : null };
 export interface DeliveryAddressError {
   'code' : DeliveryAddressErrorCode,
   'message' : string,
@@ -99,6 +743,328 @@ export type DeliveryAddressErrorCode = { 'invalidPrincipal' : null } |
   { 'accountIdentifier' : null };
 export type DeliveryAddressResult = { 'Ok' : Account } |
   { 'Err' : DeliveryAddressError };
+export interface DepositEntry {
+  'feeAmount' : bigint,
+  'token' : Erc20Token,
+  'netAmount' : bigint,
+  'refundedAmount' : bigint,
+  'causePermanent' : boolean,
+  'errorMessage' : [] | [string],
+  'detectedAt' : Timestamp,
+  'errorKind' : [] | [DepositErrorKind],
+  'updatedAt' : Timestamp,
+  'stage' : DepositStage,
+  'tttiReceived' : bigint,
+  'index' : bigint,
+  'ledgerBlockIndex' : [] | [bigint],
+  'paidAmount' : bigint,
+  'conversionCause' : [] | [string],
+  'ethTxHash' : [] | [string],
+  'conversionId' : [] | [bigint],
+  'refund' : [] | [Erc20Refund],
+}
+export interface DepositEntry__1 {
+  'btcDetectedSats' : bigint,
+  'refundedSats' : bigint,
+  'causePermanent' : boolean,
+  'ckbtcMintedSats' : bigint,
+  'costToRefund' : [] | [BtcCostToRefund],
+  'errorMessage' : [] | [string],
+  'detectedAt' : Timestamp,
+  'errorKind' : [] | [DepositErrorKind__1],
+  'updatedAt' : Timestamp,
+  'stage' : DepositStage__1,
+  'ckbtcPendingSats' : bigint,
+  'index' : bigint,
+  'conversionCause' : [] | [string],
+  'btcRefund' : [] | [BtcRefund],
+  'conversionId' : [] | [bigint],
+  'tttiDelivered' : bigint,
+  'ckbtcMintBlockIndex' : [] | [bigint],
+  'btcTxids' : Array<string>,
+}
+export type DepositErrorKind = { 'refundFailed' : null } |
+  { 'unrecoverable' : null } |
+  { 'other' : null } |
+  { 'minterUnavailable' : null } |
+  { 'tokenNotSupported' : null } |
+  { 'receivingWalletNotConfigured' : null } |
+  { 'valueTooSmall' : null };
+export type DepositErrorKind__1 = { 'refundFailed' : null } |
+  { 'unrecoverable' : null } |
+  { 'other' : null } |
+  { 'minterUnavailable' : null } |
+  { 'tainted' : null } |
+  { 'receivingWalletNotConfigured' : null } |
+  { 'valueTooSmall' : null };
+export type DepositKind = { 'wallet' : null } |
+  { 'purchase' : null };
+export interface DepositMintParams {
+  'slippageBps' : bigint,
+  'maxPayAmount' : bigint,
+  'deadline' : Timestamp,
+  'targetPoolId' : PoolId,
+  'choice' : RemainderChoice,
+}
+export interface DepositQuote {
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'positionAmount' : bigint,
+  'choicePooledAmount' : bigint,
+  'handE8s' : bigint,
+  'choicePayment' : bigint,
+  'conversionBuffer' : bigint,
+  'reserveToken' : PayToken,
+  'conversionApplies' : boolean,
+  'reserveAmount' : bigint,
+  'mShareE6' : bigint,
+  'required' : bigint,
+  'choice' : RemainderChoice,
+  'creatorAmount' : bigint,
+  'payment' : bigint,
+  'lockedAmount' : bigint,
+}
+export type DepositStage = { 'ethTxDetected' : null } |
+  { 'refunded' : null } |
+  { 'minting' : null } |
+  { 'error' : null } |
+  { 'awaitingDeposit' : null } |
+  { 'ckTokenReceived' : null } |
+  { 'delivered' : null } |
+  { 'confirming' : null };
+export type DepositStage__1 = { 'refunded' : null } |
+  { 'minted' : null } |
+  { 'error' : null } |
+  { 'addressShown' : null } |
+  { 'delivered' : null } |
+  { 'depositDetected' : null } |
+  { 'pendingRate' : null } |
+  { 'confirming' : { 'required' : bigint, 'current' : bigint } };
+export interface DepositTracking {
+  'depositOwner' : Principal,
+  'token' : Erc20Token,
+  'kind' : DepositKind,
+  'createdAt' : Timestamp,
+  'errorMessage' : [] | [string],
+  'errorKind' : [] | [DepositErrorKind],
+  'stage' : DepositStage,
+  'depositSubaccountHex' : string,
+  'lastCheckedAt' : [] | [Timestamp],
+  'deposits' : Array<DepositEntry>,
+}
+export interface DepositTracking__1 {
+  'kind' : DepositKind,
+  'createdAt' : Timestamp,
+  'errorMessage' : [] | [string],
+  'errorKind' : [] | [DepositErrorKind__1],
+  'stage' : DepositStage__1,
+  'lastCheckedAt' : [] | [Timestamp],
+  'btcAddress' : string,
+  'deposits' : Array<DepositEntry__1>,
+}
+export interface Depth {
+  'twoPercent' : DepthLevel,
+  'fivePercent' : DepthLevel,
+  'onePercent' : DepthLevel,
+}
+export type DepthBasis = { 'twiceNonTttiSide' : null } |
+  { 'sumOfSides' : null };
+export interface DepthLevel { 'token0In' : DepthSide, 'token1In' : DepthSide }
+export interface DepthSide { 'amountIn' : bigint, 'amountOut' : bigint }
+export interface Destination {
+  'owner' : Principal,
+  'subaccountBytes32' : string,
+  'subaccountHex' : string,
+  'ownerBytes32' : string,
+}
+export interface DexAccount {
+  'owner' : Principal,
+  'subaccount' : [] | [Uint8Array],
+}
+export interface DexAmountArgs { 'token' : DexToken, 'amount' : bigint }
+export interface DexBalanceBreakdownSnapshot {
+  'complete' : boolean,
+  'tokens' : Array<TokenBalanceBreakdown>,
+  'checkedAt' : Timestamp,
+}
+export interface DexBalanceView {
+  'token' : DexToken,
+  'ledgerId' : Principal,
+  'reserved' : bigint,
+  'available' : bigint,
+  'symbol' : string,
+}
+export interface DexConfig {
+  'requestDepositAccounts' : Array<
+    { 'token' : DexToken, 'account' : DexAccount }
+  >,
+  'approvalStatement' : string,
+  'rateValidForNs' : bigint,
+  'removalNoticeNs' : bigint,
+  'refusalCooldownNs' : bigint,
+  'newPairBadgeNs' : bigint,
+  'feeTiers' : Array<FeeTier>,
+  'launchMinimumTotalUsdE8' : bigint,
+  'messageMaxChars' : bigint,
+  'protocolStatement' : string,
+  'tttiMinimumLocked' : bigint,
+  'firstDepositMultiplier' : bigint,
+  'requestDepositUsdE8' : bigint,
+  'relayDivisor' : bigint,
+  'depositAccount' : DexAccount,
+  'tttiTUsdE8' : bigint,
+  'maxLockNs' : bigint,
+  'usdRateScale' : bigint,
+  'rateGraceNs' : bigint,
+  'lockedSharesStatement' : string,
+  'minLockNs' : bigint,
+  'launchDepthStatement' : string,
+  'swapDeadlineMaxNs' : bigint,
+  'lpFeeSharePercent' : bigint,
+  'swapThresholdUsdE8' : bigint,
+  'maxPendingPerUser' : bigint,
+  'referenceToleranceBps' : bigint,
+  'reasonMaxChars' : bigint,
+  'lockedFeeSharePercent' : bigint,
+  'defaultSlippageBps' : bigint,
+  'requestDeposit' : bigint,
+  'protocolFeeSharePercent' : bigint,
+}
+export type DexDepositError = { 'amountTooSmall' : { 'minimum' : bigint } } |
+  { 'insufficientFunds' : { 'balance' : bigint } } |
+  { 'insufficientAllowance' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'anonymous' : null } |
+  { 'transferInProgress' : null } |
+  { 'ledgerError' : string };
+export type DexIndicatorsError = { 'unauthorized' : null };
+export interface DexIndicatorsSnapshot {
+  'computedAt' : Timestamp,
+  'reserveCheckedAt' : [] | [Timestamp],
+  'proofs' : Array<TokenProof>,
+  'pools' : Array<PoolIndicators>,
+}
+export interface DexPauseView {
+  'resumed' : [] | [ResumeRecord],
+  'account' : [] | [AccountRef],
+  'paused' : boolean,
+  'reason' : [] | [PauseReason],
+}
+export type DexReserveError = { 'checkInProgress' : null } |
+  { 'notPaused' : null } |
+  { 'checkFailed' : string } |
+  { 'unauthorized' : null };
+export interface DexReserveStatus {
+  'alert' : [] | [ReserveAlert],
+  'checkInProgress' : boolean,
+  'history' : Array<Mismatch>,
+  'progress' : ReserveProgress,
+  'accounts' : Array<AccountResult>,
+  'lastCheck' : [] | [ReserveCheck],
+  'excludedReread' : ExcludedRereadProgress,
+  'accountHistory' : Array<AccountMismatch>,
+  'unresolvedShortfallCount' : bigint,
+  'pause' : DexPauseView,
+  'schedule' : AuditSchedule,
+  'lastGaps' : Array<AccountGap>,
+  'reads' : Array<ReserveRead>,
+}
+export type DexToken = { 'icp' : null } |
+  { 'tttiT' : null } |
+  { 'ckbtc' : null } |
+  { 'cketh' : null } |
+  { 'ckusdc' : null } |
+  { 'ckusdt' : null };
+export interface DexTokenInfo {
+  'fee' : bigint,
+  'decimals' : number,
+  'token' : DexToken,
+  'ledgerId' : Principal,
+  'minimumDeposit' : bigint,
+  'minimumWithdrawal' : bigint,
+  'symbol' : string,
+}
+export interface DexTransferAttempt {
+  'n' : bigint,
+  'attempt' : bigint,
+  'request' : DexTransferRequest,
+  'memo' : Uint8Array,
+  'sends' : bigint,
+  'lastError' : [] | [string],
+  'created_at_time' : bigint,
+  'outcome' : AttemptOutcome,
+}
+export type DexTransferDirection = { 'deposit' : null } |
+  { 'withdrawal' : null };
+export interface DexTransferRequest {
+  'to' : Account,
+  'fee' : [] | [bigint],
+  'token' : DexToken,
+  'from' : Account,
+  'amount' : bigint,
+}
+export type DexTransferStatus = { 'completed' : bigint } |
+  { 'needsReview' : null } |
+  { 'inProgress' : null } |
+  { 'failed' : string };
+export interface DexTransferView {
+  'n' : bigint,
+  'to' : DexAccount,
+  'fee' : bigint,
+  'status' : DexTransferStatus,
+  'direction' : DexTransferDirection,
+  'token' : DexToken,
+  'createdAtTimeNs' : bigint,
+  'attempt' : bigint,
+  'owner' : Principal,
+  'from' : DexAccount,
+  'memoText' : string,
+  'sends' : bigint,
+  'ledgerAmount' : bigint,
+  'lastError' : [] | [string],
+  'amount' : bigint,
+}
+export type DexWithdrawError = {
+    'insufficientBalance' : { 'available' : bigint }
+  } |
+  { 'amountTooSmall' : { 'minimum' : bigint } } |
+  { 'anonymous' : null } |
+  { 'transferInProgress' : null } |
+  { 'ledgerError' : string } |
+  { 'payoutNotCovered' : { 'accountBalance' : bigint, 'amount' : bigint } };
+export interface Erc20DepositError {
+  'code' : Erc20DepositErrorCode,
+  'message' : string,
+}
+export type Erc20DepositErrorCode = { 'noDepositYet' : null } |
+  { 'minterUnavailable' : null } |
+  { 'tokenNotSupported' : null } |
+  { 'anonymousCaller' : null } |
+  { 'purchaseInProgress' : null } |
+  { 'acknowledgementRequired' : null };
+export interface Erc20DepositInfo {
+  'decimals' : number,
+  'token' : Erc20Token,
+  'ledgerId' : Principal,
+  'suggestedPollSeconds' : bigint,
+  'infoFetchedAt' : [] | [Timestamp],
+  'minterCanisterId' : Principal,
+  'ledgerFee' : bigint,
+  'helperContractAddress' : [] | [string],
+  'wallet' : Destination,
+  'purchaseFeeBps' : bigint,
+  'ethContractAddress' : string,
+  'purchase' : Destination,
+  'minDepositAmount' : bigint,
+  'symbol' : string,
+}
+export type Erc20DepositInfoResult = { 'Ok' : Erc20DepositInfo } |
+  { 'Err' : Erc20DepositError };
+export type Erc20DepositResult = { 'Ok' : DepositTracking } |
+  { 'Err' : Erc20DepositError };
+export interface Erc20Refund { 'attempt' : TransferAttempt }
+export type Erc20Token = { 'eth' : null } |
+  { 'usdc' : null } |
+  { 'usdt' : null };
 export type Error = { 'FrontendOriginsNotConfigured' : null } |
   {
     'MixedSsoSources' : {
@@ -114,26 +1080,127 @@ export type Error = { 'FrontendOriginsNotConfigured' : null } |
   { 'UntrustedSsoSource' : { 'domain' : string } } |
   { 'MissingField' : string } |
   { 'FrontendOriginMismatch' : { 'got' : string, 'expected' : Array<string> } };
-export interface ExactQuote {
-  'priceStale' : boolean,
-  'protectionBps' : bigint,
-  'usedFallback' : boolean,
-  'priceUsdE8' : bigint,
-  'icpCostE8s' : bigint,
-  'maxIcpE8s' : bigint,
-  'tttiAmount' : bigint,
+export interface EstimatedShareView {
+  'weight' : bigint,
+  'nextSharingAt' : Timestamp,
+  'owner' : Principal,
+  'estimated0' : bigint,
+  'estimated1' : bigint,
+  'positionId' : PositionId,
+  'dayFractionBps' : bigint,
+  'lockedNs' : bigint,
+  'poolId' : PoolId,
 }
-export type ExactQuoteResult = { 'Ok' : ExactQuote } |
-  { 'Err' : PurchaseError };
-export type ExternalBlob = Uint8Array;
+export interface EthUsdRate {
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usdE8' : bigint,
+  'validUntil' : Timestamp,
+}
+export interface ExcludedRereadProgress {
+  'unreadable' : bigint,
+  'startedAt' : [] | [Timestamp],
+  'active' : boolean,
+  'reincluded' : bigint,
+  'read' : bigint,
+  'excludedCount' : bigint,
+  'lastFinishedAt' : [] | [Timestamp],
+  'lastBatchAt' : [] | [Timestamp],
+  'nextRunAt' : [] | [Timestamp],
+  'runId' : bigint,
+  'batchSize' : bigint,
+}
+export type ExtendLockError = { 'poolRemoved' : null } |
+  { 'notPositionOwner' : null } |
+  { 'lockTooLong' : { 'maximumUnlockAt' : Timestamp } } |
+  { 'lockTooShort' : { 'minimumNs' : bigint } } |
+  { 'cannotShortenLock' : { 'unlockAt' : Timestamp } } |
+  { 'poolNotFound' : null } |
+  { 'anonymous' : null } |
+  { 'operationInProgress' : null } |
+  { 'positionNotFound' : null } |
+  { 'removalAnnounced' : { 'effectiveAt' : Timestamp } };
+export interface ExtendLockResult {
+  'pool' : PoolView,
+  'position' : PositionView,
+  'relay' : RelayOutcome,
+}
+export type FeeAccountResult = { 'ok' : FeeAccountView } |
+  { 'err' : TreasuryError };
+export interface FeeAccountTokenView {
+  'token' : PayToken,
+  'injected' : bigint,
+  'balance' : [] | [bigint],
+  'setAside' : bigint,
+  'received' : bigint,
+  'redistributedToLps' : bigint,
+}
+export interface FeeAccountView {
+  'owner' : Principal,
+  'accountText' : string,
+  'tokens' : Array<FeeAccountTokenView>,
+  'subaccountHex' : string,
+  'readAt' : Timestamp,
+}
 export interface FeeBounds { 'max' : bigint, 'min' : bigint }
 export interface FeeCollectorInfo { 'balance' : bigint, 'account' : Account }
-export type ForwardRetryResult = { 'ok' : bigint } |
-  { 'err' : string };
+export interface FeeSharing {
+  'observed' : ObservedFee,
+  'cumulativeSince' : [] | [Timestamp],
+  'last7d' : FeeTotals,
+  'cumulative' : FeeTotals,
+}
+export interface FeeSplit { 'creator' : bigint, 'cyclesE8s' : bigint }
+export interface FeeSplitRow {
+  'id' : bigint,
+  'source' : FeeSplitSource,
+  'split' : FeeSplit,
+}
+export type FeeSplitSource = { 'mint' : null } |
+  { 'buyback' : null };
+export type FeeTier = { 'bps5' : null } |
+  { 'bps30' : null } |
+  { 'bps100' : null };
+export interface FeeTotals {
+  'lp0' : bigint,
+  'lp1' : bigint,
+  'collected0' : bigint,
+  'collected1' : bigint,
+  'permanent0' : bigint,
+  'permanent1' : bigint,
+}
+export type FinishMintResult = { 'alreadyDone' : string } |
+  { 'refundOpened' : { 'refundSats' : bigint } } |
+  { 'minted' : { 'tttiOut' : bigint, 'conversionId' : bigint } } |
+  { 'refused' : string };
 export type ForwardStatus = { 'forwarded' : bigint } |
   { 'pending' : null } |
+  { 'needsReview' : null } |
   { 'notRequired' : null } |
   { 'failed' : string };
+export interface FreshRate {
+  'token' : PayToken,
+  'source' : PriceSource,
+  'controlUsdE8' : bigint,
+  'controlReadAt' : Timestamp,
+  'differenceBps' : bigint,
+  'usdE8' : bigint,
+  'controlSource' : PriceSource,
+  'readAt' : Timestamp,
+}
+export interface FxRateView { 'code' : string, 'rateE8' : [] | [RateE8] }
+export interface FxRatesView {
+  'lastAttemptAt' : [] | [Timestamp],
+  'fetchedAt' : [] | [Timestamp],
+  'ecbDate' : [] | [string],
+  'lastError' : [] | [string],
+  'rates' : Array<FxRateView>,
+}
+export interface GetAccountTransactionsArgs {
+  'max_results' : bigint,
+  'start' : [] | [BlockIndex],
+  'account' : Account,
+}
 export interface GetArchivesArgs { 'from' : [] | [Principal] }
 export interface GetBlocksArgs { 'start' : bigint, 'length' : bigint }
 export interface GetBlocksResult {
@@ -143,6 +1210,101 @@ export interface GetBlocksResult {
     { 'args' : Array<GetBlocksArgs>, 'callback' : [Principal, string] }
   >,
 }
+export interface GetTransactions {
+  'balance' : Tokens,
+  'transactions' : Array<TransactionWithId>,
+  'oldest_tx_id' : [] | [BlockIndex],
+}
+export interface GetTransactionsErr { 'message' : string }
+export type GetTransactionsResult = { 'Ok' : GetTransactions } |
+  { 'Err' : GetTransactionsErr };
+export interface Guarantee {
+  'token' : PayToken,
+  'owner' : Principal,
+  'createdAt' : Timestamp,
+  'mintId' : MintId,
+  'amount' : bigint,
+}
+export interface GuaranteeAccountView {
+  'token' : DexToken,
+  'accountBalance' : bigint,
+}
+export type GuaranteeError = { 'callFailed' : string } |
+  { 'salesPaused' : null } |
+  {
+    'amountExceedsCirculation' : {
+      'requested' : bigint,
+      'circulation' : bigint,
+    }
+  } |
+  {
+    'reserveLiquidityLent' : { 'payoutUsdE8' : bigint, 'liquidUsdE8' : bigint }
+  } |
+  { 'pullFailed' : string } |
+  { 'amountTooSmall' : null } |
+  { 'nothingToConvert' : null } |
+  { 'conversionFailed' : string } |
+  { 'anonymous' : null } |
+  { 'rateUnavailable' : PayToken } |
+  { 'payoutBelowLedgerFees' : { 'leftAside' : Array<ReserveLeftAsideLine> } } |
+  { 'reserveEmpty' : null } |
+  { 'allowanceInsufficient' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'tttiBalanceInsufficient' : { 'balance' : bigint, 'required' : bigint } } |
+  { 'rateNotFresh' : { 'token' : PayToken, 'detail' : string } } |
+  { 'acknowledgementRequired' : null } |
+  { 'redemptionInProgress' : null } |
+  { 'slippage' : { 'payoutUsdE8' : bigint, 'expectedPayoutUsdE8' : bigint } };
+export interface GuaranteedDepth {
+  'lockedPositionShares' : bigint,
+  'permanentShares' : bigint,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'depth' : PoolDepth,
+}
+export type HistoryError = { 'notAdmin' : null };
+export type HistoryFilter = { 'all' : null } |
+  { 'revenueSent' : null } |
+  { 'destination' : null } |
+  { 'swap' : null } |
+  { 'liquidity' : null } |
+  { 'reserveTopUp' : null } |
+  { 'mintDeposit' : null } |
+  { 'redemption' : null } |
+  { 'refund' : null };
+export type HistoryKind = { 'revenueSent' : null } |
+  { 'destination' : null } |
+  { 'swap' : null } |
+  { 'liquidity' : null } |
+  { 'reserveTopUp' : null } |
+  { 'mintDeposit' : null } |
+  { 'redemption' : null } |
+  { 'refund' : null };
+export interface HistoryPage {
+  'total' : bigint,
+  'offset' : bigint,
+  'limit' : bigint,
+  'items' : Array<HistoryRow>,
+}
+export type HistoryResult = { 'ok' : HistoryPage } |
+  { 'err' : HistoryError };
+export interface HistoryRow {
+  'id' : string,
+  'status' : string,
+  'token' : [] | [HistoryToken],
+  'kind' : HistoryKind,
+  'memo' : [] | [string],
+  'detail' : string,
+  'counterparty' : [] | [string],
+  'timestamp' : bigint,
+  'block' : [] | [bigint],
+  'amount' : [] | [bigint],
+}
+export type HistoryToken = { 'icp' : null } |
+  { 'tttiT' : null } |
+  { 'ckbtc' : null } |
+  { 'cketh' : null } |
+  { 'ckusdc' : null } |
+  { 'ckusdt' : null };
 export type HolderKind = { 'feeCollector' : null } |
   { 'holder' : null };
 export interface HttpHeader { 'value' : string, 'name' : string }
@@ -152,104 +1314,1925 @@ export interface HttpRequestResult {
   'headers' : Array<HttpHeader>,
 }
 export interface IcpPrice {
-  'status' : OracleStatus,
+  'lastSuccessAt' : [] | [Timestamp],
+  'fetchedAt' : Timestamp,
   'source' : PriceSource,
-  'usdMicro' : bigint,
-  'updatedAt' : Timestamp,
-  'stale' : boolean,
+  'usable' : boolean,
   'usdE8' : bigint,
+  'lastError' : [] | [PriceError],
+  'validUntil' : Timestamp,
 }
+export interface IndexApprove {
+  'fee' : [] | [Tokens],
+  'from' : Account,
+  'memo' : [] | [Uint8Array],
+  'created_at_time' : [] | [bigint],
+  'amount' : Tokens,
+  'expected_allowance' : [] | [Tokens],
+  'expires_at' : [] | [bigint],
+  'spender' : Account,
+}
+export interface IndexAuthorizedBurn {
+  'from' : Account,
+  'mthd' : [] | [string],
+  'caller' : [] | [Principal],
+  'created_at_time' : [] | [bigint],
+  'amount' : bigint,
+  'reason' : [] | [string],
+}
+export interface IndexAuthorizedMint {
+  'to' : Account,
+  'mthd' : [] | [string],
+  'caller' : [] | [Principal],
+  'created_at_time' : [] | [bigint],
+  'amount' : bigint,
+  'reason' : [] | [string],
+}
+export interface IndexBurn {
+  'fee' : [] | [bigint],
+  'from' : Account,
+  'memo' : [] | [Uint8Array],
+  'created_at_time' : [] | [bigint],
+  'amount' : Tokens,
+  'spender' : [] | [Account],
+}
+export interface IndexFeeCollector {
+  'ts' : [] | [bigint],
+  'mthd' : [] | [string],
+  'fee_collector' : [] | [Account],
+  'caller' : [] | [Principal],
+}
+export interface IndexMint {
+  'to' : Account,
+  'fee' : [] | [bigint],
+  'memo' : [] | [Uint8Array],
+  'created_at_time' : [] | [bigint],
+  'amount' : Tokens,
+}
+export interface IndexStatus { 'num_blocks_synced' : BlockIndex }
+export interface IndexTransaction {
+  'burn' : [] | [IndexBurn],
+  'kind' : string,
+  'mint' : [] | [IndexMint],
+  'approve' : [] | [IndexApprove],
+  'authorized_burn' : [] | [IndexAuthorizedBurn],
+  'authorized_mint' : [] | [IndexAuthorizedMint],
+  'fee_collector' : [] | [IndexFeeCollector],
+  'timestamp' : bigint,
+  'transfer' : [] | [IndexTransfer],
+}
+export interface IndexTransfer {
+  'to' : Account,
+  'fee' : [] | [Tokens],
+  'from' : Account,
+  'memo' : [] | [Uint8Array],
+  'created_at_time' : [] | [bigint],
+  'amount' : Tokens,
+  'spender' : [] | [Account],
+}
+export interface IndicatorsStatus {
+  'lastSuccessAt' : [] | [Timestamp],
+  'snapshotAt' : [] | [Timestamp],
+  'lastComputedAt' : [] | [Timestamp],
+  'lastError' : [] | [LastError],
+  'lastResult' : [] | [ComputationResult],
+}
+export interface InjectionPage {
+  'total' : bigint,
+  'offset' : bigint,
+  'items' : Array<LiquidityInjection>,
+}
+export type InjectionStatus = { 'completed' : null } |
+  { 'addingLiquidity' : null } |
+  { 'swapping' : null } |
+  { 'needsReview' : null } |
+  { 'failed' : string };
+export type InvalidReason = { 'nicknameTooLong' : { 'maxChars' : bigint } } |
+  { 'principalNotAllowed' : null } |
+  { 'memoTooLong' : { 'maxBytes' : bigint } } |
+  { 'nicknameEmpty' : null };
+export type InvalidTargetReason = { 'unknownPool' : null } |
+  { 'otherPair' : null } |
+  { 'removalAnnounced' : { 'effectiveAt' : Timestamp } } |
+  { 'removed' : null };
+export type KeptInDexReason = { 'notReserved' : null } |
+  { 'ledgerError' : string } |
+  { 'belowFee' : { 'fee' : bigint } };
+export interface LastError { 'at' : Timestamp, 'message' : string }
 export interface LegacyBlockInfo {
   'boundaryIndex' : bigint,
   'currentDecimals' : number,
   'legacyDecimals' : number,
 }
+export interface LegacyConversion {
+  'tokenIn' : PayToken,
+  'amountIn' : bigint,
+  'amountOut' : bigint,
+}
+export interface LegacyGuaranteeBalance {
+  'token' : PayToken,
+  'balance' : bigint,
+}
+export interface LendResult {
+  'lentTtti' : bigint,
+  'positionIds' : Array<bigint>,
+}
+export interface LendableView {
+  'lentTtti' : bigint,
+  'lendableTtti' : bigint,
+  'poolId' : bigint,
+}
+export interface LiquidityBreakdown {
+  'freeAmount0' : bigint,
+  'freeAmount1' : bigint,
+  'firmBps' : bigint,
+  'freeBps' : bigint,
+  'firmShares' : bigint,
+  'freeShares' : bigint,
+  'firmAmount0' : bigint,
+  'firmAmount1' : bigint,
+  'totalShares' : bigint,
+}
+export interface LiquidityInjection {
+  'id' : bigint,
+  'status' : InjectionStatus,
+  'minTttiOut' : bigint,
+  'startedAt' : Timestamp,
+  'token' : PayToken,
+  'venue' : SwapVenue,
+  'amountIn' : bigint,
+  'error' : [] | [string],
+  'updatedAt' : Timestamp,
+  'tttiReceived' : bigint,
+  'pairAmountIn' : bigint,
+  'used0' : bigint,
+  'used1' : bigint,
+  'swapAmountIn' : bigint,
+  'liquidityShares' : bigint,
+  'poolId' : PoolId,
+}
+export interface LiquidityMint {
+  'id' : MintId,
+  'status' : MintStatus,
+  'lockedTttiAmount' : bigint,
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'lockedTokenAmount' : bigint,
+  'owner' : Principal,
+  'createdAt' : Timestamp,
+  'refundWithdrawalN' : [] | [bigint],
+  'paymentBlock' : [] | [bigint],
+  'positionId' : [] | [PositionId],
+  'mShareE6' : bigint,
+  'refusalCause' : [] | [string],
+  'payAmount' : bigint,
+  'tttiAmount' : bigint,
+  'payer' : Principal,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : [] | [PositionId],
+  'handTttiAmount' : bigint,
+  'poolId' : PoolId,
+}
+export type LiquidityMintError = {
+    'insufficientBalance' : {
+      'token' : PayToken,
+      'balance' : bigint,
+      'required' : bigint,
+    }
+  } |
+  {
+    'tooManyDecimals' : {
+      'granularityTtti' : bigint,
+      'minimumTtti' : bigint,
+      'maxDecimals' : bigint,
+      'given' : string,
+    }
+  } |
+  {
+    'firstDepositBelowMinimum' : {
+      'minimumTtti' : bigint,
+      'requestedTtti' : bigint,
+    }
+  } |
+  {
+    'invalidTargetPool' : { 'poolId' : PoolId, 'reason' : InvalidTargetReason }
+  } |
+  { 'poolRemoved' : null } |
+  { 'salesPaused' : null } |
+  {
+    'rateSourcesDiverge' : {
+      'token' : PayToken,
+      'differenceBps' : [] | [bigint],
+      'coingeckoUsdE8' : [] | [bigint],
+      'coinbaseUsdE8' : [] | [bigint],
+      'maximumBps' : bigint,
+    }
+  } |
+  {
+    'aboveCap' : {
+      'returnedToContractTtti' : bigint,
+      'remainingTtti' : bigint,
+      'capTtti' : bigint,
+      'soldTtti' : bigint,
+      'requestedTtti' : bigint,
+    }
+  } |
+  {
+    'belowMinimum' : {
+      'granularityTtti' : bigint,
+      'minimumTtti' : bigint,
+      'requestedTtti' : bigint,
+    }
+  } |
+  { 'invalidSlippage' : { 'maximumBps' : bigint } } |
+  {
+    'reserveConversionDeviation' : {
+      'deviationBps' : bigint,
+      'maximumBps' : bigint,
+    }
+  } |
+  { 'minimumsNotSet' : null } |
+  { 'depositFailedRefunding' : { 'cause' : string, 'mintId' : MintId } } |
+  {
+    'insufficientAllowance' : {
+      'token' : PayToken,
+      'required' : bigint,
+      'allowance' : bigint,
+    }
+  } |
+  { 'depositFailedRefunded' : { 'cause' : string, 'mintId' : MintId } } |
+  { 'poolNotFound' : { 'token' : PayToken } } |
+  { 'poolUnavailable' : { 'message' : string } } |
+  { 'deadlineExpired' : { 'now' : Timestamp, 'deadline' : Timestamp } } |
+  { 'rateUnavailable' : { 'token' : PayToken } } |
+  { 'mintEnded' : null } |
+  { 'anonymousCaller' : null } |
+  { 'dexPaused' : null } |
+  { 'ledgerError' : { 'token' : PayToken, 'message' : string } } |
+  { 'reserveConversionFailed' : { 'message' : string } } |
+  { 'slippageExceeded' : { 'toleranceBps' : bigint } } |
+  { 'invalidAmount' : null } |
+  { 'maxPayExceeded' : { 'maxPayAmount' : bigint, 'payAmount' : bigint } } |
+  { 'depositFailedRefundFailed' : { 'cause' : string, 'mintId' : MintId } } |
+  { 'rateNotFresh' : { 'token' : PayToken, 'detail' : string } } |
+  { 'removalAnnounced' : { 'effectiveAt' : Timestamp } } |
+  { 'purchaseInProgress' : null } |
+  { 'acknowledgementRequired' : null };
+export interface LiquidityMintQuote {
+  'zap' : [] | [ZapSwap],
+  'lockedTttiAmount' : bigint,
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'dustAmount' : bigint,
+  'lockedTokenAmount' : bigint,
+  'shares' : bigint,
+  'noIndependentReference' : boolean,
+  'reserve' : ReserveConversionQuote,
+  'payUsdE8' : bigint,
+  'ledgerFee' : bigint,
+  'totalPayAmount' : bigint,
+  'firstDeposit' : boolean,
+  'mShareE6' : bigint,
+  'consolidatedPriceBefore' : ConsolidatedMintPrice,
+  'consolidatedPriceAfter' : ConsolidatedMintPrice,
+  'payAmount' : bigint,
+  'guaranteeAmount' : bigint,
+  'priceAfter' : PoolPrice,
+  'rateValidUntil' : Timestamp,
+  'quotedAt' : Timestamp,
+  'tttiAmount' : bigint,
+  'choice' : RemainderChoice,
+  'handTttiAmount' : bigint,
+  'positionTttiAmount' : bigint,
+  'choices' : { 'pool' : MintChoiceFigures, 'wallet' : MintChoiceFigures },
+  'positionTokenAmount' : bigint,
+  'priceBefore' : PoolPrice,
+  'creatorAmount' : bigint,
+  'poolId' : PoolId,
+}
+export interface LiquidityMintResult {
+  'zap' : [] | [ZapSwap],
+  'lockedTttiAmount' : bigint,
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'lockedTokenAmount' : bigint,
+  'shares' : bigint,
+  'owner' : Principal,
+  'createdAt' : Timestamp,
+  'mintId' : MintId,
+  'paymentBlock' : bigint,
+  'reserveToken' : PayToken,
+  'totalPaid' : bigint,
+  'positionId' : [] | [PositionId],
+  'reserveAmount' : bigint,
+  'mShareE6' : bigint,
+  'conversionCost' : bigint,
+  'payAmount' : bigint,
+  'guaranteeAmount' : bigint,
+  'priceAfter' : PoolPrice,
+  'tttiAmount' : bigint,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : [] | [PositionId],
+  'handTttiAmount' : bigint,
+  'positionTttiAmount' : bigint,
+  'freePositionId' : [] | [PositionId],
+  'positionTokenAmount' : bigint,
+  'priceBefore' : PoolPrice,
+  'creatorAmount' : bigint,
+  'poolId' : PoolId,
+}
+export interface ListSubaccountsArgs {
+  'owner' : Principal,
+  'start' : [] | [Subaccount],
+}
+export type LoanClosedReason = { 'halfLent' : null } |
+  { 'rateMissing' : PayToken } |
+  { 'noCirculation' : null } |
+  { 'noPrice' : null } |
+  { 'noCapacity' : null };
+export type LoanError = { 'closed' : LoanClosedReason } |
+  { 'noLoan' : null } |
+  { 'salesPaused' : null } |
+  { 'transferFailed' : string } |
+  { 'lendingLocked' : { 'unlockAt' : Timestamp } } |
+  { 'exceedsCapacity' : { 'availableUsdE8' : bigint } } |
+  { 'notPositionOwner' : null } |
+  { 'pullFailed' : string } |
+  { 'amountTooSmall' : null } |
+  { 'alreadyEngaged' : null } |
+  { 'anonymous' : null } |
+  { 'nothingToLend' : null } |
+  { 'dexPaused' : null } |
+  { 'operationInProgress' : null } |
+  { 'payoutBelowLedgerFees' : null } |
+  { 'notEngaged' : null } |
+  { 'allowanceInsufficient' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'tttiBalanceInsufficient' : { 'balance' : bigint, 'required' : bigint } } |
+  { 'positionNotFound' : null } |
+  { 'exceedsCollateralLimit' : { 'maxBorrowUsdE8' : bigint } } |
+  { 'rateNotFresh' : { 'token' : PayToken, 'detail' : string } } |
+  { 'acknowledgementRequired' : null } |
+  { 'exceedsLendableLiquidity' : { 'availableUsdE8' : bigint } } |
+  { 'notTttiPool' : null } |
+  { 'slippage' : { 'payoutUsdE8' : bigint, 'expectedPayoutUsdE8' : bigint } };
+export interface LoanEvent {
+  'n' : bigint,
+  'at' : Timestamp,
+  'owner' : Principal,
+  'kind' : LoanEventKind,
+  'loanId' : [] | [bigint],
+}
+export type LoanEventKind = {
+    'repaid' : { 'collateralReturned' : bigint, 'usdE8' : bigint }
+  } |
+  { 'closed' : { 'collateralReturned' : bigint } } |
+  { 'exitQueued' : { 'positionId' : bigint } } |
+  { 'borrowed' : { 'collateralAdded' : bigint, 'usdE8' : bigint } } |
+  { 'released' : { 'positionId' : bigint } } |
+  {
+    'liquidated' : {
+      'collateralSeized' : bigint,
+      'priceUsdE8' : bigint,
+      'floorUsdE8' : bigint,
+      'ratioBps' : bigint,
+      'debtUsdE8' : bigint,
+    }
+  } |
+  { 'engaged' : { 'positionId' : bigint } };
+export interface LoanMarketView {
+  'utilizationBps' : bigint,
+  'targetLtvBps' : bigint,
+  'collateralAccountBalance' : bigint,
+  'nextPayoutAt' : Timestamp,
+  'lentUsdE8' : bigint,
+  'collateralBooked' : bigint,
+  'collateralValueUsdE8' : [] | [bigint],
+  'computedAt' : Timestamp,
+  'nextInterestAt' : Timestamp,
+  'engagedPositions' : bigint,
+  'borrowLtvBps' : bigint,
+  'priceUsdE8' : [] | [bigint],
+  'floorUsdE8' : [] | [bigint],
+  'rateBps' : bigint,
+  'debtShares' : bigint,
+  'exitQueue' : bigint,
+  'leavingUsdE8' : bigint,
+  'loans' : bigint,
+  'liquidationLtvBps' : bigint,
+  'capacityUsdE8' : bigint,
+  'mintOngoing' : boolean,
+  'usedUsdE8' : bigint,
+  'reservePerTttiUsdE8' : [] | [bigint],
+  'liquidUsdE8' : bigint,
+  'lentShareBps' : bigint,
+  'engagedTtti' : bigint,
+  'reserveUsdE8' : bigint,
+  'unavailable' : [] | [LoanClosedReason],
+}
+export interface LoanPayout {
+  'token' : PayToken,
+  'netAmount' : bigint,
+  'amount' : bigint,
+  'outcome' : WalletSendOutcome,
+}
+export interface LoanView {
+  'id' : bigint,
+  'maxDebtUsdE8' : [] | [bigint],
+  'liquidationDebtUsdE8' : [] | [bigint],
+  'collateral' : bigint,
+  'accruedAt' : Timestamp,
+  'ratioBps' : [] | [bigint],
+  'interestDueUsdE8' : bigint,
+  'rateBps' : bigint,
+  'debtShares' : bigint,
+  'liquidationPriceUsdE8' : [] | [bigint],
+  'debtUsdE8' : bigint,
+  'interestPaidUsdE8' : bigint,
+  'repayAll' : Array<TokenAmount>,
+  'interestPaidTtti' : bigint,
+  'openedAt' : Timestamp,
+}
+export interface LpBonusView {
+  'claims' : Array<BonusClaimView>,
+  'claimedE8s' : bigint,
+  'positions' : Array<PositionBonusWeight>,
+  'claimableE8s' : bigint,
+}
 export type MetadataValue = { 'Int' : bigint } |
   { 'Nat' : bigint } |
   { 'Blob' : Uint8Array } |
   { 'Text' : string };
-export type MintResult = { 'Ok' : bigint } |
-  { 'Err' : TransferError };
-export interface OnRampLink { 'url' : string, 'name' : string }
-export type OracleStatus = { 'ok' : null } |
-  { 'stale' : null } |
-  { 'unavailable' : null };
-export interface OriginalDocument {
-  'blob' : ExternalBlob,
-  'mimeType' : string,
-  'filename' : string,
+export type MintAmount = { 'usd' : bigint } |
+  { 'ttti' : Quantity };
+export interface MintArgs {
+  'token' : PayToken,
+  'slippageBps' : [] | [bigint],
+  'maxPayAmount' : bigint,
+  'recipient' : [] | [Principal],
+  'deadline' : Timestamp,
+  'quantity' : Quantity,
+  'targetPoolId' : [] | [PoolId],
+  'choice' : RemainderChoice,
 }
-export interface PreparedTransfer {
-  'to' : Account,
-  'fee' : bigint,
-  'from' : Account,
-  'memo' : [] | [Uint8Array],
+export interface MintChoiceFigures {
+  'lockedTttiAmount' : bigint,
+  'dustAmount' : bigint,
+  'lockedTokenAmount' : bigint,
+  'freeTttiAmount' : bigint,
+  'payUsdE8' : bigint,
+  'totalPayAmount' : bigint,
+  'pooledTttiAmount' : bigint,
+  'conversionCost' : bigint,
+  'payAmount' : bigint,
+  'choice' : RemainderChoice,
+  'handTttiAmount' : bigint,
+  'freeTokenAmount' : bigint,
+  'liquidityUsdE8' : bigint,
+  'pooledTokenAmount' : bigint,
+  'creatorAmount' : bigint,
+}
+export interface MintFeeBalance {
+  'token' : PayToken,
+  'claimed' : bigint,
+  'claimable' : bigint,
+}
+export type MintFeeClaimStatus = { 'completed' : bigint } |
+  { 'needsReview' : null } |
+  { 'inProgress' : null } |
+  { 'failed' : string };
+export interface MintFeeClaimView {
+  'n' : bigint,
+  'status' : MintFeeClaimStatus,
+  'token' : PayToken,
   'createdAt' : Timestamp,
-  'ledger' : Principal,
+  'memoText' : string,
   'amount' : bigint,
 }
-export interface PresaleStatus {
-  'priceUpdatedAt' : Timestamp,
-  'priceStale' : boolean,
-  'minPurchase' : bigint,
-  'tokenPriceUsd' : bigint,
-  'salesPaused' : boolean,
-  'fallbackRate' : bigint,
-  'priceUsdE8' : bigint,
-  'fallbackEnabled' : boolean,
-  'sold' : bigint,
-  'reserved' : bigint,
-  'priceSource' : PriceSource,
-  'complete' : boolean,
-  'transfersFrozen' : boolean,
-  'liveRate' : [] | [bigint],
-  'remaining' : bigint,
-  'allocation' : bigint,
+export interface MintFeeLpView {
+  'claims' : Array<MintFeeClaimView>,
+  'balances' : Array<MintFeeBalance>,
 }
+export type MintId = bigint;
+export interface MintPoolList {
+  'consolidatedPrice' : ConsolidatedMintPrice,
+  'token' : PayToken,
+  'computedAt' : Timestamp,
+  'recommendedPoolId' : [] | [PoolId],
+  'pools' : Array<MintPoolOption>,
+}
+export interface MintPoolOption {
+  'depthUsdE8' : [] | [bigint],
+  'feeBps' : bigint,
+  'gapBps' : [] | [bigint],
+  'recommended' : boolean,
+  'noIndependentReference' : boolean,
+  'referencePrice' : ConsolidatedMintPrice,
+  'price' : PoolPrice,
+  'poolId' : PoolId,
+}
+export interface MintPoolPreview {
+  'zap' : [] | [ZapSwap],
+  'token' : PayToken,
+  'feeBps' : bigint,
+  'gapBeforeBps' : [] | [bigint],
+  'noIndependentReference' : boolean,
+  'isRecommended' : boolean,
+  'recommendedPoolId' : [] | [PoolId],
+  'firstDeposit' : boolean,
+  'consolidatedPriceBefore' : ConsolidatedMintPrice,
+  'consolidatedPriceAfter' : ConsolidatedMintPrice,
+  'priceAfter' : PoolPrice,
+  'quotedAt' : Timestamp,
+  'tttiAmount' : bigint,
+  'priceBefore' : PoolPrice,
+  'gapAfterBps' : [] | [bigint],
+  'poolId' : PoolId,
+}
+export interface MintPricePreview {
+  'pricePerTttiWalletUsdE8' : bigint,
+  'pricePerTttiUsdE8' : bigint,
+  'computedAt' : Timestamp,
+  'minimumMintWalletUsdE8' : bigint,
+  'minimumTtti' : bigint,
+  'minimumMintUsdE8' : bigint,
+  'mShareE6' : bigint,
+  'tokens' : Array<MintTokenPrice>,
+  'prepaidRedemptionCostPer100UsdE8' : bigint,
+  'mintCostPer100UsdE8' : bigint,
+}
+export type MintStatus = { 'refundFailed' : null } |
+  { 'completed' : null } |
+  { 'refunded' : null } |
+  { 'refunding' : null } |
+  { 'inProgress' : null };
+export interface MintTokenPrice {
+  'rateUsdE8' : [] | [bigint],
+  'token' : PayToken,
+  'minimumPayAmount' : [] | [bigint],
+  'minimumTotalPayAmount' : [] | [bigint],
+  'minimumConversionCost' : [] | [bigint],
+  'totalPayAmountPerTtti' : [] | [bigint],
+  'walletPayAmountPerTtti' : [] | [bigint],
+  'rateValidUntil' : [] | [Timestamp],
+  'walletMinimumTotalPayAmount' : [] | [bigint],
+  'walletMinimumPayAmount' : [] | [bigint],
+  'walletTotalPayAmountPerTtti' : [] | [bigint],
+  'payAmountPerTtti' : [] | [bigint],
+  'conversionCostPerTtti' : [] | [bigint],
+}
+export interface MintTreasuryAccount {
+  'token' : PayToken,
+  'balance' : [] | [bigint],
+  'legacyExternalAccount' : [] | [Account],
+  'account' : Account,
+}
+export interface Mismatch {
+  'at' : Timestamp,
+  'id' : bigint,
+  'token' : DexToken,
+  'internalTotal' : bigint,
+  'ledgerTotal' : bigint,
+}
+export interface MyBalance {
+  'token' : PayToken,
+  'pendingSettlement' : bigint,
+  'withdrawable' : bigint,
+}
+export interface MyBtcDeposits {
+  'wallet' : [] | [DepositTracking__1],
+  'purchase' : [] | [DepositTracking__1],
+}
+export interface MyErc20Deposits {
+  'wallet' : [] | [DepositTracking],
+  'purchase' : [] | [DepositTracking],
+}
+export interface MyLoanView {
+  'loan' : [] | [LoanView],
+  'lendable' : Array<LendableView>,
+  'events' : Array<LoanEvent>,
+  'market' : LoanMarketView,
+  'positions' : Array<PositionLendingView>,
+  'maxBorrowUsdE8' : bigint,
+}
+export interface MyWalletPayouts {
+  'carries' : Array<WalletCarryView>,
+  'payouts' : Array<WalletPayoutView>,
+}
+export interface ObservedFee {
+  'periodDays' : bigint,
+  'feeToLiquidityBps' : [] | [bigint],
+  'feesUsdE8' : [] | [bigint],
+  'liquidityUsdE8' : [] | [bigint],
+}
+export type OpenAuctionError = { 'alreadyOpen' : null } |
+  { 'emptyLot' : null } |
+  { 'paused' : null };
+export interface OwnerAccumulated { 'token' : PayToken, 'amount' : bigint }
+export interface OwnerSendPage {
+  'total' : bigint,
+  'offset' : bigint,
+  'items' : Array<OwnerSendView>,
+}
+export type OwnerSendSource = { 'mint' : bigint } |
+  { 'treasurySweep' : null } |
+  { 'withdrawal' : { 'by' : Principal, 'from' : TreasurySource } } |
+  { 'accumulated' : null } |
+  { 'settlement' : { 'from' : TreasurySource } };
+export type OwnerSendStatus = { 'pending' : null } |
+  { 'sent' : bigint } |
+  { 'needsReview' : null } |
+  { 'failed' : string };
+export interface OwnerSendView {
+  'id' : bigint,
+  'fee' : [] | [bigint],
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'token' : PayToken,
+  'createdAtTimeNs' : bigint,
+  'attempt' : bigint,
+  'source' : OwnerSendSource,
+  'createdAt' : Timestamp,
+  'memoText' : string,
+  'sends' : bigint,
+  'updatedAt' : Timestamp,
+  'block' : [] | [bigint],
+  'lastError' : [] | [string],
+  'amount' : bigint,
+}
+export interface Page {
+  'items' : Array<SweepTransferView>,
+  'nextCursor' : [] | [bigint],
+}
+export interface Page_1 {
+  'items' : Array<RateUse>,
+  'nextCursor' : [] | [bigint],
+}
+export interface Page_2 {
+  'items' : Array<RoutedSwap>,
+  'nextCursor' : [] | [bigint],
+}
+export interface Page_3 {
+  'items' : Array<DexTransferView>,
+  'nextCursor' : [] | [bigint],
+}
+export type PairRefundStatus = { 'none' : null } |
+  { 'refunded' : bigint } |
+  { 'needsReview' : null } |
+  { 'inProgress' : null };
+export interface PairRequestView {
+  'id' : RequestId,
+  'status' : RequestStatus,
+  'depositAmount' : bigint,
+  'token' : RequestedToken,
+  'requester' : Principal,
+  'counter' : PoolTokenView,
+  'refundStatus' : PairRefundStatus,
+  'feeBps' : bigint,
+  'kind' : PoolKind,
+  'createdAt' : Timestamp,
+  'feeTier' : FeeTier,
+  'depositBlock' : bigint,
+  'refundBlock' : [] | [bigint],
+  'message' : string,
+  'checks' : RequestChecks,
+  'copiedSymbol' : boolean,
+  'depositToken' : DexToken,
+}
+export interface PauseReason {
+  'at' : Timestamp,
+  'token' : DexToken,
+  'internalTotal' : bigint,
+  'ledgerTotal' : bigint,
+}
+export type PayToken = { 'icp' : null } |
+  { 'ckbtc' : null } |
+  { 'cketh' : null } |
+  { 'ckusdc' : null } |
+  { 'ckusdt' : null };
+export interface PayTokenStatus {
+  'decimals' : number,
+  'token' : PayToken,
+  'ledgerCanisterId' : Principal,
+  'minimumUsdE8' : bigint,
+  'feeBps' : bigint,
+  'priceUsdE8' : bigint,
+  'ledgerFee' : bigint,
+  'priceSource' : PriceSource,
+  'priceUsable' : boolean,
+  'fundsCycles' : boolean,
+  'priceValidUntil' : Timestamp,
+  'priceFetchedAt' : Timestamp,
+  'treasuryConfigured' : boolean,
+  'liveRate' : [] | [bigint],
+  'symbol' : string,
+}
+export interface PaymentToMint {
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'payAmountGiven' : bigint,
+  'payUsdE8' : bigint,
+  'totalPayAmount' : bigint,
+  'mShareE6' : bigint,
+  'conversionCost' : bigint,
+  'payAmount' : bigint,
+  'rateValidUntil' : Timestamp,
+  'tttiAmount' : bigint,
+  'choice' : RemainderChoice,
+}
+export interface PaymentToMintArgs {
+  'token' : PayToken,
+  'payAmount' : bigint,
+  'targetPoolId' : [] | [PoolId],
+  'choice' : RemainderChoice,
+}
+export type PayoutError = { 'nothingToPay' : null } |
+  { 'payoutInProgress' : null } |
+  { 'noWallet' : null } |
+  { 'belowFee' : { 'fee' : bigint, 'held' : bigint } } |
+  { 'paused' : null };
+export type PayoutResult = { 'ok' : CreatorPayoutView } |
+  { 'err' : PayoutError };
+export interface PendingPotView {
+  'nextSharingAt' : Timestamp,
+  'pending0' : bigint,
+  'pending1' : bigint,
+  'sharingRunning' : boolean,
+  'dayStart' : Timestamp,
+  'poolId' : PoolId,
+}
+export type PermanentKind = { 'injected' : null } |
+  { 'accrued' : null } |
+  { 'rebalanced' : null } |
+  { 'waiting' : null } |
+  { 'failed' : null };
+export interface PermanentLogEntry {
+  'at' : Timestamp,
+  'id' : bigint,
+  'token' : DexToken,
+  'shares' : bigint,
+  'kind' : PermanentKind,
+  'otherAmount' : bigint,
+  'amount' : bigint,
+  'otherToken' : [] | [DexToken],
+  'route' : [] | [PermanentRoute],
+  'poolId' : [] | [PoolId],
+  'reason' : [] | [string],
+}
+export interface PermanentLogPage {
+  'total' : bigint,
+  'entries' : Array<PermanentLogEntry>,
+}
+export interface PermanentPoolSummary {
+  'lockedShares' : bigint,
+  'valueUsdE8' : [] | [bigint],
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'token0Symbol' : string,
+  'totalShares' : bigint,
+  'token1Symbol' : string,
+  'poolId' : PoolId,
+}
+export type PermanentRoute = { 'native' : PoolId } |
+  { 'icpswap' : Principal };
+export interface PermanentSection {
+  'journalEntries' : bigint,
+  'summary' : PermanentSummary,
+  'latestEntries' : Array<PermanentLogEntry>,
+}
+export interface PermanentSetAsideView {
+  'token' : DexToken,
+  'valueIcpE8s' : [] | [bigint],
+  'amount' : bigint,
+  'symbol' : string,
+}
+export interface PermanentSummary {
+  'maxDeviationBps' : bigint,
+  'setAside' : Array<PermanentSetAsideView>,
+  'totalLockedShares' : bigint,
+  'setAsideValueIcpE8s' : bigint,
+  'targetPoolId' : [] | [PoolId],
+  'pools' : Array<PermanentPoolSummary>,
+  'thresholdIcpE8s' : bigint,
+}
+export interface PoolCapRatioView {
+  'lockedShareScale' : bigint,
+  'capitalisationReference' : { 'targetPrice' : null },
+  'poolCount' : bigint,
+  'currentRatio' : [] | [bigint],
+  'consolidatedPriceUsdE8' : [] | [bigint],
+  'computedAt' : Timestamp,
+  'retainedRatio' : [] | [bigint],
+  'targetRatio' : bigint,
+  'samples' : bigint,
+  'averageRatio24h' : [] | [bigint],
+  'capitalisationUsdE8' : [] | [bigint],
+  'lockedShare' : bigint,
+  'poolsValueUsdE8' : [] | [bigint],
+  'circulatingTttiT' : bigint,
+  'capitalisationReferenceUsdE8' : bigint,
+  'ratioScale' : bigint,
+}
+export interface PoolDepth {
+  'usdE8' : [] | [bigint],
+  'basis' : DepthBasis,
+  'missingRate' : { 'token0' : boolean, 'token1' : boolean },
+}
+export type PoolId = bigint;
+export interface PoolIndicators {
+  'fees' : FeeSharing,
+  'liquidity' : LiquidityBreakdown,
+  'reserve0' : bigint,
+  'reserve1' : bigint,
+  'valueUsdE8' : [] | [bigint],
+  'unlock' : UnlockSchedule,
+  'isOpen' : boolean,
+  'concentration' : Concentration,
+  'token0Symbol' : string,
+  'depth' : Depth,
+  'activity' : Activity,
+  'token1Symbol' : string,
+  'poolId' : PoolId,
+}
+export type PoolKind = { 'tttiPair' : null } |
+  { 'utilityPair' : null };
+export interface PoolMinimums {
+  'token0' : [] | [bigint],
+  'token1' : [] | [bigint],
+}
+export interface PoolPrice {
+  'tokenPerTtti' : [] | [bigint],
+  'usdPerTtti' : [] | [bigint],
+  'reserveToken' : bigint,
+  'reserveTtti' : bigint,
+}
+export type PoolSide = { 'token0' : null } |
+  { 'token1' : null };
+export interface PoolSpread {
+  'status' : SpreadStatus,
+  'priceUsdE8' : [] | [bigint],
+  'exceedsThreshold' : boolean,
+  'spreadBps' : [] | [bigint],
+  'counterSymbol' : string,
+  'referencePriceUsdE8' : [] | [bigint],
+  'poolId' : PoolId,
+}
+export interface PoolSpreadAlert {
+  'consolidatedPriceUsdE8' : bigint,
+  'computedAt' : Timestamp,
+  'thresholdBps' : bigint,
+  'poolPriceUsdE8' : bigint,
+  'spreadBps' : bigint,
+  'counterSymbol' : string,
+  'poolId' : PoolId,
+  'positionIds' : Array<PositionId>,
+}
+export interface PoolSpreadReport {
+  'consolidatedPriceUsdE8' : [] | [bigint],
+  'computedAt' : Timestamp,
+  'thresholdBps' : bigint,
+  'pools' : Array<PoolSpread>,
+}
+export type PoolStatus = { 'filling' : null } |
+  { 'active' : null } |
+  { 'removed' : null };
+export interface PoolTokenView {
+  'decimals' : number,
+  'ledgerId' : Principal,
+  'isTttiT' : boolean,
+  'symbol' : string,
+}
+export interface PoolView {
+  'id' : PoolId,
+  'approvalStatement' : [] | [string],
+  'status' : PoolStatus,
+  'guaranteedDepth' : GuaranteedDepth,
+  'subaccountText' : string,
+  'thresholdMeasuredUsdE8' : [] | [bigint],
+  'requestId' : [] | [RequestId],
+  'minimumLocked' : PoolMinimums,
+  'feeBps' : bigint,
+  'acceptsWithdrawals' : boolean,
+  'lockedShares' : bigint,
+  'kind' : PoolKind,
+  'acceptsSwaps' : boolean,
+  'createdAt' : Timestamp,
+  'reserve0' : bigint,
+  'reserve1' : bigint,
+  'launchMinimumTotalUsdE8' : bigint,
+  'subaccount' : Uint8Array,
+  'feeTier' : FeeTier,
+  'thresholdBasis' : ThresholdBasis,
+  'minimumsSet' : boolean,
+  'acceptsDeposits' : boolean,
+  'gauge' : UsdGauge,
+  'newPairBadgeActive' : boolean,
+  'token0' : PoolTokenView,
+  'token1' : PoolTokenView,
+  'firstDepositMinimum' : PoolMinimums,
+  'lockedSharesStatement' : string,
+  'protocolFee0' : bigint,
+  'protocolFee1' : bigint,
+  'spread' : [] | [PoolSpread],
+  'swapThresholdUsdE8' : bigint,
+  'poolAccount' : DexAccount,
+  'removedAt' : [] | [Timestamp],
+  'depth' : PoolDepth,
+  'totalShares' : bigint,
+  'newPairBadgeUntil' : [] | [Timestamp],
+  'removal' : RemovalView,
+  'swapState' : SwapState,
+}
+export interface PositionBonusWeight {
+  'weight' : bigint,
+  'valueIcpE8s' : bigint,
+  'positionId' : bigint,
+  'remainingLockNs' : bigint,
+  'poolId' : PoolId,
+}
+export type PositionId = bigint;
+export interface PositionLendingView {
+  'exitRank' : [] | [bigint],
+  'unlentTtti' : bigint,
+  'pending' : bigint,
+  'seniorityNs' : bigint,
+  'earnedTotal' : bigint,
+  'ttti' : bigint,
+  'positionId' : bigint,
+  'lentTtti' : bigint,
+  'capacityUsdE8' : bigint,
+  'withdrawTtti' : bigint,
+  'multiplierBps' : bigint,
+  'exitWithdraws' : boolean,
+  'engagedAt' : [] | [Timestamp],
+  'engaged' : boolean,
+}
+export interface PositionView {
+  'id' : PositionId,
+  'feesCollected0' : bigint,
+  'feesCollected1' : bigint,
+  'isCreator' : boolean,
+  'shares' : bigint,
+  'owner' : Principal,
+  'createdAt' : Timestamp,
+  'locked' : boolean,
+  'unlockAt' : Timestamp,
+  'unlocked' : boolean,
+  'lockDurationNs' : bigint,
+  'mintShareE6' : bigint,
+  'remainingNs' : bigint,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'withdrawable' : boolean,
+  'token0Symbol' : string,
+  'lockStartedAt' : Timestamp,
+  'seniorityMultiplierBps' : bigint,
+  'relayReceivedNs' : bigint,
+  'token1Symbol' : string,
+  'poolId' : PoolId,
+}
+export interface PotSliceReport {
+  'more' : boolean,
+  'paid0' : bigint,
+  'paid1' : bigint,
+  'phase' : SharingPhase,
+  'processed' : bigint,
+  'poolId' : PoolId,
+}
+export interface Prepared {
+  'q' : bigint,
+  'creator' : bigint,
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'pooledTtti' : bigint,
+  'dust' : bigint,
+  'lockedTtti' : bigint,
+  'lockedToken' : bigint,
+  'rateSource' : PriceSource,
+  'payUsdE8' : bigint,
+  'ledgerFee' : bigint,
+  'guarantee' : bigint,
+  'positionToken' : bigint,
+  'mShareE6' : bigint,
+  'conversionCost' : bigint,
+  'payAmount' : bigint,
+  'choice' : RemainderChoice,
+  'handTtti' : bigint,
+  'validUntil' : bigint,
+}
+export interface PriceError { 'at' : Timestamp, 'message' : string }
 export type PriceResult = { 'Ok' : IcpPrice } |
   { 'Err' : string };
 export type PriceSource = { 'none' : null } |
   { 'coinbase' : null } |
   { 'coingecko' : null };
+export interface ProtocolLiquidityView {
+  'shares' : bigint,
+  'fromTreasury0' : bigint,
+  'fromTreasury1' : bigint,
+  'lastAddedAt' : [] | [Timestamp],
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'fromFees0' : bigint,
+  'fromFees1' : bigint,
+  'token0Symbol' : string,
+  'totalShares' : bigint,
+  'token1Symbol' : string,
+  'poolId' : PoolId,
+}
+export interface PublicBoard {
+  'creator' : CreatorSection,
+  'cycles' : CyclesSection,
+  'permanentLiquidity' : PermanentSection,
+}
+export interface PublicDexPause {
+  'reasonToken' : [] | [DexToken],
+  'paused' : boolean,
+}
 export interface PublicTreasuryInfo {
-  'mode' : TreasuryMode,
+  'tokenAccounts' : Array<TokenAccountInfo>,
   'icpAccount' : Account,
-  'marginBps' : bigint,
+}
+export interface PurchaseAcknowledgement {
+  'accepted' : boolean,
+  'acceptedAt' : [] | [AcknowledgedAt],
 }
 export interface PurchaseError {
   'code' : PurchaseErrorCode,
   'message' : string,
   'conversion' : [] | [Conversion],
 }
-export type PurchaseErrorCode = { 'salesPaused' : null } |
-  { 'priceUnavailable' : null } |
-  { 'icpLedgerError' : null } |
+export type PurchaseErrorCode = {
+    'insufficientBalance' : { 'token' : PayToken, 'balance' : bigint }
+  } |
+  { 'saleComplete' : null } |
+  { 'salesPaused' : null } |
+  { 'priceUnavailable' : { 'token' : PayToken } } |
   { 'deliveryFailedRefunded' : null } |
+  {
+    'ledgerMismatch' : {
+      'token' : PayToken,
+      'expectedDecimals' : number,
+      'actualDecimals' : number,
+      'expectedFee' : bigint,
+      'actualFee' : bigint,
+    }
+  } |
   { 'belowMinimum' : { 'minimumTtti' : bigint, 'requestedTtti' : bigint } } |
   { 'notConfigured' : null } |
   { 'deliveryFailedRefundFailed' : null } |
-  { 'presaleComplete' : null } |
+  { 'tokenNotConfigured' : { 'token' : PayToken } } |
+  { 'replacedByLiquidityMint' : null } |
   { 'anonymousCaller' : null } |
   {
     'aboveRemaining' : {
-      'maximumIcpE8s' : bigint,
+      'token' : PayToken,
+      'maximumPayAmount' : bigint,
       'maximumTtti' : bigint,
       'requestedTtti' : bigint,
     }
   } |
-  { 'priceMoved' : { 'requiredIcpE8s' : bigint, 'maxIcpE8s' : bigint } } |
-  { 'transfersFrozen' : null } |
-  { 'insufficientIcp' : { 'balance' : bigint } } |
+  { 'receivingWalletNotConfigured' : { 'token' : PayToken } } |
+  { 'ledgerError' : { 'token' : PayToken } } |
   { 'invalidAmount' : null } |
-  { 'autoDepositsDisabled' : null } |
-  { 'approvalMissing' : { 'allowance' : bigint } };
+  { 'purchaseInProgress' : null } |
+  { 'acknowledgementRequired' : null } |
+  { 'approvalMissing' : { 'token' : PayToken, 'allowance' : bigint } };
 export type PurchaseResult = { 'Ok' : Conversion } |
   { 'Err' : PurchaseError };
-export interface Result { 'hasMore' : boolean, 'rows' : Array<Array<Cell>> }
-export type Result__1 = { 'ok' : null } |
-  { 'err' : Error };
-export type SetFeeResult = { 'ok' : null } |
+export interface PurchaseTrace {
+  'n' : bigint,
+  'token' : PayToken,
+  'memo' : Uint8Array,
+  'reserved' : bigint,
+  'buyer' : Principal,
+  'created_at_time' : bigint,
+  'amount' : bigint,
+}
+export type Quantity = { 'baseUnits' : bigint } |
+  { 'decimal' : string };
+export interface QuoteArgs {
+  'token' : PayToken,
+  'targetPoolId' : [] | [PoolId],
+  'choice' : RemainderChoice,
+  'amount' : MintAmount,
+}
+export type RateE8 = bigint;
+export interface RateUse {
+  'n' : bigint,
+  'ref' : bigint,
+  'usedAt' : Timestamp,
+  'kind' : RateUseKind,
+  'rate' : FreshRate,
+}
+export type RateUseKind = { 'mint' : null } |
+  { 'auctionSettlement' : null } |
+  { 'redemption' : null };
+export interface Ratio { 'numerator' : bigint, 'denominator' : bigint }
+export type ReadStage = { 'reread' : null } |
+  { 'payout' : null };
+export type ReadingMethod = { 'spot' : null } |
+  { 'quote' : null };
+export type ReadingOutcome = {
+    'ok' : { 'method' : ReadingMethod, 'counterPerTttiE8' : bigint }
+  } |
+  { 'failed' : { 'step' : ReadingStep, 'detail' : [] | [string] } };
+export type ReadingStep = { 'metadata' : null } |
+  { 'quote' : null } |
+  { 'reserve' : null } |
+  { 'poolLookup' : null } |
+  { 'spotPrice' : null };
+export type ReceivingWalletResult = { 'ok' : ReceivingWalletView } |
+  { 'err' : TreasuryError };
+export interface ReceivingWalletView {
+  'token' : PayToken,
+  'setAt' : [] | [Timestamp],
+  'setBy' : [] | [Principal],
+  'accountText' : [] | [string],
+  'wallet' : [] | [Account],
+}
+export type ReceivingWalletsResult = { 'ok' : Array<ReceivingWalletView> } |
+  { 'err' : TreasuryError };
+export type ReconcileError = { 'notPaused' : null } |
+  { 'openTraces' : null } |
+  { 'purchaseInFlight' : null } |
+  { 'notAdmin' : null };
+export type RecoveryAction = { 'none' : null } |
+  { 'finishMint' : null } |
+  { 'refund' : null };
+export interface RedeemQuote {
+  'parityUsdE8' : bigint,
+  'tttiAllowanceRequired' : bigint,
+  'netPayoutUsdE8' : bigint,
+  'leftAside' : Array<ReserveLeftAsideLine>,
+  'reservePerTtti' : [] | [bigint],
+  'rule' : ReserveRedeemRule,
+  'payoutUsdE8' : bigint,
+  'tttiNetAmount' : bigint,
+  'circulationOutside' : bigint,
+  'tttiTransferFee' : bigint,
+  'tttiAmount' : bigint,
+  'proportionalUsdE8' : bigint,
+  'payouts' : Array<ReservePayoutLine>,
+  'reserveUsdE8' : bigint,
+}
+export interface RedeemResult {
+  'leftAside' : Array<ReserveLeftAsideLine>,
+  'redemptions' : Array<Redemption>,
+}
+export interface Redemption {
+  'id' : RedemptionId,
+  'status' : DexTransferStatus,
+  'rateUsdE8' : [] | [bigint],
+  'token' : PayToken,
+  'netAmount' : bigint,
+  'owner' : Principal,
+  'createdAt' : Timestamp,
+  'thirdPartyFee' : bigint,
+  'account' : Account,
+  'tttiAmount' : bigint,
+  'tttiPullBlock' : [] | [bigint],
+  'payout' : DexTransferAttempt,
+}
+export type RedemptionId = bigint;
+export interface ReferenceCheck {
+  'withinBand' : boolean,
+  'expected' : [] | [Ratio],
+  'deviationBps' : [] | [bigint],
+  'toleranceBps' : bigint,
+  'applicable' : boolean,
+  'unavailable' : [] | [ReferenceUnavailable],
+}
+export interface ReferencePrice {
+  'computedAt' : Timestamp,
+  'expected' : [] | [Ratio],
+  'kind' : PoolKind,
+  'available' : boolean,
+  'toleranceBps' : bigint,
+  'ratesValid' : boolean,
+  'tttiPriceUsdE8' : [] | [bigint],
+  'sources' : Array<ReferenceSource>,
+  'poolId' : PoolId,
+  'unavailable' : [] | [ReferenceUnavailable],
+}
+export interface ReferenceReading {
+  'counter' : DexToken,
+  'poolCanister' : [] | [Principal],
+  'outcome' : ReadingOutcome,
+  'readAt' : Timestamp,
+}
+export type ReferenceReadingEntry = { 'read' : ReferenceReading } |
+  { 'notReadYet' : { 'counter' : DexToken } };
+export interface ReferenceSource {
+  'depthUsdE8' : bigint,
+  'weightBps' : bigint,
+  'counter' : DexToken,
+  'kind' : ReferenceSourceKind,
+  'sourceLabel' : string,
+  'tttiPriceUsdE8' : bigint,
+  'poolId' : [] | [PoolId],
+  'readAt' : Timestamp,
+}
+export type ReferenceSourceKind = { 'native' : null } |
+  { 'icpswap' : null };
+export type ReferenceUnavailable = {
+    'rateUnavailable' : { 'token0' : boolean, 'token1' : boolean }
+  } |
+  { 'noReadableSource' : null };
+export type RefusePairError = { 'notAuthorized' : null } |
+  { 'requestNotFound' : null } |
+  { 'reasonTooLong' : { 'max' : bigint } } |
+  { 'reasonRequired' : null } |
+  { 'notPending' : null };
+export interface RelayOutcome {
+  'weight' : bigint,
+  'shortenedWeight' : bigint,
+  'positionsFreed' : bigint,
+  'relayWeight' : bigint,
+  'positionsShortened' : bigint,
+}
+export type RemainderChoice = { 'pool' : null } |
+  { 'wallet' : null };
+export type RemovalView = {
+    'cancelled' : {
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'cancelledAt' : Timestamp,
+      'reason' : string,
+    }
+  } |
+  { 'none' : null } |
+  {
+    'completed' : {
+      'completedAt' : Timestamp,
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : string,
+    }
+  } |
+  {
+    'announced' : {
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : string,
+    }
+  } |
+  {
+    'executing' : {
+      'startedAt' : Timestamp,
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : string,
+    }
+  };
+export type RemoveLiquidityError = { 'awaitingRelay' : { 'rank' : bigint } } |
+  { 'notPositionOwner' : null } |
+  { 'poolNotFound' : null } |
+  { 'anonymous' : null } |
+  { 'operationInProgress' : null } |
+  { 'positionLocked' : { 'unlockAt' : Timestamp } } |
+  { 'positionNotFound' : null };
+export interface RemoveLiquidityResult {
+  'shares' : bigint,
+  'pool' : PoolView,
+  'positionId' : PositionId,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'poolId' : PoolId,
+}
+export interface RemoveLiquidityToWalletResult {
+  'shares' : bigint,
+  'pool' : PoolView,
+  'positionId' : PositionId,
+  'send0' : WalletSendOutcome,
+  'send1' : WalletSendOutcome,
+  'amount0' : bigint,
+  'amount1' : bigint,
+  'poolId' : PoolId,
+}
+export type RemovePairError = { 'notAuthorized' : null } |
+  { 'alreadyRemoved' : null } |
+  { 'reasonTooLong' : { 'maximumChars' : bigint } } |
+  { 'poolNotFound' : null } |
+  { 'alreadyAnnounced' : { 'effectiveAt' : Timestamp } } |
+  { 'reasonEmpty' : null };
+export interface RepayLineOutcome {
+  'token' : PayToken,
+  'amount' : bigint,
+  'outcome' : { 'ok' : { 'block' : bigint } } |
+    { 'failed' : string },
+}
+export interface RepayQuote {
+  'closes' : boolean,
+  'collateralReturned' : bigint,
+  'valueUsdE8' : bigint,
+  'lines' : Array<TokenAmount>,
+}
+export interface RepayResult {
+  'closed' : boolean,
+  'collateralBlock' : [] | [bigint],
+  'collateralReturned' : bigint,
+  'loan' : [] | [LoanView],
+  'lines' : Array<RepayLineOutcome>,
+  'repaidUsdE8' : bigint,
+}
+export interface RequestChecks {
+  'metadataRead' : boolean,
+  'pairUnique' : boolean,
+  'icrc1' : boolean,
+  'icrc2' : boolean,
+  'copiedSymbolOf' : [] | [string],
+}
+export type RequestId = bigint;
+export interface RequestPairArgs {
+  'ledgerId' : Principal,
+  'counter' : CounterToken,
+  'feeTier' : FeeTier,
+  'message' : string,
+  'payToken' : DexToken,
+}
+export type RequestPairError = { 'payTokenNotAccepted' : string } |
+  { 'depositFailed' : string } |
+  { 'tooManyPending' : { 'max' : bigint } } |
+  { 'messageTooLong' : { 'max' : bigint } } |
+  { 'missingStandards' : { 'icrc1' : boolean, 'icrc2' : boolean } } |
+  { 'insufficientFunds' : { 'balance' : bigint } } |
+  { 'insufficientAllowance' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'anonymous' : null } |
+  { 'rateUnavailable' : string } |
+  { 'ledgerUnreachable' : string } |
+  { 'metadataUnavailable' : string } |
+  { 'invalidToken' : string } |
+  { 'unknownCounterToken' : null } |
+  { 'requestInProgress' : null } |
+  { 'cooldown' : { 'until' : Timestamp } } |
+  {
+    'pairExists' : { 'requestId' : [] | [RequestId], 'poolId' : [] | [PoolId] }
+  };
+export type RequestStatus = { 'pending' : null } |
+  { 'approved' : { 'at' : Timestamp, 'poolId' : PoolId } } |
+  { 'refused' : { 'at' : Timestamp, 'reason' : string } };
+export interface RequestedToken {
+  'fee' : bigint,
+  'decimals' : number,
+  'ledgerId' : Principal,
+  'name' : string,
+  'symbol' : string,
+}
+export interface ReserveAlert {
+  'at' : Timestamp,
+  'id' : bigint,
+  'accountsCompared' : bigint,
+  'message' : string,
+  'accountsToCompare' : bigint,
+  'runId' : bigint,
+}
+export type ReserveBinding = { 'floor' : null } |
+  { 'dailyAverage' : null } |
+  { 'consolidated' : null };
+export interface ReserveBreakdown {
+  'floorUsdE8' : bigint,
+  'binding' : ReserveBinding,
+  'dailyAverageUsdE8' : [] | [bigint],
+  'consolidatedUsdE8' : [] | [bigint],
+  'reserveUsdE8' : bigint,
+}
+export interface ReserveCheck {
+  'lastSuccessAt' : [] | [Timestamp],
+  'results' : Array<TokenReserveResult>,
+  'error' : [] | [LastError],
+  'checkedAt' : Timestamp,
+}
+export interface ReserveCheckView {
+  'lastSuccessAt' : [] | [Timestamp],
+  'results' : Array<TokenReserveResult>,
+  'error' : [] | [LastError],
+  'progress' : ReserveProgress,
+  'accounts' : Array<AccountResult>,
+  'checkedAt' : Timestamp,
+}
+export interface ReserveConversionQuote {
+  'maxDeviationBps' : bigint,
+  'applies' : boolean,
+  'conversionInput' : bigint,
+  'reserveToken' : PayToken,
+  'reserveAmount' : bigint,
+  'conversionCost' : bigint,
+  'route' : [] | [Route],
+}
+export interface ReserveCoverage {
+  'fillBps' : bigint,
+  'totalCycles' : bigint,
+  'rateKnown' : boolean,
+  'yearTargetE8s' : [] | [bigint],
+  'monthlyConsumptionCycles' : bigint,
+  'dailyConsumptionCycles' : bigint,
+  'yearTargetCycles' : bigint,
+  'monthsCoveredX100' : bigint,
+}
+export interface ReserveCoverageView {
+  'redemptionValuePerTtti' : [] | [bigint],
+  'coverageE8' : [] | [bigint],
+  'requiredUsdE8' : bigint,
+  'bookValueUsdE8' : bigint,
+  'circulationOutside' : bigint,
+  'shortfallUsdE8' : bigint,
+  'redemptionGapPerTtti' : [] | [bigint],
+  'shortfall' : boolean,
+  'perToken' : Array<CoverageTokenLine>,
+  'marketValueUsdE8' : bigint,
+  'coverageBps' : [] | [bigint],
+  'dropUsdE8' : bigint,
+}
+export interface ReserveFillLine {
+  'decimals' : bigint,
+  'rateUsdE8' : [] | [bigint],
+  'token' : PayToken,
+  'coverageValueUsdE8' : [] | [bigint],
+  'valueUsdE8' : [] | [bigint],
+  'ledgerFee' : bigint,
+  'approveAmount' : [] | [bigint],
+  'coverageApproveAmount' : [] | [bigint],
+  'avgEntryRateUsdE8' : bigint,
+  'coverageAmount' : [] | [bigint],
+  'amount' : [] | [bigint],
+}
+export interface ReserveFillView {
+  'coverageShortfallUsdE8' : bigint,
+  'requiredUsdE8' : bigint,
+  'bookValueUsdE8' : bigint,
+  'lines' : Array<ReserveFillLine>,
+  'coverageShortfall' : boolean,
+  'shortfallUsdE8' : bigint,
+  'coverageBps' : [] | [bigint],
+  'reserveUsdE8' : bigint,
+}
+export interface ReserveGapView {
+  'coverageShortfallUsdE8' : bigint,
+  'requiredUsdE8' : bigint,
+  'bookValueUsdE8' : bigint,
+  'circulationOutside' : bigint,
+  'coverageShortfall' : boolean,
+  'shortfallUsdE8' : bigint,
+  'coverageBps' : [] | [bigint],
+  'reserveUsdE8' : bigint,
+}
+export interface ReserveLeftAsideLine {
+  'token' : PayToken,
+  'valueUsdE8' : bigint,
+  'ledgerFee' : bigint,
+  'amount' : bigint,
+}
+export interface ReservePayoutLine {
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'netAmount' : bigint,
+  'valueUsdE8' : bigint,
+  'ledgerFee' : bigint,
+  'netValueUsdE8' : bigint,
+  'amount' : bigint,
+}
+export type ReservePhase = { 'idle' : null } |
+  { 'finished' : null } |
+  { 'inProgress' : null };
+export interface ReserveProgress {
+  'unreadable' : bigint,
+  'startedAt' : [] | [Timestamp],
+  'active' : boolean,
+  'accountsCompared' : bigint,
+  'excludedZero' : bigint,
+  'accountIndex' : bigint,
+  'targetIndex' : bigint,
+  'totalBatches' : bigint,
+  'lastBatchAt' : [] | [Timestamp],
+  'batch' : bigint,
+  'alertDecided' : boolean,
+  'phase' : ReservePhase,
+  'targetCount' : bigint,
+  'accountsToCompare' : bigint,
+  'runId' : bigint,
+  'batchSize' : bigint,
+}
+export interface ReserveRead {
+  'at' : Timestamp,
+  'gap' : bigint,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : bigint,
+  'real' : bigint,
+  'compared' : boolean,
+  'stage' : ReadStage,
+  'covered' : boolean,
+  'debit' : bigint,
+  'paying' : bigint,
+  'accountLabel' : string,
+}
+export type ReserveRedeemRule = { 'reserveShare' : null } |
+  { 'parity' : null };
+export type ReserveStatus = { 'ok' : null } |
+  { 'surplus' : null } |
+  { 'shortfall' : null };
+export interface ReserveTokenLine {
+  'rateUsdE8' : [] | [bigint],
+  'token' : PayToken,
+  'balance' : bigint,
+  'valueUsdE8' : bigint,
+}
+export interface ReserveTopUp {
+  'at' : Timestamp,
+  'id' : bigint,
+  'token' : PayToken,
+  'admin' : Principal,
+  'block' : bigint,
+  'amount' : bigint,
+}
+export type ReserveTopUpError = { 'callFailed' : string } |
+  { 'amountTooSmall' : null } |
+  { 'insufficientFunds' : { 'balance' : bigint } } |
+  { 'insufficientAllowance' : { 'required' : bigint, 'allowance' : bigint } } |
+  { 'transferInProgress' : null } |
+  { 'ledgerError' : string } |
+  { 'notAdmin' : null };
+export interface ReserveView {
+  'lentUsdE8' : bigint,
+  'reservePerTtti' : [] | [bigint],
+  'lent' : Array<ReserveTokenLine>,
+  'requiredUsdE8' : bigint,
+  'circulationOutside' : bigint,
+  'shortfallUsdE8' : bigint,
+  'legacyPending' : Array<LegacyGuaranteeBalance>,
+  'perToken' : Array<ReserveTokenLine>,
+  'liquidUsdE8' : bigint,
+  'invariantHolds' : boolean,
+  'reserveUsdE8' : bigint,
+}
+export interface ReserveWithdrawal {
+  'blockIndex' : bigint,
+  'timestamp' : Timestamp,
+  'amountE8s' : bigint,
+}
+export interface ReservedReconciliation {
+  'by' : Principal,
+  'reconciledAt' : bigint,
+  'previousReserved' : bigint,
+}
+export type Result = { 'ok' : DexTransferView } |
+  { 'err' : DexWithdrawError };
+export type Result_1 = { 'ok' : Contact } |
+  { 'err' : AddressBookError };
+export type Result_10 = { 'ok' : Array<TokenState> } |
+  { 'err' : { 'notAdmin' : null } };
+export type Result_11 = { 'ok' : PairRequestView } |
+  { 'err' : RequestPairError };
+export type Result_12 = { 'ok' : RepayResult } |
+  { 'err' : LoanError };
+export type Result_13 = { 'ok' : PoolView } |
+  { 'err' : RemovePairError };
+export type Result_14 = { 'ok' : RemoveLiquidityToWalletResult } |
+  { 'err' : RemoveLiquidityError };
+export type Result_15 = { 'ok' : RemoveLiquidityResult } |
+  { 'err' : RemoveLiquidityError };
+export type Result_16 = { 'ok' : PairRequestView } |
+  { 'err' : RefusePairError };
+export type Result_17 = { 'ok' : FxRatesView } |
   { 'err' : string };
+export type Result_18 = { 'ok' : RedeemResult } |
+  { 'err' : GuaranteeError };
+export type Result_19 = { 'ok' : ReservedReconciliation } |
+  { 'err' : ReconcileError };
+export type Result_2 = { 'ok' : ReserveTopUp } |
+  { 'err' : ReserveTopUpError };
+export type Result_20 = { 'ok' : SwapQuote } |
+  { 'err' : SwapError };
+export type Result_21 = { 'ok' : RepayQuote } |
+  { 'err' : LoanError };
+export type Result_22 = { 'ok' : LiquidityMintQuote } |
+  { 'err' : LiquidityMintError };
+export type Result_23 = { 'ok' : RedeemQuote } |
+  { 'err' : GuaranteeError };
+export type Result_24 = { 'ok' : BorrowQuote } |
+  { 'err' : LoanError };
+export type Result_25 = { 'ok' : DepositQuote } |
+  { 'err' : BidError };
+export type Result_26 = { 'ok' : AddLiquidityQuote } |
+  { 'err' : AddLiquidityError };
+export type Result_27 = { 'ok' : Bid } |
+  { 'err' : BidError };
+export type Result_28 = { 'ok' : Auction } |
+  { 'err' : OpenAuctionError };
+export type Result_29 = { 'ok' : LiquidityMintResult } |
+  { 'err' : LiquidityMintError };
+export type Result_3 = { 'ok' : SwapResult } |
+  { 'err' : SwapError };
+export type Result_30 = { 'ok' : Array<Contact> } |
+  { 'err' : AddressBookError };
+export type Result_31 = { 'ok' : LendResult } |
+  { 'err' : LoanError };
+export type Result_32 = { 'ok' : TttiToPay } |
+  { 'err' : LiquidityMintError };
+export type Result_33 = { 'ok' : MintPoolPreview } |
+  { 'err' : LiquidityMintError };
+export type Result_34 = { 'ok' : PaymentToMint } |
+  { 'err' : LiquidityMintError };
+export type Result_35 = { 'ok' : DexReserveStatus } |
+  { 'err' : DexReserveError };
+export type Result_36 = { 'ok' : IndicatorsStatus } |
+  { 'err' : DexIndicatorsError };
+export type Result_37 = { 'ok' : ExtendLockResult } |
+  { 'err' : ExtendLockError };
+export type Result_38 = { 'ok' : PositionLendingView } |
+  { 'err' : LoanError };
+export type Result_39 = { 'ok' : DexTransferView } |
+  { 'err' : DexDepositError };
+export type Result_4 = { 'ok' : StopLendingResult } |
+  { 'err' : LoanError };
+export type Result_40 = { 'ok' : null } |
+  { 'err' : AddressBookError };
+export type Result_41 = { 'ok' : Array<LegacyConversion> } |
+  { 'err' : GuaranteeError };
+export type Result_42 = { 'ok' : Check } |
+  { 'err' : ReviewError };
+export type Result_43 = { 'ok' : PoolView } |
+  { 'err' : CancelRemovalError };
+export type Result_44 = { 'ok' : BorrowResult } |
+  { 'err' : LoanError };
+export type Result_45 = { 'ok' : PoolView } |
+  { 'err' : ApprovePairError };
+export type Result_46 = { 'ok' : AddLiquidityResult } |
+  { 'err' : AddLiquidityError };
+export type Result_47 = { 'ok' : null } |
+  { 'err' : Error };
+export type Result_5 = { 'ok' : SettleReport } |
+  { 'err' : SettleError };
+export type Result_6 = { 'ok' : PoolView } |
+  { 'err' : SetMinimumsError };
+export type Result_7 = { 'ok' : Array<TokenState> } |
+  { 'err' : { 'alreadyRunning' : null } | { 'notAdmin' : null } };
+export type Result_8 = { 'ok' : ReserveCheckView } |
+  { 'err' : DexReserveError };
+export type Result_9 = { 'ok' : DexPauseView } |
+  { 'err' : DexReserveError };
+export interface Result__1 { 'hasMore' : boolean, 'rows' : Array<Array<Cell>> }
+export interface ResumeRecord { 'at' : Timestamp, 'by' : Principal }
+export type ReviewError = { 'automated' : null } |
+  { 'notFound' : null } |
+  { 'notAdmin' : null } |
+  { 'notApplicable' : null } |
+  { 'notUnderReview' : null };
+export interface ReviewFilter {
+  'token' : [] | [DexToken],
+  'kinds' : Array<TransferKind>,
+}
+export type ReviewResult = { 'ok' : null } |
+  { 'err' : ReviewError };
+export type Route = { 'native' : { 'poolId' : PoolId } } |
+  { 'icpswap' : { 'poolCanisterId' : Principal } };
+export interface RouteAlternative {
+  'fees' : RouteFees,
+  'amountOut' : bigint,
+  'route' : Route,
+}
+export type RouteError = {
+    'insufficientBalance' : {
+      'token' : DexToken,
+      'available' : bigint,
+      'required' : bigint,
+    }
+  } |
+  { 'routeMismatch' : { 'expected' : Route } } |
+  { 'sameToken' : null } |
+  { 'noRouteAvailable' : null } |
+  { 'deadlineTooFar' : { 'maximum' : Timestamp } } |
+  { 'invalidSlippage' : { 'maximumBps' : bigint } } |
+  { 'outcomeUnknown' : { 'id' : bigint } } |
+  { 'zeroAmount' : null } |
+  { 'anonymous' : null } |
+  { 'operationInProgress' : null } |
+  { 'slippageExceeded' : { 'amountOut' : bigint, 'minAmountOut' : bigint } } |
+  {
+    'icpswapFailed' : {
+      'id' : bigint,
+      'message' : string,
+      'fundsReturned' : boolean,
+    }
+  } |
+  { 'pairNotFound' : null } |
+  { 'deadlineExceeded' : { 'now' : Timestamp, 'deadline' : Timestamp } } |
+  { 'pairRemoved' : null };
+export type RouteFees = { 'native' : { 'fee' : bigint, 'feeBps' : bigint } } |
+  {
+    'icpswap' : {
+      'icpswapFeeBps' : bigint,
+      'protocolFee' : bigint,
+      'protocolPermanentShare' : bigint,
+      'protocolFeeBps' : bigint,
+      'icpswapFee' : bigint,
+      'protocolLpShare' : bigint,
+    }
+  };
+export type RouteReason = { 'nativeUnavailable' : null } |
+  { 'bestAmount' : null } |
+  { 'icpswapUnavailable' : null };
+export interface RoutedQuote {
+  'tokenIn' : DexToken,
+  'slippageBps' : bigint,
+  'tokenOut' : DexToken,
+  'fees' : RouteFees,
+  'amountIn' : bigint,
+  'minimumReceived' : bigint,
+  'quotedAt' : Timestamp,
+  'nativePoolId' : [] | [PoolId],
+  'amountOut' : bigint,
+  'alternative' : [] | [RouteAlternative],
+  'maxDeadline' : Timestamp,
+  'route' : Route,
+  'reason' : RouteReason,
+}
+export interface RoutedQuoteArgs {
+  'tokenIn' : DexToken,
+  'slippageBps' : bigint,
+  'tokenOut' : DexToken,
+  'amountIn' : bigint,
+}
+export interface RoutedSwap {
+  'id' : bigint,
+  'status' : RoutedSwapStatus,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'owner' : Principal,
+  'fees' : RouteFees,
+  'move' : [] | [DexTransferAttempt],
+  'createdAt' : Timestamp,
+  'deadline' : Timestamp,
+  'amountIn' : bigint,
+  'updatedAt' : Timestamp,
+  'stage' : RoutedSwapStage,
+  'zeroForOne' : boolean,
+  'nativePoolId' : [] | [PoolId],
+  'amountOut' : bigint,
+  'lastError' : [] | [string],
+  'minAmountOut' : bigint,
+  'route' : Route,
+}
+export interface RoutedSwapArgs {
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'deadline' : Timestamp,
+  'amountIn' : bigint,
+  'minAmountOut' : bigint,
+  'route' : Route,
+}
+export interface RoutedSwapResult {
+  'id' : bigint,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'fees' : RouteFees,
+  'amountIn' : bigint,
+  'amountOut' : bigint,
+  'route' : Route,
+}
+export type RoutedSwapStage = { 'depositing' : null } |
+  { 'done' : null } |
+  { 'movingIn' : null } |
+  { 'withdrawing' : null } |
+  { 'swapping' : null } |
+  { 'recorded' : null };
+export type RoutedSwapStatus = { 'reviewedArrived' : bigint } |
+  { 'reviewedNotArrived' : null } |
+  { 'completed' : null } |
+  { 'failedReturned' : string } |
+  { 'needsReview' : null } |
+  { 'inProgress' : null };
+export type RouterAdminError = { 'notAuthorized' : null };
+export interface RouterFeeTotals {
+  'collected0' : bigint,
+  'collected1' : bigint,
+  'lpPaid0' : bigint,
+  'lpPaid1' : bigint,
+  'lpSetAside0' : bigint,
+  'lpSetAside1' : bigint,
+  'permanent0' : bigint,
+  'permanent1' : bigint,
+  'poolId' : PoolId,
+}
+export interface RouterFeeView {
+  'setAside' : RouterSetAside,
+  'totals' : RouterFeeTotals,
+}
+export interface RouterSetAside { 'amount0' : bigint, 'amount1' : bigint }
+export interface SaleStatus {
+  'minPurchase' : bigint,
+  'tokenPriceUsd' : bigint,
+  'salesPaused' : boolean,
+  'priceUsdE8' : bigint,
+  'sold' : bigint,
+  'reserved' : bigint,
+  'cyclesFeeBps' : bigint,
+  'payTokens' : Array<PayTokenStatus>,
+  'totalSupply' : bigint,
+  'priceSource' : PriceSource,
+  'available' : bigint,
+  'complete' : boolean,
+  'priceUsable' : boolean,
+  'mintEnded' : boolean,
+  'feeAccountBalance' : bigint,
+  'priceValidUntil' : Timestamp,
+  'remainderE8s' : bigint,
+  'priceFetchedAt' : Timestamp,
+  'liveRate' : [] | [bigint],
+  'maxSupply' : bigint,
+  'mintableRemaining' : bigint,
+}
+export interface SecondSourceObservation {
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usdE8' : bigint,
+}
+export interface SetAsideView {
+  'token' : PayToken,
+  'totalReceived' : bigint,
+  'lastInjectionAt' : [] | [Timestamp],
+  'thresholdUsdE8' : bigint,
+  'valueUsdE8' : [] | [bigint],
+  'totalInjected' : bigint,
+  'targetPoolId' : [] | [PoolId],
+  'amount' : bigint,
+}
+export type SetMinimumsError = { 'poolRemoved' : null } |
+  { 'notAuthorized' : null } |
+  { 'liquidityAlreadyAdded' : null } |
+  { 'invalidMinimums' : null } |
+  { 'poolNotFound' : null } |
+  { 'notUtilityPair' : null };
+export interface SettleCoreArgs {
+  'token' : PayToken,
+  'quantityE8s' : bigint,
+  'owner' : Principal,
+  'auctionId' : AuctionId,
+  'mintE8s' : bigint,
+  'priceB' : bigint,
+  'bidId' : BidId,
+  'choice' : RemainderChoice,
+}
+export interface SettleCoreResult {
+  'shares' : bigint,
+  'positionAmount' : bigint,
+  'creatorShare' : bigint,
+  'handE8s' : bigint,
+  'reserveToken' : PayToken,
+  'positionId' : [] | [bigint],
+  'mShareE6' : bigint,
+  'conversionCost' : bigint,
+  'guaranteeAmount' : bigint,
+  'lockedPositionId' : [] | [bigint],
+  'takenAmount' : bigint,
+  'mintedE8s' : bigint,
+  'lockedAmount' : bigint,
+}
+export type SettleError = { 'unknownAuction' : null } |
+  { 'nothingToSettle' : null } |
+  { 'inProgress' : null } |
+  { 'paused' : null };
+export interface SettleReport {
+  'attempted' : bigint,
+  'settled' : bigint,
+  'auctionId' : AuctionId,
+  'carriedE8s' : bigint,
+  'remaining' : bigint,
+  'failed' : bigint,
+  'settledE8s' : bigint,
+}
+export type SettlementLegPurpose = { 'feePending' : null } |
+  { 'ownerAccumulated' : null } |
+  { 'feeLegacy' : null } |
+  { 'ownerMintTreasury' : null };
+export interface SettlementLegView {
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'memoText' : string,
+  'block' : [] | [bigint],
+  'amount' : bigint,
+  'purpose' : SettlementLegPurpose,
+}
+export type SettlementStatus = { 'toReview' : null } |
+  { 'sent' : Array<bigint> } |
+  { 'sending' : null } |
+  { 'pendingWallet' : null } |
+  { 'failed' : string };
+export type SettlementStatusResult = { 'ok' : Array<TokenSettlementView> } |
+  { 'err' : TreasuryError };
+export type SettlementStatus__1 = { 'settled' : null } |
+  { 'pending' : null } |
+  { 'notRequired' : null } |
+  { 'failed' : null };
+export interface ShareChange {
+  'at' : Timestamp,
+  'newShareBps' : bigint,
+  'autonomyDays' : [] | [bigint],
+  'oldShareBps' : bigint,
+}
+export type SharingPhase = { 'idle' : null } |
+  { 'summing' : null } |
+  { 'paying' : null };
 export interface SnapshotEntry {
   'deliveryAddress' : [] | [Account],
   'balance' : bigint,
@@ -257,30 +3240,319 @@ export interface SnapshotEntry {
   'kind' : HolderKind,
   'account' : Account,
 }
+export type SpreadStatus = { 'ok' : null } |
+  { 'noRate' : null } |
+  { 'notOpen' : null } |
+  { 'noIndependentReference' : null } |
+  { 'empty' : null } |
+  { 'noConsolidatedPrice' : null };
+export type StopLendingResult = { 'stopped' : null } |
+  { 'queued' : bigint };
 export type Subaccount = Uint8Array;
 export interface SupportedBlockType { 'url' : string, 'block_type' : string }
 export interface SupportedStandard { 'url' : string, 'name' : string }
-export type Timestamp = bigint;
-export interface TokenBalance {
-  'token' : TokenDescriptor,
+export type SwapError = { 'insufficientBalance' : { 'available' : bigint } } |
+  { 'removalInProgress' : { 'effectiveAt' : Timestamp } } |
+  { 'tokenNotInPool' : null } |
+  { 'poolRemoved' : null } |
+  { 'poolFilling' : { 'gauge' : UsdGauge } } |
+  { 'deadlineTooFar' : { 'maximum' : Timestamp } } |
+  { 'invalidSlippage' : { 'maximumBps' : bigint } } |
+  { 'poolNotOpen' : null } |
+  { 'zeroAmount' : null } |
+  { 'poolNotFound' : null } |
+  { 'anonymous' : null } |
+  { 'rateUnavailable' : null } |
+  { 'operationInProgress' : null } |
+  { 'slippageExceeded' : { 'amountOut' : bigint, 'minAmountOut' : bigint } } |
+  { 'unsupportedToken' : null } |
+  {
+    'depthBelowThreshold' : { 'depthUsdE8' : bigint, 'thresholdUsdE8' : bigint }
+  } |
+  { 'deadlineExceeded' : { 'now' : Timestamp, 'deadline' : Timestamp } } |
+  { 'insufficientLiquidity' : null };
+export interface SwapQuote {
+  'fee' : bigint,
+  'tokenIn' : DexToken,
+  'slippageBps' : bigint,
+  'maxDeadlineNs' : bigint,
+  'tokenOut' : DexToken,
+  'protocolFee' : bigint,
+  'feeBps' : bigint,
+  'amountIn' : bigint,
+  'lpFee' : bigint,
+  'minimumReceived' : bigint,
+  'priceImpactBps' : bigint,
+  'amountOut' : bigint,
+  'poolId' : PoolId,
+}
+export interface SwapResult {
+  'fee' : bigint,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'protocolFee' : bigint,
+  'pool' : PoolView,
+  'amountIn' : bigint,
+  'lpFee' : bigint,
+  'amountOut' : bigint,
+  'poolId' : PoolId,
+}
+export interface SwapState { 'open' : boolean, 'reason' : SwapStateReason }
+export type SwapStateReason = { 'removalExecuting' : null } |
+  { 'open' : null } |
+  { 'rateUnavailable' : null } |
+  { 'belowThreshold' : { 'depthUsdE8' : bigint, 'thresholdUsdE8' : bigint } } |
+  { 'removalAnnounced' : { 'effectiveAt' : Timestamp } } |
+  { 'removed' : null };
+export type SwapVenue = { 'native' : PoolId } |
+  { 'icpswap' : Principal };
+export interface SweepProgress {
+  'startedAt' : [] | [Timestamp],
+  'active' : boolean,
+  'tokenIndex' : bigint,
+  'accountIndex' : bigint,
+  'lastBatchAt' : [] | [Timestamp],
+  'tokens' : Array<SweepTokenProgressView>,
+  'batches' : bigint,
+  'runId' : bigint,
+  'batchSize' : bigint,
+}
+export type SweepSource = { 'userDeposit' : Principal } |
+  { 'pool' : bigint };
+export type SweepStatus = { 'notStarted' : null } |
+  { 'completed' : null } |
+  { 'toppingUpReserve' : null } |
+  { 'sending' : null };
+export interface SweepToken {
+  'status' : SweepTokenStatus,
+  'token' : PayToken,
   'balance' : [] | [bigint],
 }
-export interface TokenDescriptor {
-  'fee' : bigint,
-  'decimals' : number,
-  'name' : string,
-  'symbol' : string,
-  'canisterId' : Principal,
+export interface SweepTokenProgressView {
+  'unreadable' : bigint,
+  'token' : DexToken,
+  'skipped' : bigint,
+  'done' : boolean,
+  'excludedZero' : bigint,
+  'accountsListed' : bigint,
+  'accountsRead' : bigint,
+  'withBalance' : bigint,
+  'inFlight' : bigint,
 }
-export type TokenResult = { 'Ok' : TokenDescriptor } |
-  { 'Err' : WalletError };
+export type SweepTokenStatus = { 'pending' : null } |
+  { 'sent' : bigint } |
+  { 'nothingToSend' : null } |
+  { 'waitingDestination' : null } |
+  { 'sending' : bigint };
+export interface SweepTransferView {
+  'n' : bigint,
+  'to' : Account__3,
+  'fee' : bigint,
+  'status' : DexTransferStatus,
+  'token' : DexToken,
+  'createdAtTimeNs' : bigint,
+  'attempt' : bigint,
+  'source' : SweepSource,
+  'from' : Account__3,
+  'recordedAt' : bigint,
+  'memoText' : string,
+  'sends' : bigint,
+  'ledgerBalance' : bigint,
+  'lastError' : [] | [string],
+  'amount' : bigint,
+}
+export interface TechnicalDetails {
+  'decimals' : number,
+  'minPurchase' : bigint,
+  'tokenPriceUsd' : bigint,
+  'excessPaymentHandling' : string,
+  'controllers' : [] | [Array<Principal>],
+  'ledgerCanisterId' : Principal,
+  'moduleHash' : [] | [string],
+  'standards' : Array<string>,
+  'cyclesFeeBps' : bigint,
+  'payTokens' : Array<PayTokenStatus>,
+  'totalSupply' : bigint,
+  'reserveFloorE8s' : bigint,
+  'transferFee' : bigint,
+  'legacyBlockBoundary' : bigint,
+  'tokenSymbol' : string,
+  'roundingRule' : string,
+  'feeAccountBalance' : bigint,
+  'reserveRule' : string,
+  'tokenName' : string,
+  'icpLedgerCanisterId' : Principal,
+  'smallestUnit' : bigint,
+  'ckbtcMinterId' : Principal,
+  'oracleSources' : Array<string>,
+  'maxSupply' : bigint,
+  'feeAccount' : Account,
+  'deliveryOrder' : string,
+  'maxRateAgeSeconds' : bigint,
+  'canisterInfoFetchedAt' : [] | [bigint],
+  'refreshPolicy' : string,
+  'cyclesReserveAccount' : Account,
+}
+export type ThresholdBasis = { 'tttiSideAtPoolPrice' : null } |
+  { 'sumOfSides' : null };
+export type Timestamp = bigint;
+export type Timestamp__15 = bigint;
+export interface TokenAccountInfo {
+  'token' : PayToken,
+  'account' : [] | [Account],
+}
+export interface TokenAmount {
+  'token' : PayToken,
+  'valueUsdE8' : bigint,
+  'amount' : bigint,
+}
+export interface TokenAmounts {
+  'icp' : bigint,
+  'ckbtc' : bigint,
+  'ckusdc' : bigint,
+  'ckusdt' : bigint,
+}
+export interface TokenBalanceBreakdown {
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'total' : bigint,
+  'poolReserves' : bigint,
+  'difference' : bigint,
+  'requestDeposits' : bigint,
+  'guarantees' : bigint,
+  'feeAdjustment' : bigint,
+  'creatorHoldings' : bigint,
+  'auctionDeposits' : bigint,
+  'ledgerBalance' : bigint,
+  'inFlight' : bigint,
+  'dexBalances' : bigint,
+  'permanentLiquidity' : bigint,
+}
+export interface TokenMinimums { 'token0' : bigint, 'token1' : bigint }
+export interface TokenPrice {
+  'lastSuccessAt' : [] | [Timestamp],
+  'token' : PayToken,
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usable' : boolean,
+  'pair' : string,
+  'secondSource' : [] | [SecondSourceObservation],
+  'usdE8' : bigint,
+  'lastError' : [] | [PriceError],
+  'validUntil' : Timestamp,
+}
+export type TokenPriceResult = { 'Ok' : TokenPrice } |
+  { 'Err' : string };
+export interface TokenProof {
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'internalTotal' : bigint,
+  'difference' : bigint,
+  'ledgerTotal' : bigint,
+}
+export interface TokenReservePrice {
+  'token' : PayToken,
+  'price' : [] | [bigint],
+}
+export interface TokenReserveResult {
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'internalTotal' : bigint,
+  'difference' : bigint,
+  'ledgerTotal' : bigint,
+}
+export interface TokenSettlementView {
+  'ownerAmount' : bigint,
+  'status' : SettlementStatus,
+  'completedAt' : [] | [Timestamp],
+  'feeAmount' : bigint,
+  'startedAt' : [] | [Timestamp],
+  'destination' : [] | [Account],
+  'token' : PayToken,
+  'legs' : Array<SettlementLegView>,
+  'lastError' : [] | [string],
+}
+export interface TokenState {
+  'feesPaid' : bigint,
+  'accountsSkipped' : bigint,
+  'comparison' : [] | [Comparison],
+  'token' : DexToken,
+  'pending' : bigint,
+  'lastRunAt' : [] | [bigint],
+  'custodyAccount' : Account__3,
+  'accountsWithBalance' : bigint,
+  'transfersRecorded' : bigint,
+  'unknownOutcome' : bigint,
+  'comparisonPending' : boolean,
+  'notes' : Array<string>,
+  'ledgerSwept' : bigint,
+  'failed' : bigint,
+  'legacyAccountsFound' : bigint,
+}
+export type Tokens = bigint;
+export interface TopUpAttempt {
+  'request' : TopUpTransferRequest,
+  'memo' : Uint8Array,
+  'createdAt' : Timestamp,
+  'sends' : bigint,
+  'blockIndex' : [] | [bigint],
+  'needsReview' : boolean,
+  'lastError' : [] | [string],
+  'created_at_time' : bigint,
+  'amount' : bigint,
+  'outcome' : TopUpOutcome,
+}
+export type TopUpOutcome = { 'pending' : null } |
+  { 'unknown' : null } |
+  { 'failed' : string } |
+  { 'succeeded' : bigint };
+export interface TopUpRecord {
+  'status' : TopUpStatus,
+  'icpE8s' : bigint,
+  'blockIndex' : bigint,
+  'timestamp' : Timestamp,
+  'lastError' : [] | [string],
+}
+export type TopUpResult = {
+    'ran' : {
+      'lastTopUp' : [] | [TopUpRecord],
+      'reserveBalanceE8s' : bigint,
+      'attemptOpen' : boolean,
+      'cyclesBalance' : bigint,
+    }
+  } |
+  { 'busy' : null } |
+  { 'notNeeded' : { 'threshold' : bigint, 'cyclesBalance' : bigint } };
+export type TopUpStatus = { 'transferred' : null } |
+  { 'notified' : { 'cycles' : bigint } } |
+  { 'failed' : string };
+export interface TopUpTransferRequest {
+  'to' : Account,
+  'fee' : bigint,
+  'from_subaccount' : [] | [Uint8Array],
+  'amount' : bigint,
+}
+export interface TransactionWithId {
+  'id' : BlockIndex,
+  'transaction' : IndexTransaction,
+}
 export interface TransferArgs {
   'to' : Account,
   'fee' : [] | [bigint],
   'memo' : [] | [Uint8Array],
   'from_subaccount' : [] | [Subaccount],
-  'created_at_time' : [] | [Timestamp],
+  'created_at_time' : [] | [Timestamp__15],
   'amount' : bigint,
+}
+export interface TransferAttempt {
+  'n' : bigint,
+  'attempt' : bigint,
+  'request' : TransferRequest,
+  'memo' : Uint8Array,
+  'sends' : bigint,
+  'lastError' : [] | [string],
+  'created_at_time' : bigint,
+  'outcome' : AttemptOutcome,
 }
 export type TransferError = {
     'GenericError' : { 'message' : string, 'error_code' : bigint }
@@ -289,7 +3561,7 @@ export type TransferError = {
   { 'BadBurn' : { 'min_burn_amount' : bigint } } |
   { 'Duplicate' : { 'duplicate_of' : bigint } } |
   { 'BadFee' : { 'expected_fee' : bigint } } |
-  { 'CreatedInFuture' : { 'ledger_time' : Timestamp } } |
+  { 'CreatedInFuture' : { 'ledger_time' : Timestamp__15 } } |
   { 'TooOld' : null } |
   { 'InsufficientFunds' : { 'balance' : bigint } };
 export interface TransferFromArgs {
@@ -298,7 +3570,7 @@ export interface TransferFromArgs {
   'spender_subaccount' : [] | [Subaccount],
   'from' : Account,
   'memo' : [] | [Uint8Array],
-  'created_at_time' : [] | [Timestamp],
+  'created_at_time' : [] | [Timestamp__15],
   'amount' : bigint,
 }
 export type TransferFromError = {
@@ -309,15 +3581,63 @@ export type TransferFromError = {
   { 'BadBurn' : { 'min_burn_amount' : bigint } } |
   { 'Duplicate' : { 'duplicate_of' : bigint } } |
   { 'BadFee' : { 'expected_fee' : bigint } } |
-  { 'CreatedInFuture' : { 'ledger_time' : Timestamp } } |
+  { 'CreatedInFuture' : { 'ledger_time' : Timestamp__15 } } |
   { 'TooOld' : null } |
   { 'InsufficientFunds' : { 'balance' : bigint } };
 export type TransferFromResult = { 'Ok' : bigint } |
   { 'Err' : TransferFromError };
-export type TransferResult = { 'Ok' : PreparedTransfer } |
-  { 'Err' : WalletError };
-export type TransferResult__1 = { 'Ok' : bigint } |
+export type TransferKind = { 'BC' : null } |
+  { 'BM' : null } |
+  { 'BR' : null } |
+  { 'CS' : null } |
+  { 'DC' : null } |
+  { 'DD' : null } |
+  { 'DL' : null } |
+  { 'DQ' : null } |
+  { 'DW' : null } |
+  { 'ER' : null } |
+  { 'FW' : null } |
+  { 'GR' : null } |
+  { 'IR' : null } |
+  { 'LQ' : null } |
+  { 'MF' : null } |
+  { 'OW' : null } |
+  { 'PC' : null } |
+  { 'RF' : null } |
+  { 'SH' : null } |
+  { 'SR' : null } |
+  { 'ST' : null } |
+  { 'SW' : null } |
+  { 'WP' : null };
+export interface TransferRequest {
+  'to' : Account,
+  'fee' : [] | [bigint],
+  'token' : PayToken,
+  'from_subaccount' : [] | [Uint8Array],
+  'amount' : bigint,
+}
+export type TransferResult = { 'Ok' : bigint } |
   { 'Err' : TransferError };
+export interface TransferReview {
+  'fee' : [] | [bigint],
+  'destination' : [] | [Account],
+  'token' : DexToken,
+  'createdAtTimeNs' : [] | [bigint],
+  'memoHex' : [] | [string],
+  'kind' : TransferKind,
+  'memoText' : [] | [string],
+  'sends' : bigint,
+  'depositIndex' : [] | [bigint],
+  'block' : [] | [bigint],
+  'buyer' : [] | [Principal],
+  'lastError' : [] | [string],
+  'purchaseId' : bigint,
+  'amount' : bigint,
+  'outcome' : [] | [AttemptOutcome],
+  'refundPurpose' : [] | [BtcRefundPurpose],
+  'collect' : [] | [CollectState],
+  'conversionId' : [] | [bigint],
+}
 export interface TransformationInput {
   'context' : Uint8Array,
   'response' : HttpRequestResult,
@@ -327,23 +3647,102 @@ export interface TransformationOutput {
   'body' : Uint8Array,
   'headers' : Array<HttpHeader>,
 }
-export interface TreasuryConfig {
-  'mode' : TreasuryMode,
-  'rate' : bigint,
-  'icpAccount' : Account,
-  'marginBps' : bigint,
+export interface TreasuryConfig { 'icpAccount' : Account }
+export type TreasuryError = {
+    'insufficientBalance' : {
+      'fee' : bigint,
+      'requested' : bigint,
+      'source' : TreasurySource,
+      'available' : bigint,
+    }
+  } |
+  { 'salesPaused' : null } |
+  { 'zeroAmount' : null } |
+  { 'balanceUnavailable' : string } |
+  { 'operationInProgress' : null } |
+  { 'notAdmin' : null } |
+  { 'invalidSubaccount' : null } |
+  { 'anonymousOwner' : null } |
+  { 'contractAccount' : null };
+export type TreasurySource = { 'accumulated' : null } |
+  { 'mintTreasury' : null };
+export interface TreasurySweepView {
+  'status' : SweepStatus,
+  'completedAt' : [] | [Timestamp],
+  'startedAt' : [] | [Timestamp],
+  'reserveTopUpBlock' : [] | [bigint],
+  'reserveTopUpE8s' : bigint,
+  'tokens' : Array<SweepToken>,
+  'reserveTopUpMemo' : [] | [string],
 }
-export type TreasuryConfigResult = { 'Ok' : TreasuryConfig } |
-  { 'Err' : string };
-export type TreasuryMode = { 'auto' : null } |
-  { 'manual' : null };
-export interface TreasuryState {
-  'mode' : TreasuryMode,
-  'rate' : bigint,
-  'icpBalance' : bigint,
-  'liveRate' : [] | [bigint],
+export interface TttiToPay {
+  'rateUsdE8' : bigint,
+  'token' : PayToken,
+  'payUsdE8' : bigint,
+  'totalPayAmount' : bigint,
+  'mShareE6' : bigint,
+  'conversionCost' : bigint,
+  'payAmount' : bigint,
+  'rateValidUntil' : Timestamp,
+  'tttiAmount' : bigint,
+  'choice' : RemainderChoice,
 }
-export interface UserProfile { 'name' : string }
+export interface TttiToPayArgs {
+  'token' : PayToken,
+  'targetPoolId' : [] | [PoolId],
+  'tttiAmount' : bigint,
+  'choice' : RemainderChoice,
+}
+export interface UnlockBucket {
+  'shares' : bigint,
+  'amount0' : bigint,
+  'amount1' : bigint,
+}
+export interface UnlockSchedule {
+  'permanent' : UnlockBucket,
+  'days30' : UnlockBucket,
+  'days90' : UnlockBucket,
+  'thisWeek' : UnlockBucket,
+  'overYear1' : UnlockBucket,
+  'year1' : UnlockBucket,
+}
+export interface UpgradeReadiness {
+  'reserveLockBusy' : boolean,
+  'purchasesInFlightCount' : bigint,
+  'salesPaused' : boolean,
+  'dexReady' : boolean,
+  'dexPauseReason' : [] | [PauseReason],
+  'mintFeeClaimsInFlight' : Array<bigint>,
+  'openTraceCount' : bigint,
+  'dexOperationsInFlight' : Array<string>,
+  'settlementsInFlight' : Array<string>,
+  'reserved' : bigint,
+  'redemptionsInFlight' : Array<string>,
+  'lastReserveCheckStatus' : [] | [ReserveStatus],
+  'ownerSendsInFlight' : Array<bigint>,
+  'purchasesInFlight' : Array<Principal>,
+  'redemptionsInFlightCount' : bigint,
+  'btcLockHeld' : boolean,
+  'sweepStatus' : SweepStatus,
+  'bonusClaimsInFlight' : Array<bigint>,
+  'openTraces' : Array<PurchaseTrace>,
+  'dexPaused' : boolean,
+  'revenueSendsInFlight' : Array<bigint>,
+  'protocolFeeLocks' : Array<string>,
+  'unresolvedShortfallCount' : bigint,
+  'pendingTopUp' : [] | [TopUpAttempt],
+  'injectionsInFlight' : Array<bigint>,
+  'lastReconciliation' : [] | [ReservedReconciliation],
+  'dcSendsInFlight' : Array<bigint>,
+  'lastReserveCheckAt' : [] | [bigint],
+}
+export interface UsdGauge {
+  'targetUsdE8' : bigint,
+  'remainingUsdE8' : [] | [bigint],
+  'missingRate' : { 'token0' : boolean, 'token1' : boolean },
+  'valueAvailable' : boolean,
+  'currentUsdE8' : [] | [bigint],
+}
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
   { 'guest' : null };
@@ -359,80 +3758,306 @@ export type Value__2 = { 'int' : bigint } |
   { 'bool' : boolean } |
   { 'null' : null } |
   { 'text' : string };
-export type WalletError = { 'InvalidAmount' : null } |
-  { 'InvalidPrincipal' : null } |
-  { 'LedgerUnavailable' : Principal } |
-  { 'TransferFailed' : string } |
-  { 'UnknownToken' : Principal };
-export interface _ImmutableObjectStorageCreateCertificateResult {
-  'method' : string,
-  'blob_hash' : string,
+export type Verdict = { 'notArrived' : null } |
+  { 'recovered' : string } |
+  { 'arrived' : bigint } |
+  { 'wait' : string } |
+  { 'manual' : string } |
+  { 'anomaly' : string };
+export interface WalletCarryView {
+  'fee' : bigint,
+  'token' : DexToken,
+  'amount' : bigint,
 }
-export interface _ImmutableObjectStorageRefillInformation {
-  'proposed_top_up_amount' : [] | [bigint],
+export type WalletPayoutSource = { 'mintRefund' : { 'mintId' : bigint } } |
+  { 'balanceSweep' : null } |
+  { 'loan' : { 'loanId' : bigint } } |
+  { 'liquidity' : { 'positionId' : bigint, 'poolId' : bigint } } |
+  { 'auctionReturn' : { 'bidId' : bigint } };
+export interface WalletPayoutView {
+  'n' : bigint,
+  'fee' : bigint,
+  'status' : DexTransferStatus,
+  'token' : DexToken,
+  'netAmount' : bigint,
+  'attempt' : bigint,
+  'source' : WalletPayoutSource,
+  'createdAt' : bigint,
+  'sends' : bigint,
+  'lastError' : [] | [string],
+  'amount' : bigint,
+  'carryIncluded' : bigint,
 }
-export interface _ImmutableObjectStorageRefillResult {
-  'success' : [] | [boolean],
-  'topped_up_amount' : [] | [bigint],
+export type WalletSendOutcome = {
+    'pending' : {
+      'token' : DexToken,
+      'netAmount' : bigint,
+      'transferN' : bigint,
+    }
+  } |
+  {
+    'retrying' : {
+      'token' : DexToken,
+      'netAmount' : bigint,
+      'transferN' : bigint,
+      'reason' : string,
+    }
+  } |
+  {
+    'sent' : {
+      'token' : DexToken,
+      'netAmount' : bigint,
+      'transferN' : bigint,
+      'blockIndex' : bigint,
+    }
+  } |
+  {
+    'carriedToNextSend' : {
+      'fee' : bigint,
+      'token' : DexToken,
+      'amount' : bigint,
+    }
+  } |
+  { 'nothingToSend' : null } |
+  {
+    'keptInDex' : {
+      'token' : DexToken,
+      'amount' : bigint,
+      'reason' : KeptInDexReason,
+    }
+  };
+export interface WeeklyAllocation {
+  'at' : bigint,
+  'id' : bigint,
+  'toBonusE8s' : bigint,
+  'stockPayoutCap' : TokenAmounts,
+  'skipped' : Array<AllocationSkip>,
+  'note' : string,
+  'surplusE8s' : bigint,
+  'treasuryBalances' : TokenAmounts,
+  'autonomyDays' : [] | [bigint],
+  'toLiquidity' : TokenAmounts,
+  'poolAdds' : Array<AllocationPoolAdd>,
+  'waiting' : TokenAmounts,
+  'toCyclesReserveE8s' : bigint,
+}
+export interface WithdrawalPage {
+  'total' : bigint,
+  'offset' : bigint,
+  'items' : Array<WithdrawalView>,
+}
+export type WithdrawalPageResult = { 'ok' : WithdrawalPage } |
+  { 'err' : TreasuryError };
+export interface WithdrawalView {
+  'id' : bigint,
+  'fee' : bigint,
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'token' : PayToken,
+  'createdAtTimeNs' : bigint,
+  'attempt' : bigint,
+  'source' : TreasurySource,
+  'createdAt' : Timestamp,
+  'memoText' : string,
+  'sends' : bigint,
+  'updatedAt' : Timestamp,
+  'block' : [] | [bigint],
+  'lastError' : [] | [string],
+  'amount' : bigint,
+  'requestedBy' : Principal,
+}
+export interface ZapSwap {
+  'feeAmount' : bigint,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'amountIn' : bigint,
+  'amountOut' : bigint,
 }
 export interface _SERVICE {
-  '_immutableObjectStorageBlobsAreLive' : ActorMethod<
-    [Array<Uint8Array>],
-    Array<boolean>
-  >,
-  '_immutableObjectStorageBlobsToDelete' : ActorMethod<[], Array<Uint8Array>>,
-  '_immutableObjectStorageConfirmBlobDeletion' : ActorMethod<
-    [Array<Uint8Array>],
-    undefined
-  >,
-  '_immutableObjectStorageCreateCertificate' : ActorMethod<
-    [string],
-    _ImmutableObjectStorageCreateCertificateResult
-  >,
-  '_immutableObjectStorageRefillCashier' : ActorMethod<
-    [[] | [_ImmutableObjectStorageRefillInformation]],
-    _ImmutableObjectStorageRefillResult
-  >,
-  '_immutableObjectStorageUpdateGatewayPrincipals' : ActorMethod<[], undefined>,
   '_initialize_access_control' : ActorMethod<[], undefined>,
-  '_internet_identity_sign_in_finish' : ActorMethod<[], Result__1>,
+  '_internet_identity_sign_in_finish' : ActorMethod<[], Result_47>,
   '_internet_identity_sign_in_start' : ActorMethod<[], Uint8Array>,
-  'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
-  'burn' : ActorMethod<[Account, bigint], BurnResult>,
-  'buyExactTtti' : ActorMethod<
-    [[] | [Account], bigint, bigint],
-    PurchaseResult
+  'acceptPurchaseAcknowledgements' : ActorMethod<
+    [],
+    { 'ok' : PurchaseAcknowledgement } |
+      { 'err' : AcknowledgementError }
   >,
+  'addContact' : ActorMethod<[ContactInput], Result_1>,
+  'addLiquidity' : ActorMethod<[AddLiquidityArgs], Result_46>,
+  'addLiquidityAndLend' : ActorMethod<
+    [[] | [bigint], AddLiquidityArgs],
+    Result_46
+  >,
+  'addLiquidityToPosition' : ActorMethod<[bigint, AddLiquidityArgs], Result_46>,
+  'adminGetRouterFees' : ActorMethod<
+    [],
+    { 'ok' : Array<RouterFeeView> } |
+      { 'err' : RouterAdminError }
+  >,
+  'adminListRoutedSwaps' : ActorMethod<
+    [[] | [bigint], bigint],
+    { 'ok' : Page_2 } |
+      { 'err' : RouterAdminError }
+  >,
+  'approvePair' : ActorMethod<[bigint, [] | [TokenMinimums]], Result_45>,
+  'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
+  'auctionSettleCore' : ActorMethod<[SettleCoreArgs], SettleCoreResult>,
+  'borrow' : ActorMethod<[BorrowArgs], Result_44>,
+  'cancelPairRemoval' : ActorMethod<[bigint], Result_43>,
+  'checkBtcPurchaseDeposit' : ActorMethod<[], BtcDepositResult>,
+  'checkBtcWalletDeposit' : ActorMethod<[], BtcDepositResult>,
+  'checkBtcWalletDepositFor' : ActorMethod<[Principal], BtcDepositResult>,
+  'checkErc20Deposit' : ActorMethod<[Erc20Token], Erc20DepositResult>,
+  'checkErc20DepositFor' : ActorMethod<
+    [Principal, Erc20Token],
+    Erc20DepositResult
+  >,
+  'checkTransferUnderReview' : ActorMethod<[TransferKind, bigint], Result_42>,
+  'claimLpBonus' : ActorMethod<[], ClaimBonusResult>,
+  'claimMintFee' : ActorMethod<[PayToken], ClaimMintFeeResult>,
   'clearDeliveryAddress' : ActorMethod<[], boolean>,
   'convertDeposit' : ActorMethod<[[] | [Account], bigint], PurchaseResult>,
-  'execute' : ActorMethod<[string], Result>,
+  'convertDepositWith' : ActorMethod<
+    [PayToken, [] | [Account], bigint, [] | [bigint]],
+    PurchaseResult
+  >,
+  'convertLegacyGuarantees' : ActorMethod<[], Result_41>,
+  'convertMyHeldBtc' : ActorMethod<[DepositMintParams], BtcDepositResult>,
+  'convertMyHeldErc20' : ActorMethod<
+    [Erc20Token, DepositMintParams],
+    Erc20DepositResult
+  >,
+  'deleteContact' : ActorMethod<[ContactId], Result_40>,
+  'depositToDex' : ActorMethod<[DexAmountArgs], Result_39>,
+  'diagnoseBtcMint' : ActorMethod<[string], BtcMintDiagnosis>,
+  'engageLendingPosition' : ActorMethod<[bigint], Result_38>,
+  'execute' : ActorMethod<[string], Result__1>,
   'exportBalanceSnapshot' : ActorMethod<[], BalanceSnapshot>,
-  'getAdminSwitches' : ActorMethod<[], AdminSwitches>,
+  'extendLock' : ActorMethod<[bigint, bigint], Result_37>,
+  'finishBtcMint' : ActorMethod<[string, boolean], FinishMintResult>,
   'getApiDoc' : ActorMethod<[], string>,
-  'getBalance' : ActorMethod<[Principal, Account], BalanceResult>,
+  'getAuctionResult' : ActorMethod<[AuctionId], [] | [AuctionResultView]>,
+  'getAuctionView' : ActorMethod<[], AuctionView>,
+  'getBtcDepositInfo' : ActorMethod<[], BtcDepositInfo>,
+  'getBtcPurchaseAddress' : ActorMethod<[], BtcDepositResult>,
+  'getBtcUsdRate' : ActorMethod<[], [] | [BtcUsdRate]>,
+  'getBtcWalletAddress' : ActorMethod<[], BtcDepositResult>,
+  'getBtcWalletAddressFor' : ActorMethod<[Principal], BtcDepositResult>,
+  'getBtcWalletDepositsFor' : ActorMethod<
+    [Principal],
+    [] | [DepositTracking__1]
+  >,
   'getBurnAccount' : ActorMethod<[], Account>,
-  'getCallerIcpBalance' : ActorMethod<[], bigint>,
-  'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
   'getCanisterPrincipal' : ActorMethod<[], Principal>,
+  'getClosedAuctions' : ActorMethod<[], Array<ClosedAuctionView>>,
+  'getConsolidatedTttiPrice' : ActorMethod<[], ConsolidatedPrice>,
   'getConversions' : ActorMethod<[], Array<Conversion>>,
+  'getCreatorHoldings' : ActorMethod<[], CreatorHoldingsView>,
+  'getCyclesAutonomy' : ActorMethod<[], AutonomyView>,
+  'getCyclesShare' : ActorMethod<[], CyclesShareView>,
+  'getCyclesShareHistory' : ActorMethod<[], Array<ShareChange>>,
+  'getCyclesStatus' : ActorMethod<[], CyclesStatus>,
   'getDeliveryAddress' : ActorMethod<[], [] | [Account]>,
-  'getFailedForwards' : ActorMethod<[], Array<Conversion>>,
+  'getDexBalanceBreakdown' : ActorMethod<[], DexBalanceBreakdownSnapshot>,
+  'getDexBalances' : ActorMethod<[Principal], Array<DexBalanceView>>,
+  'getDexConfig' : ActorMethod<[], DexConfig>,
+  'getDexCustodyAccounts' : ActorMethod<
+    [],
+    Array<{ 'token' : DexToken, 'account' : Account__3 }>
+  >,
+  'getDexCustodyComparison' : ActorMethod<
+    [],
+    Array<{ 'comparison' : [] | [Comparison], 'token' : DexToken }>
+  >,
+  'getDexDepositAccount' : ActorMethod<[Principal], DexAccount>,
+  'getDexEstimatedShare' : ActorMethod<[bigint], [] | [EstimatedShareView]>,
+  'getDexIndicators' : ActorMethod<[], [] | [DexIndicatorsSnapshot]>,
+  'getDexIndicatorsStatus' : ActorMethod<[], Result_36>,
+  'getDexPauseStatus' : ActorMethod<[], PublicDexPause>,
+  'getDexPendingPot' : ActorMethod<[bigint], [] | [PendingPotView]>,
+  'getDexPendingPots' : ActorMethod<[], Array<PendingPotView>>,
+  'getDexPool' : ActorMethod<[bigint], [] | [PoolView]>,
+  'getDexPoolAccount' : ActorMethod<[bigint], [] | [DexAccount]>,
+  'getDexPosition' : ActorMethod<[bigint], [] | [PositionView]>,
+  'getDexReserveStatus' : ActorMethod<[], Result_35>,
+  'getDexSweepProgress' : ActorMethod<[], SweepProgress>,
+  'getDexSweepState' : ActorMethod<[], Array<TokenState>>,
+  'getDexTokens' : ActorMethod<[], Array<DexTokenInfo>>,
+  'getDexTransfers' : ActorMethod<[Principal], Array<DexTransferView>>,
+  'getDexTransfersPage' : ActorMethod<
+    [Principal, [] | [bigint], bigint],
+    Page_3
+  >,
+  'getErc20DepositInfo' : ActorMethod<[Erc20Token], Erc20DepositInfoResult>,
+  'getErc20DepositInfoFor' : ActorMethod<
+    [Principal, Erc20Token],
+    Erc20DepositInfoResult
+  >,
+  'getEthUsdRate' : ActorMethod<[], [] | [EthUsdRate]>,
   'getFeeCollector' : ActorMethod<[], FeeCollectorInfo>,
+  'getFxRates' : ActorMethod<[], FxRatesView>,
+  'getGuaranteeAccounts' : ActorMethod<[], Array<GuaranteeAccountView>>,
   'getIcpPrice' : ActorMethod<[], IcpPrice>,
+  'getLastWeeklyAllocation' : ActorMethod<[], [] | [WeeklyAllocation]>,
   'getLegacyBlockInfo' : ActorMethod<[], LegacyBlockInfo>,
-  'getOnRampLinks' : ActorMethod<[], Array<OnRampLink>>,
-  'getOriginalWhitePaper' : ActorMethod<[], [] | [OriginalDocument]>,
-  'getPresaleStatus' : ActorMethod<[], PresaleStatus>,
+  'getLoanMarket' : ActorMethod<[], LoanMarketView>,
+  'getMintAmountForPayment' : ActorMethod<[PaymentToMintArgs], Result_34>,
+  'getMintFeeAccount' : ActorMethod<[], FeeAccountResult>,
+  'getMintPoolPreview' : ActorMethod<[QuoteArgs], Result_33>,
+  'getMintPricePreview' : ActorMethod<[], MintPricePreview>,
+  'getMintTreasuryAccounts' : ActorMethod<[], Array<MintTreasuryAccount>>,
+  'getMyAuctionBids' : ActorMethod<[], Array<Bid>>,
+  'getMyBtcDeposits' : ActorMethod<[], MyBtcDeposits>,
+  'getMyConversions' : ActorMethod<[], Array<Conversion>>,
+  'getMyDexEstimatedShares' : ActorMethod<[], Array<EstimatedShareView>>,
+  'getMyErc20Deposits' : ActorMethod<[Erc20Token], MyErc20Deposits>,
+  'getMyErc20DepositsFor' : ActorMethod<
+    [Principal, Erc20Token],
+    [] | [DepositTracking]
+  >,
+  'getMyGuarantees' : ActorMethod<[], Array<Guarantee>>,
+  'getMyLiquidityMints' : ActorMethod<[], Array<LiquidityMint>>,
+  'getMyLoan' : ActorMethod<[], MyLoanView>,
+  'getMyLpBonus' : ActorMethod<[], LpBonusView>,
+  'getMyMintFees' : ActorMethod<[], MintFeeLpView>,
+  'getMyPairRequests' : ActorMethod<[], Array<PairRequestView>>,
+  'getMyPoolSpreadAlerts' : ActorMethod<[], Array<PoolSpreadAlert>>,
+  'getMyPurchaseAcknowledgement' : ActorMethod<[], PurchaseAcknowledgement>,
+  'getMyRoutedSwaps' : ActorMethod<[[] | [bigint], bigint], Page_2>,
+  'getMyWalletPayouts' : ActorMethod<[], MyWalletPayouts>,
+  'getMyWithdrawable' : ActorMethod<[], Array<MyBalance>>,
+  'getOwnerAccumulated' : ActorMethod<[], Array<OwnerAccumulated>>,
+  'getPayAmountForTtti' : ActorMethod<[TttiToPayArgs], Result_32>,
+  'getPermanentLiquiditySummary' : ActorMethod<[], PermanentSummary>,
+  'getPoolCapRatio' : ActorMethod<[], PoolCapRatioView>,
+  'getPoolSpreads' : ActorMethod<[], PoolSpreadReport>,
+  'getProtocolLiquidity' : ActorMethod<[], Array<ProtocolLiquidityView>>,
+  'getPublicBoard' : ActorMethod<[], PublicBoard>,
   'getPublicTreasuryInfo' : ActorMethod<[], [] | [PublicTreasuryInfo]>,
-  'getTokenMetadata' : ActorMethod<[Principal], TokenResult>,
+  'getRateUses' : ActorMethod<[[] | [bigint], bigint], Page_1>,
+  'getReceivingWallets' : ActorMethod<[], ReceivingWalletsResult>,
+  'getReferencePrice' : ActorMethod<[bigint], [] | [ReferencePrice]>,
+  'getReferenceReadings' : ActorMethod<[], Array<ReferenceReadingEntry>>,
+  'getReserveCoverage' : ActorMethod<[], ReserveCoverageView>,
+  'getReserveFillAmounts' : ActorMethod<[], ReserveFillView>,
+  'getReserveGap' : ActorMethod<[], ReserveGapView>,
+  'getReserveView' : ActorMethod<[], ReserveView>,
+  'getSaleStatus' : ActorMethod<[], SaleStatus>,
+  'getSetAsideAmounts' : ActorMethod<[], Array<SetAsideView>>,
+  'getSettlementStatus' : ActorMethod<[], SettlementStatusResult>,
+  'getTechnicalDetails' : ActorMethod<[], TechnicalDetails>,
+  'getTokenPrices' : ActorMethod<[], Array<TokenPrice>>,
   'getTreasuryConfig' : ActorMethod<[], [] | [TreasuryConfig]>,
-  'getTreasuryState' : ActorMethod<[], TreasuryState>,
-  'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
+  'getTreasurySweepStatus' : ActorMethod<[], TreasurySweepView>,
+  'getUpgradeReadiness' : ActorMethod<[], UpgradeReadiness>,
+  'get_account_transactions' : ActorMethod<
+    [GetAccountTransactionsArgs],
+    GetTransactionsResult
+  >,
   'get_fee' : ActorMethod<[], bigint>,
   'get_fee_bounds' : ActorMethod<[], FeeBounds>,
   'get_max_supply' : ActorMethod<[], bigint>,
-  'handleDeposit' : ActorMethod<[bigint], PurchaseResult>,
   'icrc10_supported_standards' : ActorMethod<[], Array<SupportedStandard>>,
   'icrc1_balance_of' : ActorMethod<[Account], bigint>,
   'icrc1_decimals' : ActorMethod<[], number>,
@@ -443,7 +4068,7 @@ export interface _SERVICE {
   'icrc1_supported_standards' : ActorMethod<[], Array<SupportedStandard>>,
   'icrc1_symbol' : ActorMethod<[], string>,
   'icrc1_total_supply' : ActorMethod<[], bigint>,
-  'icrc1_transfer' : ActorMethod<[TransferArgs], TransferResult__1>,
+  'icrc1_transfer' : ActorMethod<[TransferArgs], TransferResult>,
   'icrc2_allowance' : ActorMethod<[AllowanceArgs], Allowance>,
   'icrc2_approve' : ActorMethod<[ApproveArgs], ApproveResult>,
   'icrc2_transfer_from' : ActorMethod<[TransferFromArgs], TransferFromResult>,
@@ -451,28 +4076,147 @@ export interface _SERVICE {
   'icrc3_get_blocks' : ActorMethod<[Array<GetBlocksArgs>], GetBlocksResult>,
   'icrc3_get_tip_certificate' : ActorMethod<[], [] | [DataCertificate]>,
   'icrc3_supported_block_types' : ActorMethod<[], Array<SupportedBlockType>>,
-  'initializeAccessControl' : ActorMethod<[], undefined>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
-  'listTokens' : ActorMethod<[], Array<TokenDescriptor>>,
-  'mint' : ActorMethod<[Account, bigint], MintResult>,
-  'prepareTransfer' : ActorMethod<
-    [Principal, Account, Account, bigint, [] | [Uint8Array]],
-    TransferResult
+  'ledger_id' : ActorMethod<[], Principal>,
+  'lendLiquidity' : ActorMethod<[[] | [bigint], bigint], Result_31>,
+  'liquidityMintCore' : ActorMethod<[CoreArgs], LiquidityMintResult>,
+  'listAdminHistory' : ActorMethod<
+    [HistoryFilter, [] | [HistoryToken], bigint, bigint],
+    HistoryResult
   >,
-  'publishOriginalWhitePaper' : ActorMethod<[OriginalDocument], undefined>,
-  'quoteExactTtti' : ActorMethod<[bigint], ExactQuoteResult>,
+  'listCreatorPayoutsToReview' : ActorMethod<[], Array<CreatorPayoutView>>,
+  'listCreatorSetAsides' : ActorMethod<
+    [bigint, bigint],
+    Array<CreatorSetAside>
+  >,
+  'listCyclesFeeSettlements' : ActorMethod<
+    [bigint, bigint],
+    Array<CyclesFeeSettlement>
+  >,
+  'listCyclesFeeSettlementsToReview' : ActorMethod<
+    [],
+    Array<CyclesFeeSettlement>
+  >,
+  'listCyclesFeeSplits' : ActorMethod<
+    [FeeSplitSource, bigint, bigint],
+    Array<FeeSplitRow>
+  >,
+  'listDcBatches' : ActorMethod<[], Array<DcBatch>>,
+  'listDexPools' : ActorMethod<[], Array<PoolView>>,
+  'listDexPositionsOf' : ActorMethod<[Principal], Array<PositionView>>,
+  'listDexSweepTransfers' : ActorMethod<[[] | [bigint], bigint], Page>,
+  'listGuarantees' : ActorMethod<[bigint, bigint], Array<Guarantee>>,
+  'listLiquidityInjections' : ActorMethod<[bigint, bigint], InjectionPage>,
+  'listMintPools' : ActorMethod<[PayToken], MintPoolList>,
+  'listMyContacts' : ActorMethod<[], Result_30>,
+  'listMyRedemptions' : ActorMethod<[], Array<Redemption>>,
+  'listOwnerSends' : ActorMethod<[bigint, bigint], OwnerSendPage>,
+  'listPairRequests' : ActorMethod<[], Array<PairRequestView>>,
+  'listPermanentLiquidityLog' : ActorMethod<[bigint, bigint], PermanentLogPage>,
+  'listPoolPositions' : ActorMethod<[bigint], Array<PositionView>>,
+  'listReviewChecks' : ActorMethod<[], Array<Check>>,
+  'listTransfersToReview' : ActorMethod<[], Array<TransferReview>>,
+  'listTransfersToReviewFiltered' : ActorMethod<
+    [ReviewFilter],
+    Array<TransferReview>
+  >,
+  'listTreasuryWithdrawals' : ActorMethod<
+    [bigint, bigint],
+    WithdrawalPageResult
+  >,
+  'listWeeklyAllocations' : ActorMethod<[], Array<WeeklyAllocation>>,
+  'list_subaccounts' : ActorMethod<[ListSubaccountsArgs], Array<Subaccount>>,
+  'markCreatorPayoutArrived' : ActorMethod<
+    [bigint, bigint],
+    { 'ok' : null } |
+      { 'err' : string }
+  >,
+  'markCreatorPayoutNotArrived' : ActorMethod<
+    [bigint],
+    { 'ok' : null } |
+      { 'err' : string }
+  >,
+  'markCyclesFeeSettlementArrived' : ActorMethod<
+    [bigint, bigint],
+    { 'ok' : null } |
+      { 'err' : string }
+  >,
+  'markCyclesFeeSettlementNotArrived' : ActorMethod<
+    [bigint],
+    { 'ok' : null } |
+      { 'err' : string }
+  >,
+  'markRefundedManually' : ActorMethod<
+    [TransferKind, bigint, bigint],
+    ReviewResult
+  >,
+  'markTransferArrived' : ActorMethod<
+    [TransferKind, bigint, bigint],
+    ReviewResult
+  >,
+  'markTransferNotArrived' : ActorMethod<[TransferKind, bigint], ReviewResult>,
+  'mintLiquidity' : ActorMethod<[MintArgs], Result_29>,
+  'openAuction' : ActorMethod<[], Result_28>,
+  'payCreatorFees' : ActorMethod<[DexToken], PayoutResult>,
+  'placeAuctionBid' : ActorMethod<
+    [PayToken, bigint, bigint, bigint, RemainderChoice],
+    Result_27
+  >,
+  'quoteAddLiquidity' : ActorMethod<[AddLiquidityQuoteArgs], Result_26>,
+  'quoteAuctionDeposit' : ActorMethod<
+    [PayToken, bigint, bigint, RemainderChoice],
+    Result_25
+  >,
+  'quoteBorrow' : ActorMethod<[bigint], Result_24>,
+  'quoteGuaranteeRedeem' : ActorMethod<[bigint], Result_23>,
+  'quoteLiquidityMint' : ActorMethod<[QuoteArgs], Result_22>,
+  'quoteRepay' : ActorMethod<[bigint], Result_21>,
+  'quoteRoutedSwap' : ActorMethod<
+    [RoutedQuoteArgs],
+    { 'ok' : RoutedQuote } |
+      { 'err' : RouteError }
+  >,
+  'quoteSwap' : ActorMethod<[bigint, DexToken, bigint, bigint], Result_20>,
+  'reconcileReserved' : ActorMethod<[], Result_19>,
+  'redeemGuarantee' : ActorMethod<[bigint, bigint], Result_18>,
+  'refreshFxRates' : ActorMethod<[], Result_17>,
   'refreshIcpPrice' : ActorMethod<[], PriceResult>,
-  'retryTreasuryForward' : ActorMethod<[bigint], ForwardRetryResult>,
-  'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'refreshReferenceSources' : ActorMethod<[], bigint>,
+  'refreshTokenPrice' : ActorMethod<[PayToken], TokenPriceResult>,
+  'refusePair' : ActorMethod<[bigint, string], Result_16>,
+  'removeLiquidity' : ActorMethod<[bigint], Result_15>,
+  'removeLiquidityToWallet' : ActorMethod<[bigint], Result_14>,
+  'removePair' : ActorMethod<[bigint, string], Result_13>,
+  'repayLoan' : ActorMethod<[bigint], Result_12>,
+  'requestPair' : ActorMethod<[RequestPairArgs], Result_11>,
+  'resendDexSweepTransfers' : ActorMethod<[], Result_10>,
+  'resumeDex' : ActorMethod<[], Result_9>,
+  'routedSwap' : ActorMethod<
+    [RoutedSwapArgs],
+    { 'ok' : RoutedSwapResult } |
+      { 'err' : RouteError }
+  >,
+  'runDexPotSlice' : ActorMethod<[bigint], PotSliceReport>,
+  'runDexReserveCheck' : ActorMethod<[], Result_8>,
+  'runDexSweep' : ActorMethod<[], Result_7>,
   'schema' : ActorMethod<[], string>,
   'setDeliveryAddress' : ActorMethod<[string], DeliveryAddressResult>,
-  'setFallbackEnabled' : ActorMethod<[boolean], undefined>,
-  'setOnRampLinks' : ActorMethod<[Array<OnRampLink>], undefined>,
+  'setReceivingWallet' : ActorMethod<
+    [PayToken, Account],
+    ReceivingWalletResult
+  >,
   'setSalesPaused' : ActorMethod<[boolean], undefined>,
-  'setTransfersFrozen' : ActorMethod<[boolean], undefined>,
-  'setTreasuryConfig' : ActorMethod<[TreasuryConfig], TreasuryConfigResult>,
-  'set_fee' : ActorMethod<[bigint], SetFeeResult>,
+  'setUtilityPairMinimums' : ActorMethod<[bigint, TokenMinimums], Result_6>,
+  'settleAuctionWinners' : ActorMethod<[AuctionId], Result_5>,
+  'startDexDayRoll' : ActorMethod<[], DayRollReport>,
+  'status' : ActorMethod<[], IndexStatus>,
+  'stopLending' : ActorMethod<[bigint], Result_4>,
+  'swap' : ActorMethod<[bigint, DexToken, bigint, bigint, bigint], Result_3>,
+  'topUpCycles' : ActorMethod<[], TopUpResult>,
+  'topUpGuaranteeReserve' : ActorMethod<[PayToken, bigint], Result_2>,
   'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
+  'updateContact' : ActorMethod<[ContactId, ContactInput], Result_1>,
+  'withdrawFromDex' : ActorMethod<[DexAmountArgs], Result>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

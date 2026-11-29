@@ -1,24 +1,6 @@
-import { AlertTriangle, Loader2, Power, Snowflake } from "lucide-react";
-import { useState } from "react";
+import { Loader2, Power } from "lucide-react";
 import { toast } from "sonner";
-import {
-  useGetAdminSwitches,
-  useSetFallbackEnabled,
-  useSetSalesPaused,
-  useSetTransfersFrozen,
-} from "../../hooks/useQueries";
-import { TTTI_SYMBOL, formatTtti } from "../../lib/token";
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { useGetSaleStatus, useSetSalesPaused } from "../../hooks/useQueries";
 import { Badge } from "../ui/badge";
 import {
   Card,
@@ -95,20 +77,10 @@ function notify(promise: Promise<void>, success: string) {
     );
 }
 
-/** 'Stop sales' and 'Freeze transfers' launch switches. */
+/** 'Stop sales' switch, read from getSaleStatus. */
 export function LaunchControls() {
-  const { data: switches, isLoading } = useGetAdminSwitches();
+  const { data: status, isLoading } = useGetSaleStatus();
   const setSalesPaused = useSetSalesPaused();
-  const setTransfersFrozen = useSetTransfersFrozen();
-  const [confirmFreeze, setConfirmFreeze] = useState(false);
-
-  const handleFreeze = (value: boolean) => {
-    if (value) {
-      setConfirmFreeze(true);
-      return;
-    }
-    notify(setTransfersFrozen.mutateAsync(false), "Holder transfers resumed");
-  };
 
   return (
     <Card
@@ -118,16 +90,15 @@ export function LaunchControls() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg">
           <Power className="w-5 h-5 text-primary" />
-          Launch Controls
+          Sales
         </CardTitle>
         <CardDescription>
-          Emergency switches for the presale. Changes apply immediately.
+          Pauses or resumes new purchases. Changes apply immediately.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isLoading || !switches ? (
+        {isLoading || !status ? (
           <div className="space-y-3" data-ocid="admin.launch_loading_state">
-            <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </div>
         ) : (
@@ -136,7 +107,7 @@ export function LaunchControls() {
               id="admin-sales-paused"
               label="Stop sales"
               description="Pause every new purchase. Existing balances and transfers are unaffected."
-              checked={switches.salesPaused}
+              checked={status.salesPaused}
               pending={setSalesPaused.isPending}
               onLabel="Sales stopped"
               offLabel="Sales open"
@@ -147,110 +118,9 @@ export function LaunchControls() {
                 )
               }
             />
-            <SwitchRow
-              id="admin-transfers-frozen"
-              label="Freeze transfers"
-              description="Blocks all holder transfers, approvals and transfer_from calls on the ledger."
-              checked={switches.transfersFrozen}
-              pending={setTransfersFrozen.isPending}
-              onLabel="Frozen"
-              offLabel="Transfers active"
-              onChange={handleFreeze}
-            />
-            {switches.transfersFrozen && (
-              <Alert
-                variant="destructive"
-                data-ocid="admin.transfers_frozen_state"
-              >
-                <Snowflake className="h-4 w-4" />
-                <AlertTitle>Transfers are frozen</AlertTitle>
-                <AlertDescription>
-                  No holder can move {TTTI_SYMBOL} until you turn this off.
-                </AlertDescription>
-              </Alert>
-            )}
           </>
         )}
       </CardContent>
-
-      <AlertDialog open={confirmFreeze} onOpenChange={setConfirmFreeze}>
-        <AlertDialogContent
-          className="border-gold bg-card shadow-gold-lg"
-          data-ocid="admin.freeze_dialog"
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 font-display">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              Freeze all transfers?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This blocks all holder transfers of {TTTI_SYMBOL} — no holder will
-              be able to send, approve or spend tokens until you unfreeze the
-              ledger. Use it only to prepare the balance snapshot for the
-              migration.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              className="border-gold transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-foreground"
-              data-ocid="admin.freeze_cancel_button"
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground transition-smooth hover:bg-destructive/90"
-              onClick={() =>
-                notify(
-                  setTransfersFrozen.mutateAsync(true),
-                  "Holder transfers frozen",
-                )
-              }
-              data-ocid="admin.freeze_confirm_button"
-            >
-              Freeze transfers
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Card>
-  );
-}
-
-/** 'Enable fallback rate' switch, shown next to the ICP/USD price settings. */
-export function FallbackRateSwitch({ fallbackRate }: { fallbackRate: bigint }) {
-  const { data: switches, isLoading } = useGetAdminSwitches();
-  const setFallbackEnabled = useSetFallbackEnabled();
-
-  if (isLoading || !switches) {
-    return <Skeleton className="h-20 w-full" />;
-  }
-
-  return (
-    <div className="space-y-3" data-ocid="admin.fallback_panel">
-      <SwitchRow
-        id="admin-fallback-enabled"
-        label="Enable fallback rate"
-        description={`When both Coinbase and CoinGecko fail, purchases use the admin rate of ${formatTtti(fallbackRate)} ${TTTI_SYMBOL} per ICP. Off by default: sales are refused while the price is unavailable.`}
-        checked={switches.fallbackEnabled}
-        pending={setFallbackEnabled.isPending}
-        onLabel="Fallback on"
-        offLabel="Fallback off"
-        onChange={(value) =>
-          notify(
-            setFallbackEnabled.mutateAsync(value),
-            value ? "Fallback rate enabled" : "Fallback rate disabled",
-          )
-        }
-      />
-      {switches.fallbackEnabled && fallbackRate === 0n && (
-        <Alert variant="destructive" data-ocid="admin.fallback_error_state">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            The fallback rate is 0. Set it in Treasury Configuration before
-            relying on it.
-          </AlertDescription>
-        </Alert>
-      )}
-    </div>
   );
 }

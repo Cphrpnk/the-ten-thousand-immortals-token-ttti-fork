@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useGetPresaleStatus } from "../../hooks/useQueries";
+import { useGetSaleStatus } from "../../hooks/useQueries";
+import { useDict } from "../../i18n/core";
+import { HERO_TEXT } from "../../i18n/pages/landing";
 import { CrestLogo } from "../Footer";
-import { BuyTttiButton } from "../funnel/BuyTttiButton";
 import { Skeleton } from "../ui/skeleton";
 
 interface HeroSectionProps {
@@ -12,14 +12,46 @@ interface HeroSectionProps {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
+const TRUST_BADGES = [
+  {
+    src: "/assets/badges/on-chain-100-white.svg",
+    altKey: "onchainAlt",
+    rounded: false,
+    sizeClass: "h-16",
+    opacityClass: "opacity-90",
+  },
+  {
+    src: "/assets/badges/icrc1-token-standard.png",
+    altKey: "icrc1Alt",
+    rounded: true,
+    sizeClass: "h-8",
+    opacityClass: "opacity-70",
+  },
+  {
+    src: "/assets/badges/icrc2-token-standard.png",
+    altKey: "icrc2Alt",
+    rounded: true,
+    sizeClass: "h-8",
+    opacityClass: "opacity-70",
+  },
+  {
+    src: "/assets/badges/icrc3-token-standard.svg",
+    altKey: "icrc3Alt",
+    rounded: true,
+    sizeClass: "h-8",
+    opacityClass: "opacity-70",
+  },
+] as const;
+
 export function HeroSection({ id }: HeroSectionProps) {
-  const { data: status, isLoading } = useGetPresaleStatus();
+  const { data: status, isLoading } = useGetSaleStatus();
+  const t = useDict(HERO_TEXT);
 
   const eyebrow = status?.complete
-    ? "Test allocation complete"
+    ? t.statusComplete
     : status?.salesPaused
-      ? "Test purchases paused"
-      : "TTTI-T (Test) is open";
+      ? t.statusPaused
+      : t.statusOpen;
   const eyebrowDot = status?.complete
     ? "bg-primary"
     : status?.salesPaused
@@ -57,7 +89,7 @@ export function HeroSection({ id }: HeroSectionProps) {
             className="absolute inset-[1%] rounded-full border border-gold opacity-40"
           />
           <CrestLogo
-            alt="The Ten Thousand Immortals emblem: a gold winged helmet above the TTTI wordmark"
+            alt={t.crestAlt}
             className="h-[84%] w-[84%] shadow-gold-lg"
           />
         </motion.div>
@@ -95,43 +127,52 @@ export function HeroSection({ id }: HeroSectionProps) {
             transition={{ duration: 0.7, ease, delay: 0.18 }}
             className="text-imperial text-balance text-[2.6rem] leading-[1.02] tracking-[0.06em] text-foreground sm:text-6xl lg:text-7xl xl:text-[5.25rem]"
           >
-            Join the <span className="text-gradient-gold">Ten Thousand</span>
+            {t.titleLead}
+            <span className="text-gradient-gold">{t.titleAccent}</span>
           </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease, delay: 0.28 }}
-            className="max-w-xl text-balance text-base leading-relaxed text-muted-foreground md:text-lg"
-          >
-            A legend of discipline and honor, minted on the Internet Computer.
-            Ten thousand tokens, never more — claim your place among the ranks
-            of the Immortals.
-          </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease, delay: 0.38 }}
-            className="flex w-full flex-col gap-4 pt-2 sm:w-auto sm:flex-row sm:items-center sm:gap-6"
+            transition={{ duration: 0.6, ease, delay: 0.28 }}
+            className="flex max-w-xl flex-col gap-3"
           >
-            <BuyTttiButton
-              size="lg"
-              showIcon
-              className="w-full sm:w-auto"
-              ocid="landing.hero.primary_button"
-            />
-            <Link
-              to="/buy-icp"
-              className="group inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium text-muted-foreground transition-smooth hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              data-ocid="landing.hero.secondary_button"
-            >
-              Need ICP?{" "}
-              <span className="text-foreground underline decoration-primary/50 underline-offset-4 transition-smooth group-hover:text-primary group-hover:decoration-primary">
-                Get ICP first
-              </span>
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </Link>
+            <p className="text-balance text-base font-medium leading-relaxed text-foreground md:text-lg">
+              {t.tagline}
+            </p>
+            <p className="text-balance text-base leading-relaxed text-muted-foreground md:text-lg">
+              {t.description}
+            </p>
+            <p className="text-sm italic text-muted-foreground">
+              {t.startBefore}
+              <Link
+                to="/white-paper"
+                className="text-primary underline-offset-4 transition-colors duration-200 hover:underline focus-visible:underline focus-visible:outline-none"
+                data-ocid="landing.hero.white_paper_link"
+              >
+                {t.startLink}
+              </Link>
+              {t.startAfter}
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease, delay: 0.38 }}
+            className="mt-1 flex flex-wrap items-center justify-start gap-3 pt-2"
+            data-ocid="landing.hero.trust_row"
+          >
+            {TRUST_BADGES.map((badge) => (
+              <img
+                key={badge.src}
+                src={badge.src}
+                alt={t[badge.altKey]}
+                className={`${badge.sizeClass} w-auto object-contain ${badge.opacityClass} transition-opacity duration-200 hover:opacity-100 ${badge.rounded ? "rounded" : ""}`}
+                loading="eager"
+                decoding="async"
+              />
+            ))}
           </motion.div>
         </div>
       </div>

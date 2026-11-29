@@ -3,7 +3,6 @@ import { ClosingCta } from "../components/landing/ClosingCta";
 import { FaqSection } from "../components/landing/FaqSection";
 import { HeroSection } from "../components/landing/HeroSection";
 import { HowItWorks } from "../components/landing/HowItWorks";
-import { MobileBuyBar } from "../components/landing/MobileBuyBar";
 import { PresaleSection } from "../components/landing/PresaleSection";
 import { StorySection } from "../components/landing/StorySection";
 import { TokenDetailsSection } from "../components/landing/TokenDetailsSection";
@@ -24,15 +23,14 @@ export function LandingPage() {
     <MotionConfig reducedMotion="user">
       <div className="relative" data-ocid="landing.page">
         <HeroSection id={HERO_ID} />
-        <PresaleSection />
+        <HowItWorks />
         <StorySection />
         <Divider />
-        <HowItWorks />
         <TokenDetailsSection />
+        <PresaleSection />
         <FaqSection />
         <Divider />
         <ClosingCta id={CLOSING_ID} />
-        <MobileBuyBar heroId={HERO_ID} endId={CLOSING_ID} />
       </div>
     </MotionConfig>
   );

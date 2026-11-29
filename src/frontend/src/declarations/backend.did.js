@@ -10,17 +10,6 @@ import { IDL } from '@icp-sdk/core/candid';
 
 export const GetBlocksResult = IDL.Rec();
 export const Value__1 = IDL.Rec();
-export const _ImmutableObjectStorageCreateCertificateResult = IDL.Record({
-  'method' : IDL.Text,
-  'blob_hash' : IDL.Text,
-});
-export const _ImmutableObjectStorageRefillInformation = IDL.Record({
-  'proposed_top_up_amount' : IDL.Opt(IDL.Nat),
-});
-export const _ImmutableObjectStorageRefillResult = IDL.Record({
-  'success' : IDL.Opt(IDL.Bool),
-  'topped_up_amount' : IDL.Opt(IDL.Nat),
-});
 export const Error = IDL.Variant({
   'FrontendOriginsNotConfigured' : IDL.Null,
   'MixedSsoSources' : IDL.Record({
@@ -42,41 +31,905 @@ export const Error = IDL.Variant({
     'expected' : IDL.Vec(IDL.Text),
   }),
 });
-export const Result__1 = IDL.Variant({ 'ok' : IDL.Null, 'err' : Error });
-export const UserRole = IDL.Variant({
-  'admin' : IDL.Null,
-  'user' : IDL.Null,
-  'guest' : IDL.Null,
+export const Result_47 = IDL.Variant({ 'ok' : IDL.Null, 'err' : Error });
+export const AcknowledgedAt = IDL.Int;
+export const PurchaseAcknowledgement = IDL.Record({
+  'accepted' : IDL.Bool,
+  'acceptedAt' : IDL.Opt(AcknowledgedAt),
+});
+export const AcknowledgementError = IDL.Variant({
+  'anonymousCaller' : IDL.Null,
+});
+export const ContactInput = IDL.Record({
+  'principal' : IDL.Principal,
+  'nickname' : IDL.Text,
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+});
+export const ContactId = IDL.Nat;
+export const Contact = IDL.Record({
+  'id' : ContactId,
+  'principal' : IDL.Principal,
+  'nickname' : IDL.Text,
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'createdAt' : IDL.Int,
+  'updatedAt' : IDL.Int,
+});
+export const InvalidReason = IDL.Variant({
+  'nicknameTooLong' : IDL.Record({ 'maxChars' : IDL.Nat }),
+  'principalNotAllowed' : IDL.Null,
+  'memoTooLong' : IDL.Record({ 'maxBytes' : IDL.Nat }),
+  'nicknameEmpty' : IDL.Null,
+});
+export const AddressBookError = IDL.Variant({
+  'invalidInput' : InvalidReason,
+  'anonymous' : IDL.Null,
+  'notFound' : IDL.Null,
+  'duplicateNickname' : IDL.Null,
+  'limitReached' : IDL.Record({ 'max' : IDL.Nat }),
+});
+export const Result_1 = IDL.Variant({
+  'ok' : Contact,
+  'err' : AddressBookError,
+});
+export const PoolSide = IDL.Variant({
+  'token0' : IDL.Null,
+  'token1' : IDL.Null,
+});
+export const PoolId = IDL.Nat;
+export const AddLiquidityArgs = IDL.Record({
+  'slippageBps' : IDL.Opt(IDL.Nat),
+  'side' : PoolSide,
+  'lockDurationNs' : IDL.Opt(IDL.Nat),
+  'counterAmount' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const PoolStatus = IDL.Variant({
+  'filling' : IDL.Null,
+  'active' : IDL.Null,
+  'removed' : IDL.Null,
+});
+export const DepthBasis = IDL.Variant({
+  'twiceNonTttiSide' : IDL.Null,
+  'sumOfSides' : IDL.Null,
+});
+export const PoolDepth = IDL.Record({
+  'usdE8' : IDL.Opt(IDL.Nat),
+  'basis' : DepthBasis,
+  'missingRate' : IDL.Record({ 'token0' : IDL.Bool, 'token1' : IDL.Bool }),
+});
+export const GuaranteedDepth = IDL.Record({
+  'lockedPositionShares' : IDL.Nat,
+  'permanentShares' : IDL.Nat,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'depth' : PoolDepth,
+});
+export const RequestId = IDL.Nat;
+export const PoolMinimums = IDL.Record({
+  'token0' : IDL.Opt(IDL.Nat),
+  'token1' : IDL.Opt(IDL.Nat),
+});
+export const PoolKind = IDL.Variant({
+  'tttiPair' : IDL.Null,
+  'utilityPair' : IDL.Null,
+});
+export const Timestamp = IDL.Int;
+export const FeeTier = IDL.Variant({
+  'bps5' : IDL.Null,
+  'bps30' : IDL.Null,
+  'bps100' : IDL.Null,
+});
+export const ThresholdBasis = IDL.Variant({
+  'tttiSideAtPoolPrice' : IDL.Null,
+  'sumOfSides' : IDL.Null,
+});
+export const UsdGauge = IDL.Record({
+  'targetUsdE8' : IDL.Nat,
+  'remainingUsdE8' : IDL.Opt(IDL.Nat),
+  'missingRate' : IDL.Record({ 'token0' : IDL.Bool, 'token1' : IDL.Bool }),
+  'valueAvailable' : IDL.Bool,
+  'currentUsdE8' : IDL.Opt(IDL.Nat),
+});
+export const PoolTokenView = IDL.Record({
+  'decimals' : IDL.Nat8,
+  'ledgerId' : IDL.Principal,
+  'isTttiT' : IDL.Bool,
+  'symbol' : IDL.Text,
+});
+export const SpreadStatus = IDL.Variant({
+  'ok' : IDL.Null,
+  'noRate' : IDL.Null,
+  'notOpen' : IDL.Null,
+  'noIndependentReference' : IDL.Null,
+  'empty' : IDL.Null,
+  'noConsolidatedPrice' : IDL.Null,
+});
+export const PoolSpread = IDL.Record({
+  'status' : SpreadStatus,
+  'priceUsdE8' : IDL.Opt(IDL.Nat),
+  'exceedsThreshold' : IDL.Bool,
+  'spreadBps' : IDL.Opt(IDL.Int),
+  'counterSymbol' : IDL.Text,
+  'referencePriceUsdE8' : IDL.Opt(IDL.Nat),
+  'poolId' : PoolId,
+});
+export const DexAccount = IDL.Record({
+  'owner' : IDL.Principal,
+  'subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+});
+export const RemovalView = IDL.Variant({
+  'cancelled' : IDL.Record({
+    'announcedAt' : Timestamp,
+    'effectiveAt' : Timestamp,
+    'cancelledAt' : Timestamp,
+    'reason' : IDL.Text,
+  }),
+  'none' : IDL.Null,
+  'completed' : IDL.Record({
+    'completedAt' : Timestamp,
+    'announcedAt' : Timestamp,
+    'effectiveAt' : Timestamp,
+    'reason' : IDL.Text,
+  }),
+  'announced' : IDL.Record({
+    'announcedAt' : Timestamp,
+    'effectiveAt' : Timestamp,
+    'reason' : IDL.Text,
+  }),
+  'executing' : IDL.Record({
+    'startedAt' : Timestamp,
+    'announcedAt' : Timestamp,
+    'effectiveAt' : Timestamp,
+    'reason' : IDL.Text,
+  }),
+});
+export const SwapStateReason = IDL.Variant({
+  'removalExecuting' : IDL.Null,
+  'open' : IDL.Null,
+  'rateUnavailable' : IDL.Null,
+  'belowThreshold' : IDL.Record({
+    'depthUsdE8' : IDL.Nat,
+    'thresholdUsdE8' : IDL.Nat,
+  }),
+  'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'removed' : IDL.Null,
+});
+export const SwapState = IDL.Record({
+  'open' : IDL.Bool,
+  'reason' : SwapStateReason,
+});
+export const PoolView = IDL.Record({
+  'id' : PoolId,
+  'approvalStatement' : IDL.Opt(IDL.Text),
+  'status' : PoolStatus,
+  'guaranteedDepth' : GuaranteedDepth,
+  'subaccountText' : IDL.Text,
+  'thresholdMeasuredUsdE8' : IDL.Opt(IDL.Nat),
+  'requestId' : IDL.Opt(RequestId),
+  'minimumLocked' : PoolMinimums,
+  'feeBps' : IDL.Nat,
+  'acceptsWithdrawals' : IDL.Bool,
+  'lockedShares' : IDL.Nat,
+  'kind' : PoolKind,
+  'acceptsSwaps' : IDL.Bool,
+  'createdAt' : Timestamp,
+  'reserve0' : IDL.Nat,
+  'reserve1' : IDL.Nat,
+  'launchMinimumTotalUsdE8' : IDL.Nat,
+  'subaccount' : IDL.Vec(IDL.Nat8),
+  'feeTier' : FeeTier,
+  'thresholdBasis' : ThresholdBasis,
+  'minimumsSet' : IDL.Bool,
+  'acceptsDeposits' : IDL.Bool,
+  'gauge' : UsdGauge,
+  'newPairBadgeActive' : IDL.Bool,
+  'token0' : PoolTokenView,
+  'token1' : PoolTokenView,
+  'firstDepositMinimum' : PoolMinimums,
+  'lockedSharesStatement' : IDL.Text,
+  'protocolFee0' : IDL.Nat,
+  'protocolFee1' : IDL.Nat,
+  'spread' : IDL.Opt(PoolSpread),
+  'swapThresholdUsdE8' : IDL.Nat,
+  'poolAccount' : DexAccount,
+  'removedAt' : IDL.Opt(Timestamp),
+  'depth' : PoolDepth,
+  'totalShares' : IDL.Nat,
+  'newPairBadgeUntil' : IDL.Opt(Timestamp),
+  'removal' : RemovalView,
+  'swapState' : SwapState,
+});
+export const PositionId = IDL.Nat;
+export const PositionView = IDL.Record({
+  'id' : PositionId,
+  'feesCollected0' : IDL.Nat,
+  'feesCollected1' : IDL.Nat,
+  'isCreator' : IDL.Bool,
+  'shares' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'createdAt' : Timestamp,
+  'locked' : IDL.Bool,
+  'unlockAt' : Timestamp,
+  'unlocked' : IDL.Bool,
+  'lockDurationNs' : IDL.Nat,
+  'mintShareE6' : IDL.Nat,
+  'remainingNs' : IDL.Nat,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'withdrawable' : IDL.Bool,
+  'token0Symbol' : IDL.Text,
+  'lockStartedAt' : Timestamp,
+  'seniorityMultiplierBps' : IDL.Nat,
+  'relayReceivedNs' : IDL.Nat,
+  'token1Symbol' : IDL.Text,
+  'poolId' : PoolId,
+});
+export const RelayOutcome = IDL.Record({
+  'weight' : IDL.Nat,
+  'shortenedWeight' : IDL.Nat,
+  'positionsFreed' : IDL.Nat,
+  'relayWeight' : IDL.Nat,
+  'positionsShortened' : IDL.Nat,
+});
+export const AddLiquidityResult = IDL.Record({
+  'surplus0' : IDL.Nat,
+  'surplus1' : IDL.Nat,
+  'shares' : IDL.Nat,
+  'lockedShares' : IDL.Nat,
+  'pool' : PoolView,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'position' : PositionView,
+  'relay' : RelayOutcome,
+});
+export const DexToken = IDL.Variant({
+  'icp' : IDL.Null,
+  'tttiT' : IDL.Null,
+  'ckbtc' : IDL.Null,
+  'cketh' : IDL.Null,
+  'ckusdc' : IDL.Null,
+  'ckusdt' : IDL.Null,
+});
+export const ReferenceUnavailable = IDL.Variant({
+  'rateUnavailable' : IDL.Record({ 'token0' : IDL.Bool, 'token1' : IDL.Bool }),
+  'noReadableSource' : IDL.Null,
+});
+export const Ratio = IDL.Record({
+  'numerator' : IDL.Nat,
+  'denominator' : IDL.Nat,
+});
+export const AddLiquidityError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({
+    'token' : DexToken,
+    'available' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'poolRemoved' : IDL.Null,
+  'belowMinimum' : IDL.Record({
+    'token0Minimum' : IDL.Opt(IDL.Nat),
+    'token1Minimum' : IDL.Opt(IDL.Nat),
+  }),
+  'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+  'notPositionOwner' : IDL.Null,
+  'minimumsNotSet' : IDL.Null,
+  'lockTooLong' : IDL.Record({ 'maximumNs' : IDL.Nat }),
+  'counterAmountRequired' : IDL.Null,
+  'lockTooShort' : IDL.Record({ 'minimumNs' : IDL.Nat }),
+  'zeroAmount' : IDL.Null,
+  'poolNotFound' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'referenceUnavailable' : ReferenceUnavailable,
+  'locksRemoved' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'zeroShares' : IDL.Null,
+  'referenceOutOfBand' : IDL.Record({
+    'expected' : Ratio,
+    'deviationBps' : IDL.Nat,
+    'toleranceBps' : IDL.Nat,
+  }),
+  'slippageExceeded' : IDL.Record({
+    'toleranceBps' : IDL.Nat,
+    'expectedCounterAmount' : IDL.Nat,
+    'actualCounterAmount' : IDL.Nat,
+  }),
+  'unsupportedToken' : IDL.Null,
+  'positionNotFound' : IDL.Null,
+  'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'ratioMismatch' : IDL.Record({ 'requiredCounterAmount' : IDL.Nat }),
+});
+export const Result_46 = IDL.Variant({
+  'ok' : AddLiquidityResult,
+  'err' : AddLiquidityError,
+});
+export const RouterSetAside = IDL.Record({
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+});
+export const RouterFeeTotals = IDL.Record({
+  'collected0' : IDL.Nat,
+  'collected1' : IDL.Nat,
+  'lpPaid0' : IDL.Nat,
+  'lpPaid1' : IDL.Nat,
+  'lpSetAside0' : IDL.Nat,
+  'lpSetAside1' : IDL.Nat,
+  'permanent0' : IDL.Nat,
+  'permanent1' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const RouterFeeView = IDL.Record({
+  'setAside' : RouterSetAside,
+  'totals' : RouterFeeTotals,
+});
+export const RouterAdminError = IDL.Variant({ 'notAuthorized' : IDL.Null });
+export const RoutedSwapStatus = IDL.Variant({
+  'reviewedArrived' : IDL.Nat,
+  'reviewedNotArrived' : IDL.Null,
+  'completed' : IDL.Null,
+  'failedReturned' : IDL.Text,
+  'needsReview' : IDL.Null,
+  'inProgress' : IDL.Null,
+});
+export const RouteFees = IDL.Variant({
+  'native' : IDL.Record({ 'fee' : IDL.Nat, 'feeBps' : IDL.Nat }),
+  'icpswap' : IDL.Record({
+    'icpswapFeeBps' : IDL.Nat,
+    'protocolFee' : IDL.Nat,
+    'protocolPermanentShare' : IDL.Nat,
+    'protocolFeeBps' : IDL.Nat,
+    'icpswapFee' : IDL.Nat,
+    'protocolLpShare' : IDL.Nat,
+  }),
 });
 export const Subaccount = IDL.Vec(IDL.Nat8);
 export const Account = IDL.Record({
   'owner' : IDL.Principal,
   'subaccount' : IDL.Opt(Subaccount),
 });
-export const Timestamp = IDL.Nat64;
-export const TransferError = IDL.Variant({
-  'GenericError' : IDL.Record({ 'message' : IDL.Text, 'error_code' : IDL.Nat }),
-  'TemporarilyUnavailable' : IDL.Null,
-  'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
-  'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
-  'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
-  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
-  'TooOld' : IDL.Null,
-  'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+export const DexTransferRequest = IDL.Record({
+  'to' : Account,
+  'fee' : IDL.Opt(IDL.Nat),
+  'token' : DexToken,
+  'from' : Account,
+  'amount' : IDL.Nat,
 });
-export const BurnResult = IDL.Variant({
-  'Ok' : IDL.Nat,
-  'Err' : TransferError,
+export const AttemptOutcome = IDL.Variant({
+  'pending' : IDL.Null,
+  'unknown' : IDL.Null,
+  'failed' : IDL.Text,
+  'succeeded' : IDL.Nat,
+});
+export const DexTransferAttempt = IDL.Record({
+  'n' : IDL.Nat,
+  'attempt' : IDL.Nat,
+  'request' : DexTransferRequest,
+  'memo' : IDL.Vec(IDL.Nat8),
+  'sends' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'created_at_time' : IDL.Nat64,
+  'outcome' : AttemptOutcome,
+});
+export const RoutedSwapStage = IDL.Variant({
+  'depositing' : IDL.Null,
+  'done' : IDL.Null,
+  'movingIn' : IDL.Null,
+  'withdrawing' : IDL.Null,
+  'swapping' : IDL.Null,
+  'recorded' : IDL.Null,
+});
+export const Route = IDL.Variant({
+  'native' : IDL.Record({ 'poolId' : PoolId }),
+  'icpswap' : IDL.Record({ 'poolCanisterId' : IDL.Principal }),
+});
+export const RoutedSwap = IDL.Record({
+  'id' : IDL.Nat,
+  'status' : RoutedSwapStatus,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'owner' : IDL.Principal,
+  'fees' : RouteFees,
+  'move' : IDL.Opt(DexTransferAttempt),
+  'createdAt' : Timestamp,
+  'deadline' : Timestamp,
+  'amountIn' : IDL.Nat,
+  'updatedAt' : Timestamp,
+  'stage' : RoutedSwapStage,
+  'zeroForOne' : IDL.Bool,
+  'nativePoolId' : IDL.Opt(PoolId),
+  'amountOut' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'minAmountOut' : IDL.Nat,
+  'route' : Route,
+});
+export const Page_2 = IDL.Record({
+  'items' : IDL.Vec(RoutedSwap),
+  'nextCursor' : IDL.Opt(IDL.Nat),
+});
+export const TokenMinimums = IDL.Record({
+  'token0' : IDL.Nat,
+  'token1' : IDL.Nat,
+});
+export const ApprovePairError = IDL.Variant({
+  'minimumsNotAllowed' : IDL.Null,
+  'refundFailed' : IDL.Text,
+  'notAuthorized' : IDL.Null,
+  'requestNotFound' : IDL.Null,
+  'minimumsRequired' : IDL.Null,
+  'invalidMinimums' : IDL.Null,
+  'notPending' : IDL.Null,
+  'pairExists' : IDL.Record({ 'poolId' : PoolId }),
+});
+export const Result_45 = IDL.Variant({
+  'ok' : PoolView,
+  'err' : ApprovePairError,
+});
+export const UserRole = IDL.Variant({
+  'admin' : IDL.Null,
+  'user' : IDL.Null,
+  'guest' : IDL.Null,
+});
+export const PayToken = IDL.Variant({
+  'icp' : IDL.Null,
+  'ckbtc' : IDL.Null,
+  'cketh' : IDL.Null,
+  'ckusdc' : IDL.Null,
+  'ckusdt' : IDL.Null,
+});
+export const AuctionId = IDL.Nat;
+export const BidId = IDL.Nat;
+export const RemainderChoice = IDL.Variant({
+  'pool' : IDL.Null,
+  'wallet' : IDL.Null,
+});
+export const SettleCoreArgs = IDL.Record({
+  'token' : PayToken,
+  'quantityE8s' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'auctionId' : AuctionId,
+  'mintE8s' : IDL.Nat,
+  'priceB' : IDL.Nat,
+  'bidId' : BidId,
+  'choice' : RemainderChoice,
+});
+export const SettleCoreResult = IDL.Record({
+  'shares' : IDL.Nat,
+  'positionAmount' : IDL.Nat,
+  'creatorShare' : IDL.Nat,
+  'handE8s' : IDL.Nat,
+  'reserveToken' : PayToken,
+  'positionId' : IDL.Opt(IDL.Nat),
+  'mShareE6' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'guaranteeAmount' : IDL.Nat,
+  'lockedPositionId' : IDL.Opt(IDL.Nat),
+  'takenAmount' : IDL.Nat,
+  'mintedE8s' : IDL.Nat,
+  'lockedAmount' : IDL.Nat,
+});
+export const BorrowArgs = IDL.Record({
+  'minNetPayoutUsdE8' : IDL.Nat,
+  'addCollateral' : IDL.Nat,
+  'amountUsdE8' : IDL.Nat,
+});
+export const TokenAmount = IDL.Record({
+  'token' : PayToken,
+  'valueUsdE8' : IDL.Nat,
+  'amount' : IDL.Nat,
+});
+export const LoanView = IDL.Record({
+  'id' : IDL.Nat,
+  'maxDebtUsdE8' : IDL.Opt(IDL.Nat),
+  'liquidationDebtUsdE8' : IDL.Opt(IDL.Nat),
+  'collateral' : IDL.Nat,
+  'accruedAt' : Timestamp,
+  'ratioBps' : IDL.Opt(IDL.Nat),
+  'interestDueUsdE8' : IDL.Nat,
+  'rateBps' : IDL.Nat,
+  'debtShares' : IDL.Nat,
+  'liquidationPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'debtUsdE8' : IDL.Nat,
+  'interestPaidUsdE8' : IDL.Nat,
+  'repayAll' : IDL.Vec(TokenAmount),
+  'interestPaidTtti' : IDL.Nat,
+  'openedAt' : Timestamp,
+});
+export const KeptInDexReason = IDL.Variant({
+  'notReserved' : IDL.Null,
+  'ledgerError' : IDL.Text,
+  'belowFee' : IDL.Record({ 'fee' : IDL.Nat }),
+});
+export const WalletSendOutcome = IDL.Variant({
+  'pending' : IDL.Record({
+    'token' : DexToken,
+    'netAmount' : IDL.Nat,
+    'transferN' : IDL.Nat,
+  }),
+  'retrying' : IDL.Record({
+    'token' : DexToken,
+    'netAmount' : IDL.Nat,
+    'transferN' : IDL.Nat,
+    'reason' : IDL.Text,
+  }),
+  'sent' : IDL.Record({
+    'token' : DexToken,
+    'netAmount' : IDL.Nat,
+    'transferN' : IDL.Nat,
+    'blockIndex' : IDL.Nat,
+  }),
+  'carriedToNextSend' : IDL.Record({
+    'fee' : IDL.Nat,
+    'token' : DexToken,
+    'amount' : IDL.Nat,
+  }),
+  'nothingToSend' : IDL.Null,
+  'keptInDex' : IDL.Record({
+    'token' : DexToken,
+    'amount' : IDL.Nat,
+    'reason' : KeptInDexReason,
+  }),
+});
+export const LoanPayout = IDL.Record({
+  'token' : PayToken,
+  'netAmount' : IDL.Nat,
+  'amount' : IDL.Nat,
+  'outcome' : WalletSendOutcome,
+});
+export const BorrowResult = IDL.Record({
+  'collateralBlock' : IDL.Opt(IDL.Nat),
+  'loan' : LoanView,
+  'loanId' : IDL.Nat,
+  'payouts' : IDL.Vec(LoanPayout),
+});
+export const LoanClosedReason = IDL.Variant({
+  'halfLent' : IDL.Null,
+  'rateMissing' : PayToken,
+  'noCirculation' : IDL.Null,
+  'noPrice' : IDL.Null,
+  'noCapacity' : IDL.Null,
+});
+export const LoanError = IDL.Variant({
+  'closed' : LoanClosedReason,
+  'noLoan' : IDL.Null,
+  'salesPaused' : IDL.Null,
+  'transferFailed' : IDL.Text,
+  'lendingLocked' : IDL.Record({ 'unlockAt' : Timestamp }),
+  'exceedsCapacity' : IDL.Record({ 'availableUsdE8' : IDL.Nat }),
+  'notPositionOwner' : IDL.Null,
+  'pullFailed' : IDL.Text,
+  'amountTooSmall' : IDL.Null,
+  'alreadyEngaged' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'nothingToLend' : IDL.Null,
+  'dexPaused' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'payoutBelowLedgerFees' : IDL.Null,
+  'notEngaged' : IDL.Null,
+  'allowanceInsufficient' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'tttiBalanceInsufficient' : IDL.Record({
+    'balance' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'positionNotFound' : IDL.Null,
+  'exceedsCollateralLimit' : IDL.Record({ 'maxBorrowUsdE8' : IDL.Nat }),
+  'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+  'acknowledgementRequired' : IDL.Null,
+  'exceedsLendableLiquidity' : IDL.Record({ 'availableUsdE8' : IDL.Nat }),
+  'notTttiPool' : IDL.Null,
+  'slippage' : IDL.Record({
+    'payoutUsdE8' : IDL.Nat,
+    'expectedPayoutUsdE8' : IDL.Nat,
+  }),
+});
+export const Result_44 = IDL.Variant({
+  'ok' : BorrowResult,
+  'err' : LoanError,
+});
+export const CancelRemovalError = IDL.Variant({
+  'alreadyExecuting' : IDL.Null,
+  'noAnnouncement' : IDL.Null,
+  'notAuthorized' : IDL.Null,
+  'poolNotFound' : IDL.Null,
+  'alreadyCancelled' : IDL.Null,
+  'alreadyCompleted' : IDL.Null,
+});
+export const Result_43 = IDL.Variant({
+  'ok' : PoolView,
+  'err' : CancelRemovalError,
+});
+export const DepositKind = IDL.Variant({
+  'wallet' : IDL.Null,
+  'purchase' : IDL.Null,
+});
+export const DepositErrorKind__1 = IDL.Variant({
+  'refundFailed' : IDL.Null,
+  'unrecoverable' : IDL.Null,
+  'other' : IDL.Null,
+  'minterUnavailable' : IDL.Null,
+  'tainted' : IDL.Null,
+  'receivingWalletNotConfigured' : IDL.Null,
+  'valueTooSmall' : IDL.Null,
+});
+export const DepositStage__1 = IDL.Variant({
+  'refunded' : IDL.Null,
+  'minted' : IDL.Null,
+  'error' : IDL.Null,
+  'addressShown' : IDL.Null,
+  'delivered' : IDL.Null,
+  'depositDetected' : IDL.Null,
+  'pendingRate' : IDL.Null,
+  'confirming' : IDL.Record({ 'required' : IDL.Nat, 'current' : IDL.Nat }),
+});
+export const BtcCostToRefund = IDL.Record({
+  'amount' : IDL.Nat,
+  'refundedBlock' : IDL.Opt(IDL.Nat),
+  'conversionId' : IDL.Opt(IDL.Nat),
+});
+export const TransferRequest = IDL.Record({
+  'to' : Account,
+  'fee' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'from_subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'amount' : IDL.Nat,
+});
+export const TransferAttempt = IDL.Record({
+  'n' : IDL.Nat,
+  'attempt' : IDL.Nat,
+  'request' : TransferRequest,
+  'memo' : IDL.Vec(IDL.Nat8),
+  'sends' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'created_at_time' : IDL.Nat64,
+  'outcome' : AttemptOutcome,
+});
+export const BtcRefundPurpose = IDL.Variant({
+  'deliveryFailedExcess' : IDL.Null,
+  'excess' : IDL.Null,
+  'fullRefund' : IDL.Null,
+});
+export const BtcRefund = IDL.Record({
+  'attempt' : TransferAttempt,
+  'purpose' : BtcRefundPurpose,
+});
+export const DepositEntry__1 = IDL.Record({
+  'btcDetectedSats' : IDL.Nat,
+  'refundedSats' : IDL.Nat,
+  'causePermanent' : IDL.Bool,
+  'ckbtcMintedSats' : IDL.Nat,
+  'costToRefund' : IDL.Opt(BtcCostToRefund),
+  'errorMessage' : IDL.Opt(IDL.Text),
+  'detectedAt' : Timestamp,
+  'errorKind' : IDL.Opt(DepositErrorKind__1),
+  'updatedAt' : Timestamp,
+  'stage' : DepositStage__1,
+  'ckbtcPendingSats' : IDL.Nat,
+  'index' : IDL.Nat,
+  'conversionCause' : IDL.Opt(IDL.Text),
+  'btcRefund' : IDL.Opt(BtcRefund),
+  'conversionId' : IDL.Opt(IDL.Nat),
+  'tttiDelivered' : IDL.Nat,
+  'ckbtcMintBlockIndex' : IDL.Opt(IDL.Nat),
+  'btcTxids' : IDL.Vec(IDL.Text),
+});
+export const DepositTracking__1 = IDL.Record({
+  'kind' : DepositKind,
+  'createdAt' : Timestamp,
+  'errorMessage' : IDL.Opt(IDL.Text),
+  'errorKind' : IDL.Opt(DepositErrorKind__1),
+  'stage' : DepositStage__1,
+  'lastCheckedAt' : IDL.Opt(Timestamp),
+  'btcAddress' : IDL.Text,
+  'deposits' : IDL.Vec(DepositEntry__1),
+});
+export const BtcDepositErrorCode = IDL.Variant({
+  'noAddressYet' : IDL.Null,
+  'minterUnavailable' : IDL.Null,
+  'anonymousCaller' : IDL.Null,
+  'purchaseInProgress' : IDL.Null,
+  'acknowledgementRequired' : IDL.Null,
+});
+export const BtcDepositError = IDL.Record({
+  'code' : BtcDepositErrorCode,
+  'message' : IDL.Text,
+});
+export const BtcDepositResult = IDL.Variant({
+  'Ok' : DepositTracking__1,
+  'Err' : BtcDepositError,
+});
+export const Erc20Token = IDL.Variant({
+  'eth' : IDL.Null,
+  'usdc' : IDL.Null,
+  'usdt' : IDL.Null,
+});
+export const DepositErrorKind = IDL.Variant({
+  'refundFailed' : IDL.Null,
+  'unrecoverable' : IDL.Null,
+  'other' : IDL.Null,
+  'minterUnavailable' : IDL.Null,
+  'tokenNotSupported' : IDL.Null,
+  'receivingWalletNotConfigured' : IDL.Null,
+  'valueTooSmall' : IDL.Null,
+});
+export const DepositStage = IDL.Variant({
+  'ethTxDetected' : IDL.Null,
+  'refunded' : IDL.Null,
+  'minting' : IDL.Null,
+  'error' : IDL.Null,
+  'awaitingDeposit' : IDL.Null,
+  'ckTokenReceived' : IDL.Null,
+  'delivered' : IDL.Null,
+  'confirming' : IDL.Null,
+});
+export const Erc20Refund = IDL.Record({ 'attempt' : TransferAttempt });
+export const DepositEntry = IDL.Record({
+  'feeAmount' : IDL.Nat,
+  'token' : Erc20Token,
+  'netAmount' : IDL.Nat,
+  'refundedAmount' : IDL.Nat,
+  'causePermanent' : IDL.Bool,
+  'errorMessage' : IDL.Opt(IDL.Text),
+  'detectedAt' : Timestamp,
+  'errorKind' : IDL.Opt(DepositErrorKind),
+  'updatedAt' : Timestamp,
+  'stage' : DepositStage,
+  'tttiReceived' : IDL.Nat,
+  'index' : IDL.Nat,
+  'ledgerBlockIndex' : IDL.Opt(IDL.Nat),
+  'paidAmount' : IDL.Nat,
+  'conversionCause' : IDL.Opt(IDL.Text),
+  'ethTxHash' : IDL.Opt(IDL.Text),
+  'conversionId' : IDL.Opt(IDL.Nat),
+  'refund' : IDL.Opt(Erc20Refund),
+});
+export const DepositTracking = IDL.Record({
+  'depositOwner' : IDL.Principal,
+  'token' : Erc20Token,
+  'kind' : DepositKind,
+  'createdAt' : Timestamp,
+  'errorMessage' : IDL.Opt(IDL.Text),
+  'errorKind' : IDL.Opt(DepositErrorKind),
+  'stage' : DepositStage,
+  'depositSubaccountHex' : IDL.Text,
+  'lastCheckedAt' : IDL.Opt(Timestamp),
+  'deposits' : IDL.Vec(DepositEntry),
+});
+export const Erc20DepositErrorCode = IDL.Variant({
+  'noDepositYet' : IDL.Null,
+  'minterUnavailable' : IDL.Null,
+  'tokenNotSupported' : IDL.Null,
+  'anonymousCaller' : IDL.Null,
+  'purchaseInProgress' : IDL.Null,
+  'acknowledgementRequired' : IDL.Null,
+});
+export const Erc20DepositError = IDL.Record({
+  'code' : Erc20DepositErrorCode,
+  'message' : IDL.Text,
+});
+export const Erc20DepositResult = IDL.Variant({
+  'Ok' : DepositTracking,
+  'Err' : Erc20DepositError,
+});
+export const TransferKind = IDL.Variant({
+  'BC' : IDL.Null,
+  'BM' : IDL.Null,
+  'BR' : IDL.Null,
+  'CS' : IDL.Null,
+  'DC' : IDL.Null,
+  'DD' : IDL.Null,
+  'DL' : IDL.Null,
+  'DQ' : IDL.Null,
+  'DW' : IDL.Null,
+  'ER' : IDL.Null,
+  'FW' : IDL.Null,
+  'GR' : IDL.Null,
+  'IR' : IDL.Null,
+  'LQ' : IDL.Null,
+  'MF' : IDL.Null,
+  'OW' : IDL.Null,
+  'PC' : IDL.Null,
+  'RF' : IDL.Null,
+  'SH' : IDL.Null,
+  'SR' : IDL.Null,
+  'ST' : IDL.Null,
+  'SW' : IDL.Null,
+  'WP' : IDL.Null,
+});
+export const ReviewError = IDL.Variant({
+  'automated' : IDL.Null,
+  'notFound' : IDL.Null,
+  'notAdmin' : IDL.Null,
+  'notApplicable' : IDL.Null,
+  'notUnderReview' : IDL.Null,
+});
+export const ReviewResult = IDL.Variant({
+  'ok' : IDL.Null,
+  'err' : ReviewError,
+});
+export const Verdict = IDL.Variant({
+  'notArrived' : IDL.Null,
+  'recovered' : IDL.Text,
+  'arrived' : IDL.Nat,
+  'wait' : IDL.Text,
+  'manual' : IDL.Text,
+  'anomaly' : IDL.Text,
+});
+export const Check = IDL.Record({
+  'kind' : TransferKind,
+  'applied' : IDL.Opt(ReviewResult),
+  'verdict' : Verdict,
+  'checkedAt' : IDL.Int,
+  'purchaseId' : IDL.Nat,
+});
+export const Result_42 = IDL.Variant({ 'ok' : Check, 'err' : ReviewError });
+export const DexTransferStatus = IDL.Variant({
+  'completed' : IDL.Nat,
+  'needsReview' : IDL.Null,
+  'inProgress' : IDL.Null,
+  'failed' : IDL.Text,
+});
+export const BonusClaimView = IDL.Record({
+  'n' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'createdAt' : Timestamp,
+  'memoText' : IDL.Text,
+  'amountE8s' : IDL.Nat,
+});
+export const ClaimBonusError = IDL.Variant({
+  'belowMinimum' : IDL.Record({ 'minimumE8s' : IDL.Nat }),
+  'nothingToClaim' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'payoutNotCovered' : IDL.Record({
+    'accountBalance' : IDL.Nat,
+    'amount' : IDL.Nat,
+  }),
+  'claimInProgress' : IDL.Null,
+});
+export const ClaimBonusResult = IDL.Variant({
+  'ok' : BonusClaimView,
+  'err' : ClaimBonusError,
+});
+export const MintFeeClaimStatus = IDL.Variant({
+  'completed' : IDL.Nat,
+  'needsReview' : IDL.Null,
+  'inProgress' : IDL.Null,
+  'failed' : IDL.Text,
+});
+export const MintFeeClaimView = IDL.Record({
+  'n' : IDL.Nat,
+  'status' : MintFeeClaimStatus,
+  'token' : PayToken,
+  'createdAt' : Timestamp,
+  'memoText' : IDL.Text,
+  'amount' : IDL.Nat,
+});
+export const ClaimMintFeeError = IDL.Variant({
+  'belowLedgerFee' : IDL.Record({ 'fee' : IDL.Nat }),
+  'nothingToClaim' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'payoutNotCovered' : IDL.Record({
+    'accountBalance' : IDL.Nat,
+    'amount' : IDL.Nat,
+  }),
+  'claimInProgress' : IDL.Null,
+});
+export const ClaimMintFeeResult = IDL.Variant({
+  'ok' : MintFeeClaimView,
+  'err' : ClaimMintFeeError,
 });
 export const ConversionStatus = IDL.Variant({
   'refundFailed' : IDL.Null,
+  'refundReview' : IDL.Null,
   'completed' : IDL.Null,
   'refunded' : IDL.Null,
   'failed' : IDL.Null,
 });
+export const Timestamp__15 = IDL.Nat64;
 export const ForwardStatus = IDL.Variant({
   'forwarded' : IDL.Nat,
   'pending' : IDL.Null,
+  'needsReview' : IDL.Null,
   'notRequired' : IDL.Null,
   'failed' : IDL.Text,
 });
@@ -84,44 +937,61 @@ export const Conversion = IDL.Record({
   'id' : IDL.Nat,
   'status' : ConversionStatus,
   'depositor' : IDL.Principal,
+  'feeAmount' : IDL.Opt(IDL.Nat),
+  'netAmount' : IDL.Opt(IDL.Nat),
+  'feeBps' : IDL.Nat,
   'usedFallback' : IDL.Bool,
   'priceUsdE8' : IDL.Nat,
   'minted' : IDL.Nat,
   'recipient' : Account,
+  'paymentBlock' : IDL.Opt(IDL.Nat),
   'message' : IDL.Opt(IDL.Text),
-  'timestamp' : Timestamp,
+  'timestamp' : Timestamp__15,
+  'payAmount' : IDL.Nat,
   'tttiAmount' : IDL.Nat,
+  'mintBlock' : IDL.Opt(IDL.Nat),
+  'payToken' : PayToken,
   'icpAmount' : IDL.Nat,
   'forward' : ForwardStatus,
   'fromCollector' : IDL.Nat,
 });
 export const PurchaseErrorCode = IDL.Variant({
+  'insufficientBalance' : IDL.Record({
+    'token' : PayToken,
+    'balance' : IDL.Nat,
+  }),
+  'saleComplete' : IDL.Null,
   'salesPaused' : IDL.Null,
-  'priceUnavailable' : IDL.Null,
-  'icpLedgerError' : IDL.Null,
+  'priceUnavailable' : IDL.Record({ 'token' : PayToken }),
   'deliveryFailedRefunded' : IDL.Null,
+  'ledgerMismatch' : IDL.Record({
+    'token' : PayToken,
+    'expectedDecimals' : IDL.Nat8,
+    'actualDecimals' : IDL.Nat8,
+    'expectedFee' : IDL.Nat,
+    'actualFee' : IDL.Nat,
+  }),
   'belowMinimum' : IDL.Record({
     'minimumTtti' : IDL.Nat,
     'requestedTtti' : IDL.Nat,
   }),
   'notConfigured' : IDL.Null,
   'deliveryFailedRefundFailed' : IDL.Null,
-  'presaleComplete' : IDL.Null,
+  'tokenNotConfigured' : IDL.Record({ 'token' : PayToken }),
+  'replacedByLiquidityMint' : IDL.Null,
   'anonymousCaller' : IDL.Null,
   'aboveRemaining' : IDL.Record({
-    'maximumIcpE8s' : IDL.Nat,
+    'token' : PayToken,
+    'maximumPayAmount' : IDL.Nat,
     'maximumTtti' : IDL.Nat,
     'requestedTtti' : IDL.Nat,
   }),
-  'priceMoved' : IDL.Record({
-    'requiredIcpE8s' : IDL.Nat,
-    'maxIcpE8s' : IDL.Nat,
-  }),
-  'transfersFrozen' : IDL.Null,
-  'insufficientIcp' : IDL.Record({ 'balance' : IDL.Nat }),
+  'receivingWalletNotConfigured' : IDL.Record({ 'token' : PayToken }),
+  'ledgerError' : IDL.Record({ 'token' : PayToken }),
   'invalidAmount' : IDL.Null,
-  'autoDepositsDisabled' : IDL.Null,
-  'approvalMissing' : IDL.Record({ 'allowance' : IDL.Nat }),
+  'purchaseInProgress' : IDL.Null,
+  'acknowledgementRequired' : IDL.Null,
+  'approvalMissing' : IDL.Record({ 'token' : PayToken, 'allowance' : IDL.Nat }),
 });
 export const PurchaseError = IDL.Record({
   'code' : PurchaseErrorCode,
@@ -132,6 +1002,155 @@ export const PurchaseResult = IDL.Variant({
   'Ok' : Conversion,
   'Err' : PurchaseError,
 });
+export const LegacyConversion = IDL.Record({
+  'tokenIn' : PayToken,
+  'amountIn' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+});
+export const ReserveLeftAsideLine = IDL.Record({
+  'token' : PayToken,
+  'valueUsdE8' : IDL.Nat,
+  'ledgerFee' : IDL.Nat,
+  'amount' : IDL.Nat,
+});
+export const GuaranteeError = IDL.Variant({
+  'callFailed' : IDL.Text,
+  'salesPaused' : IDL.Null,
+  'amountExceedsCirculation' : IDL.Record({
+    'requested' : IDL.Nat,
+    'circulation' : IDL.Nat,
+  }),
+  'reserveLiquidityLent' : IDL.Record({
+    'payoutUsdE8' : IDL.Nat,
+    'liquidUsdE8' : IDL.Nat,
+  }),
+  'pullFailed' : IDL.Text,
+  'amountTooSmall' : IDL.Null,
+  'nothingToConvert' : IDL.Null,
+  'conversionFailed' : IDL.Text,
+  'anonymous' : IDL.Null,
+  'rateUnavailable' : PayToken,
+  'payoutBelowLedgerFees' : IDL.Record({
+    'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+  }),
+  'reserveEmpty' : IDL.Null,
+  'allowanceInsufficient' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'tttiBalanceInsufficient' : IDL.Record({
+    'balance' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+  'acknowledgementRequired' : IDL.Null,
+  'redemptionInProgress' : IDL.Null,
+  'slippage' : IDL.Record({
+    'payoutUsdE8' : IDL.Nat,
+    'expectedPayoutUsdE8' : IDL.Nat,
+  }),
+});
+export const Result_41 = IDL.Variant({
+  'ok' : IDL.Vec(LegacyConversion),
+  'err' : GuaranteeError,
+});
+export const DepositMintParams = IDL.Record({
+  'slippageBps' : IDL.Nat,
+  'maxPayAmount' : IDL.Nat,
+  'deadline' : Timestamp,
+  'targetPoolId' : PoolId,
+  'choice' : RemainderChoice,
+});
+export const Result_40 = IDL.Variant({
+  'ok' : IDL.Null,
+  'err' : AddressBookError,
+});
+export const DexAmountArgs = IDL.Record({
+  'token' : DexToken,
+  'amount' : IDL.Nat,
+});
+export const DexTransferDirection = IDL.Variant({
+  'deposit' : IDL.Null,
+  'withdrawal' : IDL.Null,
+});
+export const DexTransferView = IDL.Record({
+  'n' : IDL.Nat,
+  'to' : DexAccount,
+  'fee' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'direction' : DexTransferDirection,
+  'token' : DexToken,
+  'createdAtTimeNs' : IDL.Nat64,
+  'attempt' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'from' : DexAccount,
+  'memoText' : IDL.Text,
+  'sends' : IDL.Nat,
+  'ledgerAmount' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Nat,
+});
+export const DexDepositError = IDL.Variant({
+  'amountTooSmall' : IDL.Record({ 'minimum' : IDL.Nat }),
+  'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  'insufficientAllowance' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'anonymous' : IDL.Null,
+  'transferInProgress' : IDL.Null,
+  'ledgerError' : IDL.Text,
+});
+export const Result_39 = IDL.Variant({
+  'ok' : DexTransferView,
+  'err' : DexDepositError,
+});
+export const RecoveryAction = IDL.Variant({
+  'none' : IDL.Null,
+  'finishMint' : IDL.Null,
+  'refund' : IDL.Null,
+});
+export const BtcMintDiagnosis = IDL.Record({
+  'salesPaused' : IDL.Bool,
+  'verdictCode' : IDL.Text,
+  'pendingCkbtcSats' : IDL.Nat,
+  'verdictText' : IDL.Text,
+  'causePermanent' : IDL.Bool,
+  'minimumMint' : IDL.Nat,
+  'lastErrorKind' : IDL.Opt(IDL.Text),
+  'purchaseLockHeld' : IDL.Bool,
+  'lastErrorText' : IDL.Opt(IDL.Text),
+  'subaccountBalanceSats' : IDL.Nat,
+  'recommendedAction' : RecoveryAction,
+  'dexPaused' : IDL.Bool,
+  'depositSubaccountHex' : IDL.Text,
+  'costAttemptOpen' : IDL.Bool,
+  'buyer' : IDL.Text,
+  'conversionCause' : IDL.Opt(IDL.Text),
+  'trackingStage' : IDL.Text,
+  'mintableRemaining' : IDL.Nat,
+  'validRateAvailable' : IDL.Bool,
+});
+export const PositionLendingView = IDL.Record({
+  'exitRank' : IDL.Opt(IDL.Nat),
+  'unlentTtti' : IDL.Nat,
+  'pending' : IDL.Nat,
+  'seniorityNs' : IDL.Nat,
+  'earnedTotal' : IDL.Nat,
+  'ttti' : IDL.Nat,
+  'positionId' : IDL.Nat,
+  'lentTtti' : IDL.Nat,
+  'capacityUsdE8' : IDL.Nat,
+  'withdrawTtti' : IDL.Nat,
+  'multiplierBps' : IDL.Nat,
+  'exitWithdraws' : IDL.Bool,
+  'engagedAt' : IDL.Opt(Timestamp),
+  'engaged' : IDL.Bool,
+});
+export const Result_38 = IDL.Variant({
+  'ok' : PositionLendingView,
+  'err' : LoanError,
+});
 export const Value__2 = IDL.Variant({
   'int' : IDL.Int,
   'nat' : IDL.Nat,
@@ -141,7 +1160,7 @@ export const Value__2 = IDL.Variant({
   'text' : IDL.Text,
 });
 export const Cell = IDL.Record({ 'value' : Value__2, 'name' : IDL.Text });
-export const Result = IDL.Record({
+export const Result__1 = IDL.Record({
   'hasMore' : IDL.Bool,
   'rows' : IDL.Vec(IDL.Vec(Cell)),
 });
@@ -159,113 +1178,1963 @@ export const SnapshotEntry = IDL.Record({
 export const BalanceSnapshot = IDL.Record({
   'decimals' : IDL.Nat8,
   'totalSupply' : IDL.Nat,
-  'exportedAt' : Timestamp,
+  'exportedAt' : Timestamp__15,
   'holders' : IDL.Vec(SnapshotEntry),
 });
-export const AdminSwitches = IDL.Record({
-  'salesPaused' : IDL.Bool,
-  'fallbackEnabled' : IDL.Bool,
-  'transfersFrozen' : IDL.Bool,
+export const ExtendLockResult = IDL.Record({
+  'pool' : PoolView,
+  'position' : PositionView,
+  'relay' : RelayOutcome,
 });
-export const TokenDescriptor = IDL.Record({
-  'fee' : IDL.Nat,
-  'decimals' : IDL.Nat8,
-  'name' : IDL.Text,
-  'symbol' : IDL.Text,
-  'canisterId' : IDL.Principal,
+export const ExtendLockError = IDL.Variant({
+  'poolRemoved' : IDL.Null,
+  'notPositionOwner' : IDL.Null,
+  'lockTooLong' : IDL.Record({ 'maximumUnlockAt' : Timestamp }),
+  'lockTooShort' : IDL.Record({ 'minimumNs' : IDL.Nat }),
+  'cannotShortenLock' : IDL.Record({ 'unlockAt' : Timestamp }),
+  'poolNotFound' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'positionNotFound' : IDL.Null,
+  'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
 });
-export const TokenBalance = IDL.Record({
-  'token' : TokenDescriptor,
-  'balance' : IDL.Opt(IDL.Nat),
+export const Result_37 = IDL.Variant({
+  'ok' : ExtendLockResult,
+  'err' : ExtendLockError,
 });
-export const WalletError = IDL.Variant({
-  'InvalidAmount' : IDL.Null,
-  'InvalidPrincipal' : IDL.Null,
-  'LedgerUnavailable' : IDL.Principal,
-  'TransferFailed' : IDL.Text,
-  'UnknownToken' : IDL.Principal,
+export const FinishMintResult = IDL.Variant({
+  'alreadyDone' : IDL.Text,
+  'refundOpened' : IDL.Record({ 'refundSats' : IDL.Nat }),
+  'minted' : IDL.Record({ 'tttiOut' : IDL.Nat, 'conversionId' : IDL.Nat }),
+  'refused' : IDL.Text,
 });
-export const BalanceResult = IDL.Variant({
-  'Ok' : TokenBalance,
-  'Err' : WalletError,
+export const BidOutcome = IDL.Variant({
+  'served' : IDL.Null,
+  'discardedBelowReserve' : IDL.Null,
+  'notServed' : IDL.Null,
+  'partiallyServed' : IDL.Null,
 });
-export const UserProfile = IDL.Record({ 'name' : IDL.Text });
-export const FeeCollectorInfo = IDL.Record({
-  'balance' : IDL.Nat,
-  'account' : Account,
+export const SettlementStatus__1 = IDL.Variant({
+  'settled' : IDL.Null,
+  'pending' : IDL.Null,
+  'notRequired' : IDL.Null,
+  'failed' : IDL.Null,
 });
-export const OracleStatus = IDL.Variant({
-  'ok' : IDL.Null,
-  'stale' : IDL.Null,
-  'unavailable' : IDL.Null,
+export const BidSettlement = IDL.Record({
+  'status' : SettlementStatus__1,
+  'token' : PayToken,
+  'failureReason' : IDL.Opt(IDL.Text),
+  'positionAmount' : IDL.Nat,
+  'creatorShare' : IDL.Nat,
+  'handE8s' : IDL.Nat,
+  'auctionId' : AuctionId,
+  'positionId' : IDL.Opt(IDL.Nat),
+  'surplusReturned' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'attemptedAt' : IDL.Opt(Timestamp),
+  'guaranteeAmount' : IDL.Nat,
+  'carriedE8s' : IDL.Nat,
+  'bidId' : BidId,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : IDL.Opt(IDL.Nat),
+  'takenAmount' : IDL.Nat,
+  'bidder' : IDL.Principal,
+  'mintedE8s' : IDL.Nat,
+  'settledE8s' : IDL.Nat,
+  'lockedAmount' : IDL.Nat,
+  'settledAt' : IDL.Opt(Timestamp),
+});
+export const ClosedBidView = IDL.Record({
+  'id' : BidId,
+  'deposited' : IDL.Nat,
+  'servedDeposit' : IDL.Nat,
+  'token' : PayToken,
+  'quantityE8s' : IDL.Nat,
+  'requiredDeposit' : IDL.Nat,
+  'auctionId' : AuctionId,
+  'createdAt' : Timestamp,
+  'pricePaidB' : IDL.Nat,
+  'servedE8s' : IDL.Nat,
+  'priceB' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'outcome' : BidOutcome,
+  'bidder' : IDL.Principal,
+  'returned' : IDL.Nat,
+  'settlement' : BidSettlement,
+});
+export const ClosedStatus = IDL.Variant({
+  'unsold' : IDL.Null,
+  'partiallySold' : IDL.Null,
+  'fullySold' : IDL.Null,
+});
+export const ReserveBinding = IDL.Variant({
+  'floor' : IDL.Null,
+  'dailyAverage' : IDL.Null,
+  'consolidated' : IDL.Null,
+});
+export const ReserveBreakdown = IDL.Record({
+  'floorUsdE8' : IDL.Nat,
+  'binding' : ReserveBinding,
+  'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+  'consolidatedUsdE8' : IDL.Opt(IDL.Nat),
+  'reserveUsdE8' : IDL.Nat,
+});
+export const ClosingRate = IDL.Record({
+  'token' : PayToken,
+  'usdE8' : IDL.Opt(IDL.Nat),
+});
+export const AuctionSettlementSummary = IDL.Record({
+  'failedCarriedE8s' : IDL.Nat,
+  'pendingCount' : IDL.Nat,
+  'failedCount' : IDL.Nat,
+  'settledCount' : IDL.Nat,
+  'settledE8s' : IDL.Nat,
+});
+export const ClosedAuctionView = IDL.Record({
+  'id' : AuctionId,
+  'status' : ClosedStatus,
+  'carriedOverE8s' : IDL.Nat,
+  'blockSale' : IDL.Bool,
+  'reserve' : ReserveBreakdown,
+  'servedE8s' : IDL.Nat,
+  'lotSizeE8s' : IDL.Nat,
+  'closedAt' : Timestamp,
+  'closesAt' : Timestamp,
+  'remainderE8s' : IDL.Nat,
+  'bidCount' : IDL.Nat,
+  'rates' : IDL.Vec(ClosingRate),
+  'openedAt' : Timestamp,
+  'settlement' : AuctionSettlementSummary,
+});
+export const AuctionResultView = IDL.Record({
+  'bids' : IDL.Vec(ClosedBidView),
+  'auction' : ClosedAuctionView,
+});
+export const TokenReservePrice = IDL.Record({
+  'token' : PayToken,
+  'price' : IDL.Opt(IDL.Nat),
+});
+export const AuctionView = IDL.Record({
+  'reservePriceUsdE8' : IDL.Nat,
+  'reserveFloorUsdE8' : IDL.Nat,
+  'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'auctionId' : IDL.Opt(AuctionId),
+  'open' : IDL.Bool,
+  'reserveBinding' : ReserveBinding,
+  'blockSale' : IDL.Bool,
+  'lotRemainderE8s' : IDL.Nat,
+  'reservePrices' : IDL.Vec(TokenReservePrice),
+  'pendingLotE8s' : IDL.Nat,
+  'lotSizeE8s' : IDL.Nat,
+  'closesAt' : IDL.Opt(Timestamp),
+  'closingPending' : IDL.Bool,
+  'maxBidsPerPerson' : IDL.Nat,
+  'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+  'pendingRemainderE8s' : IDL.Nat,
+  'minQuantityE8s' : IDL.Nat,
+  'guaranteeRecoverable' : IDL.Bool,
+  'openedAt' : IDL.Opt(Timestamp),
+});
+export const BtcDepositInfo = IDL.Record({
+  'depositMinSats' : IDL.Nat,
+  'suggestedPollSeconds' : IDL.Nat,
+  'checkFeeSats' : IDL.Nat,
+  'infoFetchedAt' : IDL.Opt(Timestamp),
+  'minterCanisterId' : IDL.Principal,
+  'ckbtcLedgerId' : IDL.Principal,
+  'purchaseFeeBps' : IDL.Nat,
+  'minConfirmations' : IDL.Nat,
 });
 export const PriceSource = IDL.Variant({
   'none' : IDL.Null,
   'coinbase' : IDL.Null,
   'coingecko' : IDL.Null,
 });
-export const IcpPrice = IDL.Record({
-  'status' : OracleStatus,
+export const BtcUsdRate = IDL.Record({
+  'fetchedAt' : Timestamp,
   'source' : PriceSource,
-  'usdMicro' : IDL.Nat,
-  'updatedAt' : Timestamp,
-  'stale' : IDL.Bool,
   'usdE8' : IDL.Nat,
+  'validUntil' : Timestamp,
+});
+export const ConsolidatedSource = IDL.Record({
+  'depthUsdE8' : IDL.Nat,
+  'weightBps' : IDL.Nat,
+  'priceUsdE8' : IDL.Nat,
+  'counterSymbol' : IDL.Text,
+  'poolId' : PoolId,
+});
+export const ConsolidatedUnavailable = IDL.Variant({
+  'noValidRate' : IDL.Null,
+  'noOpenPool' : IDL.Null,
+});
+export const ConsolidatedPrice = IDL.Record({
+  'computedAt' : Timestamp,
+  'hourlyAverageUsdE8' : IDL.Opt(IDL.Nat),
+  'hourlySamples' : IDL.Nat,
+  'sources' : IDL.Vec(ConsolidatedSource),
+  'dailySamples' : IDL.Nat,
+  'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+  'price' : IDL.Variant({
+    'available' : IDL.Nat,
+    'unavailable' : ConsolidatedUnavailable,
+  }),
+});
+export const CreatorTokenView = IDL.Record({
+  'buybackFee' : IDL.Nat,
+  'swapFeeShare' : IDL.Nat,
+  'token' : DexToken,
+  'routerShare' : IDL.Nat,
+  'lastCreditAt' : IDL.Opt(Timestamp),
+  'held' : IDL.Nat,
+  'mintFee' : IDL.Nat,
+  'transferFee' : IDL.Nat,
+  'paidOut' : IDL.Nat,
+  'inFlight' : IDL.Nat,
+  'symbol' : IDL.Text,
+});
+export const CreatorPayoutView = IDL.Record({
+  'n' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'netAmount' : IDL.Nat,
+  'createdAt' : Timestamp,
+  'grossAmount' : IDL.Nat,
+  'memoText' : IDL.Text,
+  'symbol' : IDL.Text,
+});
+export const CreatorHoldingsView = IDL.Record({
+  'tokens' : IDL.Vec(CreatorTokenView),
+  'transferFeeCollectorE8s' : IDL.Nat,
+  'payouts' : IDL.Vec(CreatorPayoutView),
+});
+export const AutonomyView = IDL.Record({
+  'avg30dCyclesPerDay' : IDL.Opt(IDL.Nat),
+  'computedAt' : Timestamp,
+  'totalCycles' : IDL.Nat,
+  'sampleCount' : IDL.Nat,
+  'autonomyDays' : IDL.Opt(IDL.Nat),
+  'reserveBalanceE8s' : IDL.Nat,
+  'reserveCyclesEstimate' : IDL.Opt(IDL.Nat),
+  'avg7dCyclesPerDay' : IDL.Opt(IDL.Nat),
+  'targetDays' : IDL.Nat,
+  'cyclesBalance' : IDL.Nat,
+  'oldestSampleAt' : IDL.Opt(Timestamp),
+});
+export const CyclesShareView = IDL.Record({
+  'shareBps' : IDL.Nat,
+  'targetShareBps' : IDL.Nat,
+  'lastAdjustAt' : IDL.Opt(Timestamp),
+  'nextAdjustAfter' : IDL.Opt(Timestamp),
+  'autonomyDays' : IDL.Opt(IDL.Nat),
+  'minShareBps' : IDL.Nat,
+  'minAdjustIntervalNs' : IDL.Nat,
+  'maxShareBps' : IDL.Nat,
+  'lowAutonomyDays' : IDL.Nat,
+  'highAutonomyDays' : IDL.Nat,
+  'maxStepBps' : IDL.Nat,
+});
+export const ShareChange = IDL.Record({
+  'at' : Timestamp,
+  'newShareBps' : IDL.Nat,
+  'autonomyDays' : IDL.Opt(IDL.Nat),
+  'oldShareBps' : IDL.Nat,
+});
+export const TopUpStatus = IDL.Variant({
+  'transferred' : IDL.Null,
+  'notified' : IDL.Record({ 'cycles' : IDL.Nat }),
+  'failed' : IDL.Text,
+});
+export const TopUpRecord = IDL.Record({
+  'status' : TopUpStatus,
+  'icpE8s' : IDL.Nat,
+  'blockIndex' : IDL.Nat,
+  'timestamp' : Timestamp,
+  'lastError' : IDL.Opt(IDL.Text),
+});
+export const ReserveWithdrawal = IDL.Record({
+  'blockIndex' : IDL.Nat,
+  'timestamp' : Timestamp,
+  'amountE8s' : IDL.Nat,
+});
+export const ReserveCoverage = IDL.Record({
+  'fillBps' : IDL.Nat,
+  'totalCycles' : IDL.Nat,
+  'rateKnown' : IDL.Bool,
+  'yearTargetE8s' : IDL.Opt(IDL.Nat),
+  'monthlyConsumptionCycles' : IDL.Nat,
+  'dailyConsumptionCycles' : IDL.Nat,
+  'yearTargetCycles' : IDL.Nat,
+  'monthsCoveredX100' : IDL.Nat,
+});
+export const CyclesStatus = IDL.Record({
+  'pendingFeeShareE8s' : IDL.Nat,
+  'lastTopUp' : IDL.Opt(TopUpRecord),
+  'reserveFloorE8s' : IDL.Nat,
+  'reserveAccount' : Account,
+  'reserveBalanceE8s' : IDL.Nat,
+  'withdrawals' : IDL.Vec(ReserveWithdrawal),
+  'coverage' : IDL.Opt(ReserveCoverage),
+  'cyclesBalance' : IDL.Nat,
+  'topUpThreshold' : IDL.Nat,
+});
+export const ReserveStatus = IDL.Variant({
+  'ok' : IDL.Null,
+  'surplus' : IDL.Null,
+  'shortfall' : IDL.Null,
+});
+export const TokenBalanceBreakdown = IDL.Record({
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'total' : IDL.Nat,
+  'poolReserves' : IDL.Nat,
+  'difference' : IDL.Int,
+  'requestDeposits' : IDL.Nat,
+  'guarantees' : IDL.Nat,
+  'feeAdjustment' : IDL.Nat,
+  'creatorHoldings' : IDL.Nat,
+  'auctionDeposits' : IDL.Nat,
+  'ledgerBalance' : IDL.Nat,
+  'inFlight' : IDL.Nat,
+  'dexBalances' : IDL.Nat,
+  'permanentLiquidity' : IDL.Nat,
+});
+export const DexBalanceBreakdownSnapshot = IDL.Record({
+  'complete' : IDL.Bool,
+  'tokens' : IDL.Vec(TokenBalanceBreakdown),
+  'checkedAt' : Timestamp,
+});
+export const DexBalanceView = IDL.Record({
+  'token' : DexToken,
+  'ledgerId' : IDL.Principal,
+  'reserved' : IDL.Nat,
+  'available' : IDL.Nat,
+  'symbol' : IDL.Text,
+});
+export const DexConfig = IDL.Record({
+  'requestDepositAccounts' : IDL.Vec(
+    IDL.Record({ 'token' : DexToken, 'account' : DexAccount })
+  ),
+  'approvalStatement' : IDL.Text,
+  'rateValidForNs' : IDL.Nat,
+  'removalNoticeNs' : IDL.Nat,
+  'refusalCooldownNs' : IDL.Int,
+  'newPairBadgeNs' : IDL.Int,
+  'feeTiers' : IDL.Vec(FeeTier),
+  'launchMinimumTotalUsdE8' : IDL.Nat,
+  'messageMaxChars' : IDL.Nat,
+  'protocolStatement' : IDL.Text,
+  'tttiMinimumLocked' : IDL.Nat,
+  'firstDepositMultiplier' : IDL.Nat,
+  'requestDepositUsdE8' : IDL.Nat,
+  'relayDivisor' : IDL.Nat,
+  'depositAccount' : DexAccount,
+  'tttiTUsdE8' : IDL.Nat,
+  'maxLockNs' : IDL.Nat,
+  'usdRateScale' : IDL.Nat,
+  'rateGraceNs' : IDL.Nat,
+  'lockedSharesStatement' : IDL.Text,
+  'minLockNs' : IDL.Nat,
+  'launchDepthStatement' : IDL.Text,
+  'swapDeadlineMaxNs' : IDL.Nat,
+  'lpFeeSharePercent' : IDL.Nat,
+  'swapThresholdUsdE8' : IDL.Nat,
+  'maxPendingPerUser' : IDL.Nat,
+  'referenceToleranceBps' : IDL.Nat,
+  'reasonMaxChars' : IDL.Nat,
+  'lockedFeeSharePercent' : IDL.Nat,
+  'defaultSlippageBps' : IDL.Nat,
+  'requestDeposit' : IDL.Nat,
+  'protocolFeeSharePercent' : IDL.Nat,
+});
+export const Account__3 = IDL.Record({
+  'owner' : IDL.Principal,
+  'subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+});
+export const Comparison = IDL.Record({
+  'status' : IDL.Variant({
+    'surplus' : IDL.Null,
+    'shortfall' : IDL.Null,
+    'balanced' : IDL.Null,
+  }),
+  'poolProtocolFees' : IDL.Nat,
+  'poolReserves' : IDL.Nat,
+  'routerSetAside' : IDL.Nat,
+  'owed' : IDL.Nat,
+  'custodyLedger' : IDL.Nat,
+  'surplus' : IDL.Nat,
+  'userBalances' : IDL.Nat,
+  'shortfall' : IDL.Nat,
+  'checkedAt' : IDL.Int,
+});
+export const EstimatedShareView = IDL.Record({
+  'weight' : IDL.Nat,
+  'nextSharingAt' : Timestamp,
+  'owner' : IDL.Principal,
+  'estimated0' : IDL.Nat,
+  'estimated1' : IDL.Nat,
+  'positionId' : PositionId,
+  'dayFractionBps' : IDL.Nat,
+  'lockedNs' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const TokenProof = IDL.Record({
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'internalTotal' : IDL.Nat,
+  'difference' : IDL.Int,
+  'ledgerTotal' : IDL.Nat,
+});
+export const ObservedFee = IDL.Record({
+  'periodDays' : IDL.Nat,
+  'feeToLiquidityBps' : IDL.Opt(IDL.Nat),
+  'feesUsdE8' : IDL.Opt(IDL.Nat),
+  'liquidityUsdE8' : IDL.Opt(IDL.Nat),
+});
+export const FeeTotals = IDL.Record({
+  'lp0' : IDL.Nat,
+  'lp1' : IDL.Nat,
+  'collected0' : IDL.Nat,
+  'collected1' : IDL.Nat,
+  'permanent0' : IDL.Nat,
+  'permanent1' : IDL.Nat,
+});
+export const FeeSharing = IDL.Record({
+  'observed' : ObservedFee,
+  'cumulativeSince' : IDL.Opt(Timestamp),
+  'last7d' : FeeTotals,
+  'cumulative' : FeeTotals,
+});
+export const LiquidityBreakdown = IDL.Record({
+  'freeAmount0' : IDL.Nat,
+  'freeAmount1' : IDL.Nat,
+  'firmBps' : IDL.Nat,
+  'freeBps' : IDL.Nat,
+  'firmShares' : IDL.Nat,
+  'freeShares' : IDL.Nat,
+  'firmAmount0' : IDL.Nat,
+  'firmAmount1' : IDL.Nat,
+  'totalShares' : IDL.Nat,
+});
+export const UnlockBucket = IDL.Record({
+  'shares' : IDL.Nat,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+});
+export const UnlockSchedule = IDL.Record({
+  'permanent' : UnlockBucket,
+  'days30' : UnlockBucket,
+  'days90' : UnlockBucket,
+  'thisWeek' : UnlockBucket,
+  'overYear1' : UnlockBucket,
+  'year1' : UnlockBucket,
+});
+export const Concentration = IDL.Record({
+  'topFiveBps' : IDL.Nat,
+  'positionCount' : IDL.Nat,
+  'largestPositionBps' : IDL.Nat,
+  'permanentProtocolBps' : IDL.Nat,
+});
+export const DepthSide = IDL.Record({
+  'amountIn' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+});
+export const DepthLevel = IDL.Record({
+  'token0In' : DepthSide,
+  'token1In' : DepthSide,
+});
+export const Depth = IDL.Record({
+  'twoPercent' : DepthLevel,
+  'fivePercent' : DepthLevel,
+  'onePercent' : DepthLevel,
+});
+export const ActivityWindow = IDL.Record({
+  'volume0' : IDL.Nat,
+  'volume1' : IDL.Nat,
+  'volumeUsdE8' : IDL.Opt(IDL.Nat),
+  'swapCount' : IDL.Nat,
+});
+export const Activity = IDL.Record({
+  'last7d' : ActivityWindow,
+  'last24h' : ActivityWindow,
+});
+export const PoolIndicators = IDL.Record({
+  'fees' : FeeSharing,
+  'liquidity' : LiquidityBreakdown,
+  'reserve0' : IDL.Nat,
+  'reserve1' : IDL.Nat,
+  'valueUsdE8' : IDL.Opt(IDL.Nat),
+  'unlock' : UnlockSchedule,
+  'isOpen' : IDL.Bool,
+  'concentration' : Concentration,
+  'token0Symbol' : IDL.Text,
+  'depth' : Depth,
+  'activity' : Activity,
+  'token1Symbol' : IDL.Text,
+  'poolId' : PoolId,
+});
+export const DexIndicatorsSnapshot = IDL.Record({
+  'computedAt' : Timestamp,
+  'reserveCheckedAt' : IDL.Opt(Timestamp),
+  'proofs' : IDL.Vec(TokenProof),
+  'pools' : IDL.Vec(PoolIndicators),
+});
+export const LastError = IDL.Record({ 'at' : Timestamp, 'message' : IDL.Text });
+export const ComputationResult = IDL.Variant({
+  'ok' : IDL.Null,
+  'failed' : IDL.Null,
+});
+export const IndicatorsStatus = IDL.Record({
+  'lastSuccessAt' : IDL.Opt(Timestamp),
+  'snapshotAt' : IDL.Opt(Timestamp),
+  'lastComputedAt' : IDL.Opt(Timestamp),
+  'lastError' : IDL.Opt(LastError),
+  'lastResult' : IDL.Opt(ComputationResult),
+});
+export const DexIndicatorsError = IDL.Variant({ 'unauthorized' : IDL.Null });
+export const Result_36 = IDL.Variant({
+  'ok' : IndicatorsStatus,
+  'err' : DexIndicatorsError,
+});
+export const PublicDexPause = IDL.Record({
+  'reasonToken' : IDL.Opt(DexToken),
+  'paused' : IDL.Bool,
+});
+export const PendingPotView = IDL.Record({
+  'nextSharingAt' : Timestamp,
+  'pending0' : IDL.Nat,
+  'pending1' : IDL.Nat,
+  'sharingRunning' : IDL.Bool,
+  'dayStart' : Timestamp,
+  'poolId' : PoolId,
+});
+export const ReserveAlert = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'accountsCompared' : IDL.Nat,
+  'message' : IDL.Text,
+  'accountsToCompare' : IDL.Nat,
+  'runId' : IDL.Nat,
+});
+export const Mismatch = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'token' : DexToken,
+  'internalTotal' : IDL.Nat,
+  'ledgerTotal' : IDL.Nat,
+});
+export const ReservePhase = IDL.Variant({
+  'idle' : IDL.Null,
+  'finished' : IDL.Null,
+  'inProgress' : IDL.Null,
+});
+export const ReserveProgress = IDL.Record({
+  'unreadable' : IDL.Nat,
+  'startedAt' : IDL.Opt(Timestamp),
+  'active' : IDL.Bool,
+  'accountsCompared' : IDL.Nat,
+  'excludedZero' : IDL.Nat,
+  'accountIndex' : IDL.Nat,
+  'targetIndex' : IDL.Nat,
+  'totalBatches' : IDL.Nat,
+  'lastBatchAt' : IDL.Opt(Timestamp),
+  'batch' : IDL.Nat,
+  'alertDecided' : IDL.Bool,
+  'phase' : ReservePhase,
+  'targetCount' : IDL.Nat,
+  'accountsToCompare' : IDL.Nat,
+  'runId' : IDL.Nat,
+  'batchSize' : IDL.Nat,
+});
+export const AccountKind = IDL.Variant({
+  'dexHoldings' : IDL.Null,
+  'mintFee' : IDL.Null,
+  'requestDeposits' : IDL.Null,
+  'auctionDeposits' : IDL.Null,
+  'protocolFees' : IDL.Null,
+});
+export const AccountResult = IDL.Record({
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'difference' : IDL.Int,
+  'kind' : AccountKind,
+  'owed' : IDL.Nat,
+  'feeAdjustment' : IDL.Nat,
+  'checkedAt' : Timestamp,
+  'ledgerBalance' : IDL.Nat,
+  'accountLabel' : IDL.Text,
+});
+export const TokenReserveResult = IDL.Record({
+  'status' : ReserveStatus,
+  'token' : DexToken,
+  'internalTotal' : IDL.Nat,
+  'difference' : IDL.Int,
+  'ledgerTotal' : IDL.Nat,
+});
+export const ReserveCheck = IDL.Record({
+  'lastSuccessAt' : IDL.Opt(Timestamp),
+  'results' : IDL.Vec(TokenReserveResult),
+  'error' : IDL.Opt(LastError),
+  'checkedAt' : Timestamp,
+});
+export const ExcludedRereadProgress = IDL.Record({
+  'unreadable' : IDL.Nat,
+  'startedAt' : IDL.Opt(Timestamp),
+  'active' : IDL.Bool,
+  'reincluded' : IDL.Nat,
+  'read' : IDL.Nat,
+  'excludedCount' : IDL.Nat,
+  'lastFinishedAt' : IDL.Opt(Timestamp),
+  'lastBatchAt' : IDL.Opt(Timestamp),
+  'nextRunAt' : IDL.Opt(Timestamp),
+  'runId' : IDL.Nat,
+  'batchSize' : IDL.Nat,
+});
+export const AccountMismatch = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : IDL.Nat,
+  'ledgerBalance' : IDL.Nat,
+  'accountLabel' : IDL.Text,
+});
+export const ResumeRecord = IDL.Record({
+  'at' : Timestamp,
+  'by' : IDL.Principal,
+});
+export const AccountRef = IDL.Record({
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'accountLabel' : IDL.Text,
+});
+export const PauseReason = IDL.Record({
+  'at' : Timestamp,
+  'token' : DexToken,
+  'internalTotal' : IDL.Nat,
+  'ledgerTotal' : IDL.Nat,
+});
+export const DexPauseView = IDL.Record({
+  'resumed' : IDL.Opt(ResumeRecord),
+  'account' : IDL.Opt(AccountRef),
+  'paused' : IDL.Bool,
+  'reason' : IDL.Opt(PauseReason),
+});
+export const AuditSchedule = IDL.Record({
+  'lastStartedAt' : IDL.Opt(Timestamp),
+  'lastRereadAt' : IDL.Opt(Timestamp),
+  'pendingRereads' : IDL.Nat,
+  'nextFullCheckAt' : IDL.Opt(Timestamp),
+  'intervalSeconds' : IDL.Nat,
+  'frequency' : IDL.Text,
+  'lastFullCheckAt' : IDL.Opt(Timestamp),
+});
+export const AccountGap = IDL.Record({
+  'at' : Timestamp,
+  'gap' : IDL.Nat,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : IDL.Nat,
+  'real' : IDL.Nat,
+  'accountLabel' : IDL.Text,
+});
+export const ReadStage = IDL.Variant({
+  'reread' : IDL.Null,
+  'payout' : IDL.Null,
+});
+export const ReserveRead = IDL.Record({
+  'at' : Timestamp,
+  'gap' : IDL.Nat,
+  'token' : DexToken,
+  'kind' : AccountKind,
+  'owed' : IDL.Nat,
+  'real' : IDL.Nat,
+  'compared' : IDL.Bool,
+  'stage' : ReadStage,
+  'covered' : IDL.Bool,
+  'debit' : IDL.Nat,
+  'paying' : IDL.Nat,
+  'accountLabel' : IDL.Text,
+});
+export const DexReserveStatus = IDL.Record({
+  'alert' : IDL.Opt(ReserveAlert),
+  'checkInProgress' : IDL.Bool,
+  'history' : IDL.Vec(Mismatch),
+  'progress' : ReserveProgress,
+  'accounts' : IDL.Vec(AccountResult),
+  'lastCheck' : IDL.Opt(ReserveCheck),
+  'excludedReread' : ExcludedRereadProgress,
+  'accountHistory' : IDL.Vec(AccountMismatch),
+  'unresolvedShortfallCount' : IDL.Nat,
+  'pause' : DexPauseView,
+  'schedule' : AuditSchedule,
+  'lastGaps' : IDL.Vec(AccountGap),
+  'reads' : IDL.Vec(ReserveRead),
+});
+export const DexReserveError = IDL.Variant({
+  'checkInProgress' : IDL.Null,
+  'notPaused' : IDL.Null,
+  'checkFailed' : IDL.Text,
+  'unauthorized' : IDL.Null,
+});
+export const Result_35 = IDL.Variant({
+  'ok' : DexReserveStatus,
+  'err' : DexReserveError,
+});
+export const SweepTokenProgressView = IDL.Record({
+  'unreadable' : IDL.Nat,
+  'token' : DexToken,
+  'skipped' : IDL.Nat,
+  'done' : IDL.Bool,
+  'excludedZero' : IDL.Nat,
+  'accountsListed' : IDL.Nat,
+  'accountsRead' : IDL.Nat,
+  'withBalance' : IDL.Nat,
+  'inFlight' : IDL.Nat,
+});
+export const SweepProgress = IDL.Record({
+  'startedAt' : IDL.Opt(Timestamp),
+  'active' : IDL.Bool,
+  'tokenIndex' : IDL.Nat,
+  'accountIndex' : IDL.Nat,
+  'lastBatchAt' : IDL.Opt(Timestamp),
+  'tokens' : IDL.Vec(SweepTokenProgressView),
+  'batches' : IDL.Nat,
+  'runId' : IDL.Nat,
+  'batchSize' : IDL.Nat,
+});
+export const TokenState = IDL.Record({
+  'feesPaid' : IDL.Nat,
+  'accountsSkipped' : IDL.Nat,
+  'comparison' : IDL.Opt(Comparison),
+  'token' : DexToken,
+  'pending' : IDL.Nat,
+  'lastRunAt' : IDL.Opt(IDL.Int),
+  'custodyAccount' : Account__3,
+  'accountsWithBalance' : IDL.Nat,
+  'transfersRecorded' : IDL.Nat,
+  'unknownOutcome' : IDL.Nat,
+  'comparisonPending' : IDL.Bool,
+  'notes' : IDL.Vec(IDL.Text),
+  'ledgerSwept' : IDL.Nat,
+  'failed' : IDL.Nat,
+  'legacyAccountsFound' : IDL.Nat,
+});
+export const DexTokenInfo = IDL.Record({
+  'fee' : IDL.Nat,
+  'decimals' : IDL.Nat8,
+  'token' : DexToken,
+  'ledgerId' : IDL.Principal,
+  'minimumDeposit' : IDL.Nat,
+  'minimumWithdrawal' : IDL.Nat,
+  'symbol' : IDL.Text,
+});
+export const Page_3 = IDL.Record({
+  'items' : IDL.Vec(DexTransferView),
+  'nextCursor' : IDL.Opt(IDL.Nat),
+});
+export const Destination = IDL.Record({
+  'owner' : IDL.Principal,
+  'subaccountBytes32' : IDL.Text,
+  'subaccountHex' : IDL.Text,
+  'ownerBytes32' : IDL.Text,
+});
+export const Erc20DepositInfo = IDL.Record({
+  'decimals' : IDL.Nat8,
+  'token' : Erc20Token,
+  'ledgerId' : IDL.Principal,
+  'suggestedPollSeconds' : IDL.Nat,
+  'infoFetchedAt' : IDL.Opt(Timestamp),
+  'minterCanisterId' : IDL.Principal,
+  'ledgerFee' : IDL.Nat,
+  'helperContractAddress' : IDL.Opt(IDL.Text),
+  'wallet' : Destination,
+  'purchaseFeeBps' : IDL.Nat,
+  'ethContractAddress' : IDL.Text,
+  'purchase' : Destination,
+  'minDepositAmount' : IDL.Nat,
+  'symbol' : IDL.Text,
+});
+export const Erc20DepositInfoResult = IDL.Variant({
+  'Ok' : Erc20DepositInfo,
+  'Err' : Erc20DepositError,
+});
+export const EthUsdRate = IDL.Record({
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usdE8' : IDL.Nat,
+  'validUntil' : Timestamp,
+});
+export const FeeCollectorInfo = IDL.Record({
+  'balance' : IDL.Nat,
+  'account' : Account,
+});
+export const RateE8 = IDL.Nat;
+export const FxRateView = IDL.Record({
+  'code' : IDL.Text,
+  'rateE8' : IDL.Opt(RateE8),
+});
+export const FxRatesView = IDL.Record({
+  'lastAttemptAt' : IDL.Opt(Timestamp),
+  'fetchedAt' : IDL.Opt(Timestamp),
+  'ecbDate' : IDL.Opt(IDL.Text),
+  'lastError' : IDL.Opt(IDL.Text),
+  'rates' : IDL.Vec(FxRateView),
+});
+export const GuaranteeAccountView = IDL.Record({
+  'token' : DexToken,
+  'accountBalance' : IDL.Nat,
+});
+export const PriceError = IDL.Record({
+  'at' : Timestamp,
+  'message' : IDL.Text,
+});
+export const IcpPrice = IDL.Record({
+  'lastSuccessAt' : IDL.Opt(Timestamp),
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usable' : IDL.Bool,
+  'usdE8' : IDL.Nat,
+  'lastError' : IDL.Opt(PriceError),
+  'validUntil' : Timestamp,
+});
+export const TokenAmounts = IDL.Record({
+  'icp' : IDL.Nat,
+  'ckbtc' : IDL.Nat,
+  'ckusdc' : IDL.Nat,
+  'ckusdt' : IDL.Nat,
+});
+export const AllocationSkip = IDL.Record({
+  'poolId' : IDL.Nat,
+  'reason' : IDL.Text,
+});
+export const AllocationPoolAdd = IDL.Record({
+  'shares' : IDL.Nat,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'poolId' : IDL.Nat,
+});
+export const WeeklyAllocation = IDL.Record({
+  'at' : IDL.Int,
+  'id' : IDL.Nat,
+  'toBonusE8s' : IDL.Nat,
+  'stockPayoutCap' : TokenAmounts,
+  'skipped' : IDL.Vec(AllocationSkip),
+  'note' : IDL.Text,
+  'surplusE8s' : IDL.Nat,
+  'treasuryBalances' : TokenAmounts,
+  'autonomyDays' : IDL.Opt(IDL.Nat),
+  'toLiquidity' : TokenAmounts,
+  'poolAdds' : IDL.Vec(AllocationPoolAdd),
+  'waiting' : TokenAmounts,
+  'toCyclesReserveE8s' : IDL.Nat,
 });
 export const LegacyBlockInfo = IDL.Record({
   'boundaryIndex' : IDL.Nat,
   'currentDecimals' : IDL.Nat8,
   'legacyDecimals' : IDL.Nat8,
 });
-export const OnRampLink = IDL.Record({ 'url' : IDL.Text, 'name' : IDL.Text });
-export const ExternalBlob = IDL.Vec(IDL.Nat8);
-export const OriginalDocument = IDL.Record({
-  'blob' : ExternalBlob,
-  'mimeType' : IDL.Text,
-  'filename' : IDL.Text,
+export const LoanMarketView = IDL.Record({
+  'utilizationBps' : IDL.Nat,
+  'targetLtvBps' : IDL.Nat,
+  'collateralAccountBalance' : IDL.Nat,
+  'nextPayoutAt' : Timestamp,
+  'lentUsdE8' : IDL.Nat,
+  'collateralBooked' : IDL.Nat,
+  'collateralValueUsdE8' : IDL.Opt(IDL.Nat),
+  'computedAt' : Timestamp,
+  'nextInterestAt' : Timestamp,
+  'engagedPositions' : IDL.Nat,
+  'borrowLtvBps' : IDL.Nat,
+  'priceUsdE8' : IDL.Opt(IDL.Nat),
+  'floorUsdE8' : IDL.Opt(IDL.Nat),
+  'rateBps' : IDL.Nat,
+  'debtShares' : IDL.Nat,
+  'exitQueue' : IDL.Nat,
+  'leavingUsdE8' : IDL.Nat,
+  'loans' : IDL.Nat,
+  'liquidationLtvBps' : IDL.Nat,
+  'capacityUsdE8' : IDL.Nat,
+  'mintOngoing' : IDL.Bool,
+  'usedUsdE8' : IDL.Nat,
+  'reservePerTttiUsdE8' : IDL.Opt(IDL.Nat),
+  'liquidUsdE8' : IDL.Nat,
+  'lentShareBps' : IDL.Nat,
+  'engagedTtti' : IDL.Nat,
+  'reserveUsdE8' : IDL.Nat,
+  'unavailable' : IDL.Opt(LoanClosedReason),
 });
-export const PresaleStatus = IDL.Record({
-  'priceUpdatedAt' : Timestamp,
-  'priceStale' : IDL.Bool,
+export const PaymentToMintArgs = IDL.Record({
+  'token' : PayToken,
+  'payAmount' : IDL.Nat,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'choice' : RemainderChoice,
+});
+export const PaymentToMint = IDL.Record({
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'payAmountGiven' : IDL.Nat,
+  'payUsdE8' : IDL.Nat,
+  'totalPayAmount' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'payAmount' : IDL.Nat,
+  'rateValidUntil' : Timestamp,
+  'tttiAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+});
+export const InvalidTargetReason = IDL.Variant({
+  'unknownPool' : IDL.Null,
+  'otherPair' : IDL.Null,
+  'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'removed' : IDL.Null,
+});
+export const MintId = IDL.Nat;
+export const LiquidityMintError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({
+    'token' : PayToken,
+    'balance' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'tooManyDecimals' : IDL.Record({
+    'granularityTtti' : IDL.Nat,
+    'minimumTtti' : IDL.Nat,
+    'maxDecimals' : IDL.Nat,
+    'given' : IDL.Text,
+  }),
+  'firstDepositBelowMinimum' : IDL.Record({
+    'minimumTtti' : IDL.Nat,
+    'requestedTtti' : IDL.Nat,
+  }),
+  'invalidTargetPool' : IDL.Record({
+    'poolId' : PoolId,
+    'reason' : InvalidTargetReason,
+  }),
+  'poolRemoved' : IDL.Null,
+  'salesPaused' : IDL.Null,
+  'rateSourcesDiverge' : IDL.Record({
+    'token' : PayToken,
+    'differenceBps' : IDL.Opt(IDL.Nat),
+    'coingeckoUsdE8' : IDL.Opt(IDL.Nat),
+    'coinbaseUsdE8' : IDL.Opt(IDL.Nat),
+    'maximumBps' : IDL.Nat,
+  }),
+  'aboveCap' : IDL.Record({
+    'returnedToContractTtti' : IDL.Nat,
+    'remainingTtti' : IDL.Nat,
+    'capTtti' : IDL.Nat,
+    'soldTtti' : IDL.Nat,
+    'requestedTtti' : IDL.Nat,
+  }),
+  'belowMinimum' : IDL.Record({
+    'granularityTtti' : IDL.Nat,
+    'minimumTtti' : IDL.Nat,
+    'requestedTtti' : IDL.Nat,
+  }),
+  'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+  'reserveConversionDeviation' : IDL.Record({
+    'deviationBps' : IDL.Nat,
+    'maximumBps' : IDL.Nat,
+  }),
+  'minimumsNotSet' : IDL.Null,
+  'depositFailedRefunding' : IDL.Record({
+    'cause' : IDL.Text,
+    'mintId' : MintId,
+  }),
+  'insufficientAllowance' : IDL.Record({
+    'token' : PayToken,
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'depositFailedRefunded' : IDL.Record({
+    'cause' : IDL.Text,
+    'mintId' : MintId,
+  }),
+  'poolNotFound' : IDL.Record({ 'token' : PayToken }),
+  'poolUnavailable' : IDL.Record({ 'message' : IDL.Text }),
+  'deadlineExpired' : IDL.Record({ 'now' : Timestamp, 'deadline' : Timestamp }),
+  'rateUnavailable' : IDL.Record({ 'token' : PayToken }),
+  'mintEnded' : IDL.Null,
+  'anonymousCaller' : IDL.Null,
+  'dexPaused' : IDL.Null,
+  'ledgerError' : IDL.Record({ 'token' : PayToken, 'message' : IDL.Text }),
+  'reserveConversionFailed' : IDL.Record({ 'message' : IDL.Text }),
+  'slippageExceeded' : IDL.Record({ 'toleranceBps' : IDL.Nat }),
+  'invalidAmount' : IDL.Null,
+  'maxPayExceeded' : IDL.Record({
+    'maxPayAmount' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+  }),
+  'depositFailedRefundFailed' : IDL.Record({
+    'cause' : IDL.Text,
+    'mintId' : MintId,
+  }),
+  'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+  'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'purchaseInProgress' : IDL.Null,
+  'acknowledgementRequired' : IDL.Null,
+});
+export const Result_34 = IDL.Variant({
+  'ok' : PaymentToMint,
+  'err' : LiquidityMintError,
+});
+export const FeeAccountTokenView = IDL.Record({
+  'token' : PayToken,
+  'injected' : IDL.Nat,
+  'balance' : IDL.Opt(IDL.Nat),
+  'setAside' : IDL.Nat,
+  'received' : IDL.Nat,
+  'redistributedToLps' : IDL.Nat,
+});
+export const FeeAccountView = IDL.Record({
+  'owner' : IDL.Principal,
+  'accountText' : IDL.Text,
+  'tokens' : IDL.Vec(FeeAccountTokenView),
+  'subaccountHex' : IDL.Text,
+  'readAt' : Timestamp,
+});
+export const TreasurySource = IDL.Variant({
+  'accumulated' : IDL.Null,
+  'mintTreasury' : IDL.Null,
+});
+export const TreasuryError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({
+    'fee' : IDL.Nat,
+    'requested' : IDL.Nat,
+    'source' : TreasurySource,
+    'available' : IDL.Nat,
+  }),
+  'salesPaused' : IDL.Null,
+  'zeroAmount' : IDL.Null,
+  'balanceUnavailable' : IDL.Text,
+  'operationInProgress' : IDL.Null,
+  'notAdmin' : IDL.Null,
+  'invalidSubaccount' : IDL.Null,
+  'anonymousOwner' : IDL.Null,
+  'contractAccount' : IDL.Null,
+});
+export const FeeAccountResult = IDL.Variant({
+  'ok' : FeeAccountView,
+  'err' : TreasuryError,
+});
+export const Quantity = IDL.Variant({
+  'baseUnits' : IDL.Nat,
+  'decimal' : IDL.Text,
+});
+export const MintAmount = IDL.Variant({ 'usd' : IDL.Nat, 'ttti' : Quantity });
+export const QuoteArgs = IDL.Record({
+  'token' : PayToken,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'choice' : RemainderChoice,
+  'amount' : MintAmount,
+});
+export const ZapSwap = IDL.Record({
+  'feeAmount' : IDL.Nat,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'amountIn' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+});
+export const ConsolidatedMintPrice = IDL.Variant({
+  'available' : IDL.Nat,
+  'unavailable' : ConsolidatedUnavailable,
+});
+export const PoolPrice = IDL.Record({
+  'tokenPerTtti' : IDL.Opt(IDL.Nat),
+  'usdPerTtti' : IDL.Opt(IDL.Nat),
+  'reserveToken' : IDL.Nat,
+  'reserveTtti' : IDL.Nat,
+});
+export const MintPoolPreview = IDL.Record({
+  'zap' : IDL.Opt(ZapSwap),
+  'token' : PayToken,
+  'feeBps' : IDL.Nat,
+  'gapBeforeBps' : IDL.Opt(IDL.Int),
+  'noIndependentReference' : IDL.Bool,
+  'isRecommended' : IDL.Bool,
+  'recommendedPoolId' : IDL.Opt(PoolId),
+  'firstDeposit' : IDL.Bool,
+  'consolidatedPriceBefore' : ConsolidatedMintPrice,
+  'consolidatedPriceAfter' : ConsolidatedMintPrice,
+  'priceAfter' : PoolPrice,
+  'quotedAt' : Timestamp,
+  'tttiAmount' : IDL.Nat,
+  'priceBefore' : PoolPrice,
+  'gapAfterBps' : IDL.Opt(IDL.Int),
+  'poolId' : PoolId,
+});
+export const Result_33 = IDL.Variant({
+  'ok' : MintPoolPreview,
+  'err' : LiquidityMintError,
+});
+export const MintTokenPrice = IDL.Record({
+  'rateUsdE8' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'minimumPayAmount' : IDL.Opt(IDL.Nat),
+  'minimumTotalPayAmount' : IDL.Opt(IDL.Nat),
+  'minimumConversionCost' : IDL.Opt(IDL.Nat),
+  'totalPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+  'walletPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+  'rateValidUntil' : IDL.Opt(Timestamp),
+  'walletMinimumTotalPayAmount' : IDL.Opt(IDL.Nat),
+  'walletMinimumPayAmount' : IDL.Opt(IDL.Nat),
+  'walletTotalPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+  'payAmountPerTtti' : IDL.Opt(IDL.Nat),
+  'conversionCostPerTtti' : IDL.Opt(IDL.Nat),
+});
+export const MintPricePreview = IDL.Record({
+  'pricePerTttiWalletUsdE8' : IDL.Nat,
+  'pricePerTttiUsdE8' : IDL.Nat,
+  'computedAt' : Timestamp,
+  'minimumMintWalletUsdE8' : IDL.Nat,
+  'minimumTtti' : IDL.Nat,
+  'minimumMintUsdE8' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'tokens' : IDL.Vec(MintTokenPrice),
+  'prepaidRedemptionCostPer100UsdE8' : IDL.Nat,
+  'mintCostPer100UsdE8' : IDL.Nat,
+});
+export const MintTreasuryAccount = IDL.Record({
+  'token' : PayToken,
+  'balance' : IDL.Opt(IDL.Nat),
+  'legacyExternalAccount' : IDL.Opt(Account),
+  'account' : Account,
+});
+export const Bid = IDL.Record({
+  'id' : BidId,
+  'deposited' : IDL.Nat,
+  'token' : PayToken,
+  'quantityE8s' : IDL.Nat,
+  'requiredDeposit' : IDL.Nat,
+  'auctionId' : AuctionId,
+  'memo' : IDL.Vec(IDL.Nat8),
+  'createdAt' : Timestamp,
+  'priceB' : IDL.Nat,
+  'block' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'bidder' : IDL.Principal,
+});
+export const MyBtcDeposits = IDL.Record({
+  'wallet' : IDL.Opt(DepositTracking__1),
+  'purchase' : IDL.Opt(DepositTracking__1),
+});
+export const MyErc20Deposits = IDL.Record({
+  'wallet' : IDL.Opt(DepositTracking),
+  'purchase' : IDL.Opt(DepositTracking),
+});
+export const Guarantee = IDL.Record({
+  'token' : PayToken,
+  'owner' : IDL.Principal,
+  'createdAt' : Timestamp,
+  'mintId' : MintId,
+  'amount' : IDL.Nat,
+});
+export const MintStatus = IDL.Variant({
+  'refundFailed' : IDL.Null,
+  'completed' : IDL.Null,
+  'refunded' : IDL.Null,
+  'refunding' : IDL.Null,
+  'inProgress' : IDL.Null,
+});
+export const LiquidityMint = IDL.Record({
+  'id' : MintId,
+  'status' : MintStatus,
+  'lockedTttiAmount' : IDL.Nat,
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'lockedTokenAmount' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'createdAt' : Timestamp,
+  'refundWithdrawalN' : IDL.Opt(IDL.Nat),
+  'paymentBlock' : IDL.Opt(IDL.Nat),
+  'positionId' : IDL.Opt(PositionId),
+  'mShareE6' : IDL.Nat,
+  'refusalCause' : IDL.Opt(IDL.Text),
+  'payAmount' : IDL.Nat,
+  'tttiAmount' : IDL.Nat,
+  'payer' : IDL.Principal,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : IDL.Opt(PositionId),
+  'handTttiAmount' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const LendableView = IDL.Record({
+  'lentTtti' : IDL.Nat,
+  'lendableTtti' : IDL.Nat,
+  'poolId' : IDL.Nat,
+});
+export const LoanEventKind = IDL.Variant({
+  'repaid' : IDL.Record({ 'collateralReturned' : IDL.Nat, 'usdE8' : IDL.Nat }),
+  'closed' : IDL.Record({ 'collateralReturned' : IDL.Nat }),
+  'exitQueued' : IDL.Record({ 'positionId' : IDL.Nat }),
+  'borrowed' : IDL.Record({ 'collateralAdded' : IDL.Nat, 'usdE8' : IDL.Nat }),
+  'released' : IDL.Record({ 'positionId' : IDL.Nat }),
+  'liquidated' : IDL.Record({
+    'collateralSeized' : IDL.Nat,
+    'priceUsdE8' : IDL.Nat,
+    'floorUsdE8' : IDL.Nat,
+    'ratioBps' : IDL.Nat,
+    'debtUsdE8' : IDL.Nat,
+  }),
+  'engaged' : IDL.Record({ 'positionId' : IDL.Nat }),
+});
+export const LoanEvent = IDL.Record({
+  'n' : IDL.Nat,
+  'at' : Timestamp,
+  'owner' : IDL.Principal,
+  'kind' : LoanEventKind,
+  'loanId' : IDL.Opt(IDL.Nat),
+});
+export const MyLoanView = IDL.Record({
+  'loan' : IDL.Opt(LoanView),
+  'lendable' : IDL.Vec(LendableView),
+  'events' : IDL.Vec(LoanEvent),
+  'market' : LoanMarketView,
+  'positions' : IDL.Vec(PositionLendingView),
+  'maxBorrowUsdE8' : IDL.Nat,
+});
+export const PositionBonusWeight = IDL.Record({
+  'weight' : IDL.Nat,
+  'valueIcpE8s' : IDL.Nat,
+  'positionId' : IDL.Nat,
+  'remainingLockNs' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const LpBonusView = IDL.Record({
+  'claims' : IDL.Vec(BonusClaimView),
+  'claimedE8s' : IDL.Nat,
+  'positions' : IDL.Vec(PositionBonusWeight),
+  'claimableE8s' : IDL.Nat,
+});
+export const MintFeeBalance = IDL.Record({
+  'token' : PayToken,
+  'claimed' : IDL.Nat,
+  'claimable' : IDL.Nat,
+});
+export const MintFeeLpView = IDL.Record({
+  'claims' : IDL.Vec(MintFeeClaimView),
+  'balances' : IDL.Vec(MintFeeBalance),
+});
+export const RequestStatus = IDL.Variant({
+  'pending' : IDL.Null,
+  'approved' : IDL.Record({ 'at' : Timestamp, 'poolId' : PoolId }),
+  'refused' : IDL.Record({ 'at' : Timestamp, 'reason' : IDL.Text }),
+});
+export const RequestedToken = IDL.Record({
+  'fee' : IDL.Nat,
+  'decimals' : IDL.Nat8,
+  'ledgerId' : IDL.Principal,
+  'name' : IDL.Text,
+  'symbol' : IDL.Text,
+});
+export const PairRefundStatus = IDL.Variant({
+  'none' : IDL.Null,
+  'refunded' : IDL.Nat,
+  'needsReview' : IDL.Null,
+  'inProgress' : IDL.Null,
+});
+export const RequestChecks = IDL.Record({
+  'metadataRead' : IDL.Bool,
+  'pairUnique' : IDL.Bool,
+  'icrc1' : IDL.Bool,
+  'icrc2' : IDL.Bool,
+  'copiedSymbolOf' : IDL.Opt(IDL.Text),
+});
+export const PairRequestView = IDL.Record({
+  'id' : RequestId,
+  'status' : RequestStatus,
+  'depositAmount' : IDL.Nat,
+  'token' : RequestedToken,
+  'requester' : IDL.Principal,
+  'counter' : PoolTokenView,
+  'refundStatus' : PairRefundStatus,
+  'feeBps' : IDL.Nat,
+  'kind' : PoolKind,
+  'createdAt' : Timestamp,
+  'feeTier' : FeeTier,
+  'depositBlock' : IDL.Nat,
+  'refundBlock' : IDL.Opt(IDL.Nat),
+  'message' : IDL.Text,
+  'checks' : RequestChecks,
+  'copiedSymbol' : IDL.Bool,
+  'depositToken' : DexToken,
+});
+export const PoolSpreadAlert = IDL.Record({
+  'consolidatedPriceUsdE8' : IDL.Nat,
+  'computedAt' : Timestamp,
+  'thresholdBps' : IDL.Nat,
+  'poolPriceUsdE8' : IDL.Nat,
+  'spreadBps' : IDL.Int,
+  'counterSymbol' : IDL.Text,
+  'poolId' : PoolId,
+  'positionIds' : IDL.Vec(PositionId),
+});
+export const WalletCarryView = IDL.Record({
+  'fee' : IDL.Nat,
+  'token' : DexToken,
+  'amount' : IDL.Nat,
+});
+export const WalletPayoutSource = IDL.Variant({
+  'mintRefund' : IDL.Record({ 'mintId' : IDL.Nat }),
+  'balanceSweep' : IDL.Null,
+  'loan' : IDL.Record({ 'loanId' : IDL.Nat }),
+  'liquidity' : IDL.Record({ 'positionId' : IDL.Nat, 'poolId' : IDL.Nat }),
+  'auctionReturn' : IDL.Record({ 'bidId' : IDL.Nat }),
+});
+export const WalletPayoutView = IDL.Record({
+  'n' : IDL.Nat,
+  'fee' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'token' : DexToken,
+  'netAmount' : IDL.Nat,
+  'attempt' : IDL.Nat,
+  'source' : WalletPayoutSource,
+  'createdAt' : IDL.Int,
+  'sends' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Nat,
+  'carryIncluded' : IDL.Nat,
+});
+export const MyWalletPayouts = IDL.Record({
+  'carries' : IDL.Vec(WalletCarryView),
+  'payouts' : IDL.Vec(WalletPayoutView),
+});
+export const MyBalance = IDL.Record({
+  'token' : PayToken,
+  'pendingSettlement' : IDL.Nat,
+  'withdrawable' : IDL.Nat,
+});
+export const OwnerAccumulated = IDL.Record({
+  'token' : PayToken,
+  'amount' : IDL.Nat,
+});
+export const TttiToPayArgs = IDL.Record({
+  'token' : PayToken,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'tttiAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+});
+export const TttiToPay = IDL.Record({
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'payUsdE8' : IDL.Nat,
+  'totalPayAmount' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'payAmount' : IDL.Nat,
+  'rateValidUntil' : Timestamp,
+  'tttiAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+});
+export const Result_32 = IDL.Variant({
+  'ok' : TttiToPay,
+  'err' : LiquidityMintError,
+});
+export const PermanentSetAsideView = IDL.Record({
+  'token' : DexToken,
+  'valueIcpE8s' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Nat,
+  'symbol' : IDL.Text,
+});
+export const PermanentPoolSummary = IDL.Record({
+  'lockedShares' : IDL.Nat,
+  'valueUsdE8' : IDL.Opt(IDL.Nat),
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'token0Symbol' : IDL.Text,
+  'totalShares' : IDL.Nat,
+  'token1Symbol' : IDL.Text,
+  'poolId' : PoolId,
+});
+export const PermanentSummary = IDL.Record({
+  'maxDeviationBps' : IDL.Nat,
+  'setAside' : IDL.Vec(PermanentSetAsideView),
+  'totalLockedShares' : IDL.Nat,
+  'setAsideValueIcpE8s' : IDL.Nat,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'pools' : IDL.Vec(PermanentPoolSummary),
+  'thresholdIcpE8s' : IDL.Nat,
+});
+export const PoolCapRatioView = IDL.Record({
+  'lockedShareScale' : IDL.Nat,
+  'capitalisationReference' : IDL.Variant({ 'targetPrice' : IDL.Null }),
+  'poolCount' : IDL.Nat,
+  'currentRatio' : IDL.Opt(IDL.Nat),
+  'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'computedAt' : Timestamp,
+  'retainedRatio' : IDL.Opt(IDL.Nat),
+  'targetRatio' : IDL.Nat,
+  'samples' : IDL.Nat,
+  'averageRatio24h' : IDL.Opt(IDL.Nat),
+  'capitalisationUsdE8' : IDL.Opt(IDL.Nat),
+  'lockedShare' : IDL.Nat,
+  'poolsValueUsdE8' : IDL.Opt(IDL.Nat),
+  'circulatingTttiT' : IDL.Nat,
+  'capitalisationReferenceUsdE8' : IDL.Nat,
+  'ratioScale' : IDL.Nat,
+});
+export const PoolSpreadReport = IDL.Record({
+  'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'computedAt' : Timestamp,
+  'thresholdBps' : IDL.Nat,
+  'pools' : IDL.Vec(PoolSpread),
+});
+export const ProtocolLiquidityView = IDL.Record({
+  'shares' : IDL.Nat,
+  'fromTreasury0' : IDL.Nat,
+  'fromTreasury1' : IDL.Nat,
+  'lastAddedAt' : IDL.Opt(Timestamp),
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'fromFees0' : IDL.Nat,
+  'fromFees1' : IDL.Nat,
+  'token0Symbol' : IDL.Text,
+  'totalShares' : IDL.Nat,
+  'token1Symbol' : IDL.Text,
+  'poolId' : PoolId,
+});
+export const CreatorSection = IDL.Record({
+  'tokens' : IDL.Vec(CreatorTokenView),
+  'transferFeeCollectorE8s' : IDL.Nat,
+});
+export const CyclesSection = IDL.Record({
+  'pendingFeeShareE8s' : IDL.Nat,
+  'reserveBalanceE8s' : IDL.Nat,
+  'coverage' : IDL.Opt(ReserveCoverage),
+  'cyclesBalance' : IDL.Nat,
+});
+export const PermanentKind = IDL.Variant({
+  'injected' : IDL.Null,
+  'accrued' : IDL.Null,
+  'rebalanced' : IDL.Null,
+  'waiting' : IDL.Null,
+  'failed' : IDL.Null,
+});
+export const PermanentRoute = IDL.Variant({
+  'native' : PoolId,
+  'icpswap' : IDL.Principal,
+});
+export const PermanentLogEntry = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'token' : DexToken,
+  'shares' : IDL.Nat,
+  'kind' : PermanentKind,
+  'otherAmount' : IDL.Nat,
+  'amount' : IDL.Nat,
+  'otherToken' : IDL.Opt(DexToken),
+  'route' : IDL.Opt(PermanentRoute),
+  'poolId' : IDL.Opt(PoolId),
+  'reason' : IDL.Opt(IDL.Text),
+});
+export const PermanentSection = IDL.Record({
+  'journalEntries' : IDL.Nat,
+  'summary' : PermanentSummary,
+  'latestEntries' : IDL.Vec(PermanentLogEntry),
+});
+export const PublicBoard = IDL.Record({
+  'creator' : CreatorSection,
+  'cycles' : CyclesSection,
+  'permanentLiquidity' : PermanentSection,
+});
+export const TokenAccountInfo = IDL.Record({
+  'token' : PayToken,
+  'account' : IDL.Opt(Account),
+});
+export const PublicTreasuryInfo = IDL.Record({
+  'tokenAccounts' : IDL.Vec(TokenAccountInfo),
+  'icpAccount' : Account,
+});
+export const RateUseKind = IDL.Variant({
+  'mint' : IDL.Null,
+  'auctionSettlement' : IDL.Null,
+  'redemption' : IDL.Null,
+});
+export const FreshRate = IDL.Record({
+  'token' : PayToken,
+  'source' : PriceSource,
+  'controlUsdE8' : IDL.Nat,
+  'controlReadAt' : Timestamp,
+  'differenceBps' : IDL.Nat,
+  'usdE8' : IDL.Nat,
+  'controlSource' : PriceSource,
+  'readAt' : Timestamp,
+});
+export const RateUse = IDL.Record({
+  'n' : IDL.Nat,
+  'ref' : IDL.Nat,
+  'usedAt' : Timestamp,
+  'kind' : RateUseKind,
+  'rate' : FreshRate,
+});
+export const Page_1 = IDL.Record({
+  'items' : IDL.Vec(RateUse),
+  'nextCursor' : IDL.Opt(IDL.Nat),
+});
+export const ReceivingWalletView = IDL.Record({
+  'token' : PayToken,
+  'setAt' : IDL.Opt(Timestamp),
+  'setBy' : IDL.Opt(IDL.Principal),
+  'accountText' : IDL.Opt(IDL.Text),
+  'wallet' : IDL.Opt(Account),
+});
+export const ReceivingWalletsResult = IDL.Variant({
+  'ok' : IDL.Vec(ReceivingWalletView),
+  'err' : TreasuryError,
+});
+export const ReferenceSourceKind = IDL.Variant({
+  'native' : IDL.Null,
+  'icpswap' : IDL.Null,
+});
+export const ReferenceSource = IDL.Record({
+  'depthUsdE8' : IDL.Nat,
+  'weightBps' : IDL.Nat,
+  'counter' : DexToken,
+  'kind' : ReferenceSourceKind,
+  'sourceLabel' : IDL.Text,
+  'tttiPriceUsdE8' : IDL.Nat,
+  'poolId' : IDL.Opt(PoolId),
+  'readAt' : Timestamp,
+});
+export const ReferencePrice = IDL.Record({
+  'computedAt' : Timestamp,
+  'expected' : IDL.Opt(Ratio),
+  'kind' : PoolKind,
+  'available' : IDL.Bool,
+  'toleranceBps' : IDL.Nat,
+  'ratesValid' : IDL.Bool,
+  'tttiPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'sources' : IDL.Vec(ReferenceSource),
+  'poolId' : PoolId,
+  'unavailable' : IDL.Opt(ReferenceUnavailable),
+});
+export const ReadingMethod = IDL.Variant({
+  'spot' : IDL.Null,
+  'quote' : IDL.Null,
+});
+export const ReadingStep = IDL.Variant({
+  'metadata' : IDL.Null,
+  'quote' : IDL.Null,
+  'reserve' : IDL.Null,
+  'poolLookup' : IDL.Null,
+  'spotPrice' : IDL.Null,
+});
+export const ReadingOutcome = IDL.Variant({
+  'ok' : IDL.Record({ 'method' : ReadingMethod, 'counterPerTttiE8' : IDL.Nat }),
+  'failed' : IDL.Record({ 'step' : ReadingStep, 'detail' : IDL.Opt(IDL.Text) }),
+});
+export const ReferenceReading = IDL.Record({
+  'counter' : DexToken,
+  'poolCanister' : IDL.Opt(IDL.Principal),
+  'outcome' : ReadingOutcome,
+  'readAt' : Timestamp,
+});
+export const ReferenceReadingEntry = IDL.Variant({
+  'read' : ReferenceReading,
+  'notReadYet' : IDL.Record({ 'counter' : DexToken }),
+});
+export const CoverageTokenLine = IDL.Record({
+  'decimals' : IDL.Nat,
+  'rateUsdE8' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'bookValueUsdE8' : IDL.Nat,
+  'avgEntryRateUsdE8' : IDL.Nat,
+  'units' : IDL.Nat,
+  'marketValueUsdE8' : IDL.Opt(IDL.Nat),
+  'dropUsdE8' : IDL.Opt(IDL.Nat),
+});
+export const ReserveCoverageView = IDL.Record({
+  'redemptionValuePerTtti' : IDL.Opt(IDL.Nat),
+  'coverageE8' : IDL.Opt(IDL.Nat),
+  'requiredUsdE8' : IDL.Nat,
+  'bookValueUsdE8' : IDL.Nat,
+  'circulationOutside' : IDL.Nat,
+  'shortfallUsdE8' : IDL.Nat,
+  'redemptionGapPerTtti' : IDL.Opt(IDL.Nat),
+  'shortfall' : IDL.Bool,
+  'perToken' : IDL.Vec(CoverageTokenLine),
+  'marketValueUsdE8' : IDL.Nat,
+  'coverageBps' : IDL.Opt(IDL.Nat),
+  'dropUsdE8' : IDL.Nat,
+});
+export const ReserveFillLine = IDL.Record({
+  'decimals' : IDL.Nat,
+  'rateUsdE8' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'coverageValueUsdE8' : IDL.Opt(IDL.Nat),
+  'valueUsdE8' : IDL.Opt(IDL.Nat),
+  'ledgerFee' : IDL.Nat,
+  'approveAmount' : IDL.Opt(IDL.Nat),
+  'coverageApproveAmount' : IDL.Opt(IDL.Nat),
+  'avgEntryRateUsdE8' : IDL.Nat,
+  'coverageAmount' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Opt(IDL.Nat),
+});
+export const ReserveFillView = IDL.Record({
+  'coverageShortfallUsdE8' : IDL.Nat,
+  'requiredUsdE8' : IDL.Nat,
+  'bookValueUsdE8' : IDL.Nat,
+  'lines' : IDL.Vec(ReserveFillLine),
+  'coverageShortfall' : IDL.Bool,
+  'shortfallUsdE8' : IDL.Nat,
+  'coverageBps' : IDL.Opt(IDL.Nat),
+  'reserveUsdE8' : IDL.Nat,
+});
+export const ReserveGapView = IDL.Record({
+  'coverageShortfallUsdE8' : IDL.Nat,
+  'requiredUsdE8' : IDL.Nat,
+  'bookValueUsdE8' : IDL.Nat,
+  'circulationOutside' : IDL.Nat,
+  'coverageShortfall' : IDL.Bool,
+  'shortfallUsdE8' : IDL.Nat,
+  'coverageBps' : IDL.Opt(IDL.Nat),
+  'reserveUsdE8' : IDL.Nat,
+});
+export const ReserveTokenLine = IDL.Record({
+  'rateUsdE8' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'balance' : IDL.Nat,
+  'valueUsdE8' : IDL.Nat,
+});
+export const LegacyGuaranteeBalance = IDL.Record({
+  'token' : PayToken,
+  'balance' : IDL.Nat,
+});
+export const ReserveView = IDL.Record({
+  'lentUsdE8' : IDL.Nat,
+  'reservePerTtti' : IDL.Opt(IDL.Nat),
+  'lent' : IDL.Vec(ReserveTokenLine),
+  'requiredUsdE8' : IDL.Nat,
+  'circulationOutside' : IDL.Nat,
+  'shortfallUsdE8' : IDL.Nat,
+  'legacyPending' : IDL.Vec(LegacyGuaranteeBalance),
+  'perToken' : IDL.Vec(ReserveTokenLine),
+  'liquidUsdE8' : IDL.Nat,
+  'invariantHolds' : IDL.Bool,
+  'reserveUsdE8' : IDL.Nat,
+});
+export const PayTokenStatus = IDL.Record({
+  'decimals' : IDL.Nat8,
+  'token' : PayToken,
+  'ledgerCanisterId' : IDL.Principal,
+  'minimumUsdE8' : IDL.Nat,
+  'feeBps' : IDL.Nat,
+  'priceUsdE8' : IDL.Nat,
+  'ledgerFee' : IDL.Nat,
+  'priceSource' : PriceSource,
+  'priceUsable' : IDL.Bool,
+  'fundsCycles' : IDL.Bool,
+  'priceValidUntil' : Timestamp,
+  'priceFetchedAt' : Timestamp,
+  'treasuryConfigured' : IDL.Bool,
+  'liveRate' : IDL.Opt(IDL.Nat),
+  'symbol' : IDL.Text,
+});
+export const SaleStatus = IDL.Record({
   'minPurchase' : IDL.Nat,
   'tokenPriceUsd' : IDL.Nat,
   'salesPaused' : IDL.Bool,
-  'fallbackRate' : IDL.Nat,
   'priceUsdE8' : IDL.Nat,
-  'fallbackEnabled' : IDL.Bool,
   'sold' : IDL.Nat,
   'reserved' : IDL.Nat,
+  'cyclesFeeBps' : IDL.Nat,
+  'payTokens' : IDL.Vec(PayTokenStatus),
+  'totalSupply' : IDL.Nat,
   'priceSource' : PriceSource,
+  'available' : IDL.Nat,
   'complete' : IDL.Bool,
-  'transfersFrozen' : IDL.Bool,
+  'priceUsable' : IDL.Bool,
+  'mintEnded' : IDL.Bool,
+  'feeAccountBalance' : IDL.Nat,
+  'priceValidUntil' : Timestamp,
+  'remainderE8s' : IDL.Nat,
+  'priceFetchedAt' : Timestamp,
   'liveRate' : IDL.Opt(IDL.Nat),
-  'remaining' : IDL.Nat,
-  'allocation' : IDL.Nat,
+  'maxSupply' : IDL.Nat,
+  'mintableRemaining' : IDL.Nat,
 });
-export const TreasuryMode = IDL.Variant({
-  'auto' : IDL.Null,
-  'manual' : IDL.Null,
+export const SetAsideView = IDL.Record({
+  'token' : PayToken,
+  'totalReceived' : IDL.Nat,
+  'lastInjectionAt' : IDL.Opt(Timestamp),
+  'thresholdUsdE8' : IDL.Nat,
+  'valueUsdE8' : IDL.Opt(IDL.Nat),
+  'totalInjected' : IDL.Nat,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'amount' : IDL.Nat,
 });
-export const PublicTreasuryInfo = IDL.Record({
-  'mode' : TreasuryMode,
-  'icpAccount' : Account,
-  'marginBps' : IDL.Nat,
+export const SettlementStatus = IDL.Variant({
+  'toReview' : IDL.Null,
+  'sent' : IDL.Vec(IDL.Nat),
+  'sending' : IDL.Null,
+  'pendingWallet' : IDL.Null,
+  'failed' : IDL.Text,
 });
-export const TokenResult = IDL.Variant({
-  'Ok' : TokenDescriptor,
-  'Err' : WalletError,
+export const OwnerSendStatus = IDL.Variant({
+  'pending' : IDL.Null,
+  'sent' : IDL.Nat,
+  'needsReview' : IDL.Null,
+  'failed' : IDL.Text,
 });
-export const TreasuryConfig = IDL.Record({
-  'mode' : TreasuryMode,
-  'rate' : IDL.Nat,
-  'icpAccount' : Account,
-  'marginBps' : IDL.Nat,
+export const SettlementLegPurpose = IDL.Variant({
+  'feePending' : IDL.Null,
+  'ownerAccumulated' : IDL.Null,
+  'feeLegacy' : IDL.Null,
+  'ownerMintTreasury' : IDL.Null,
 });
-export const TreasuryState = IDL.Record({
-  'mode' : TreasuryMode,
-  'rate' : IDL.Nat,
-  'icpBalance' : IDL.Nat,
-  'liveRate' : IDL.Opt(IDL.Nat),
+export const SettlementLegView = IDL.Record({
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'memoText' : IDL.Text,
+  'block' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Nat,
+  'purpose' : SettlementLegPurpose,
+});
+export const TokenSettlementView = IDL.Record({
+  'ownerAmount' : IDL.Nat,
+  'status' : SettlementStatus,
+  'completedAt' : IDL.Opt(Timestamp),
+  'feeAmount' : IDL.Nat,
+  'startedAt' : IDL.Opt(Timestamp),
+  'destination' : IDL.Opt(Account),
+  'token' : PayToken,
+  'legs' : IDL.Vec(SettlementLegView),
+  'lastError' : IDL.Opt(IDL.Text),
+});
+export const SettlementStatusResult = IDL.Variant({
+  'ok' : IDL.Vec(TokenSettlementView),
+  'err' : TreasuryError,
+});
+export const TechnicalDetails = IDL.Record({
+  'decimals' : IDL.Nat8,
+  'minPurchase' : IDL.Nat,
+  'tokenPriceUsd' : IDL.Nat,
+  'excessPaymentHandling' : IDL.Text,
+  'controllers' : IDL.Opt(IDL.Vec(IDL.Principal)),
+  'ledgerCanisterId' : IDL.Principal,
+  'moduleHash' : IDL.Opt(IDL.Text),
+  'standards' : IDL.Vec(IDL.Text),
+  'cyclesFeeBps' : IDL.Nat,
+  'payTokens' : IDL.Vec(PayTokenStatus),
+  'totalSupply' : IDL.Nat,
+  'reserveFloorE8s' : IDL.Nat,
+  'transferFee' : IDL.Nat,
+  'legacyBlockBoundary' : IDL.Nat,
+  'tokenSymbol' : IDL.Text,
+  'roundingRule' : IDL.Text,
+  'feeAccountBalance' : IDL.Nat,
+  'reserveRule' : IDL.Text,
+  'tokenName' : IDL.Text,
+  'icpLedgerCanisterId' : IDL.Principal,
+  'smallestUnit' : IDL.Nat,
+  'ckbtcMinterId' : IDL.Principal,
+  'oracleSources' : IDL.Vec(IDL.Text),
+  'maxSupply' : IDL.Nat,
+  'feeAccount' : Account,
+  'deliveryOrder' : IDL.Text,
+  'maxRateAgeSeconds' : IDL.Nat,
+  'canisterInfoFetchedAt' : IDL.Opt(IDL.Int),
+  'refreshPolicy' : IDL.Text,
+  'cyclesReserveAccount' : Account,
+});
+export const SecondSourceObservation = IDL.Record({
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usdE8' : IDL.Nat,
+});
+export const TokenPrice = IDL.Record({
+  'lastSuccessAt' : IDL.Opt(Timestamp),
+  'token' : PayToken,
+  'fetchedAt' : Timestamp,
+  'source' : PriceSource,
+  'usable' : IDL.Bool,
+  'pair' : IDL.Text,
+  'secondSource' : IDL.Opt(SecondSourceObservation),
+  'usdE8' : IDL.Nat,
+  'lastError' : IDL.Opt(PriceError),
+  'validUntil' : Timestamp,
+});
+export const TreasuryConfig = IDL.Record({ 'icpAccount' : Account });
+export const SweepStatus = IDL.Variant({
+  'notStarted' : IDL.Null,
+  'completed' : IDL.Null,
+  'toppingUpReserve' : IDL.Null,
+  'sending' : IDL.Null,
+});
+export const SweepTokenStatus = IDL.Variant({
+  'pending' : IDL.Null,
+  'sent' : IDL.Nat,
+  'nothingToSend' : IDL.Null,
+  'waitingDestination' : IDL.Null,
+  'sending' : IDL.Nat,
+});
+export const SweepToken = IDL.Record({
+  'status' : SweepTokenStatus,
+  'token' : PayToken,
+  'balance' : IDL.Opt(IDL.Nat),
+});
+export const TreasurySweepView = IDL.Record({
+  'status' : SweepStatus,
+  'completedAt' : IDL.Opt(Timestamp),
+  'startedAt' : IDL.Opt(Timestamp),
+  'reserveTopUpBlock' : IDL.Opt(IDL.Nat),
+  'reserveTopUpE8s' : IDL.Nat,
+  'tokens' : IDL.Vec(SweepToken),
+  'reserveTopUpMemo' : IDL.Opt(IDL.Text),
+});
+export const PurchaseTrace = IDL.Record({
+  'n' : IDL.Nat,
+  'token' : PayToken,
+  'memo' : IDL.Vec(IDL.Nat8),
+  'reserved' : IDL.Nat,
+  'buyer' : IDL.Principal,
+  'created_at_time' : IDL.Nat64,
+  'amount' : IDL.Nat,
+});
+export const TopUpTransferRequest = IDL.Record({
+  'to' : Account,
+  'fee' : IDL.Nat,
+  'from_subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'amount' : IDL.Nat,
+});
+export const TopUpOutcome = IDL.Variant({
+  'pending' : IDL.Null,
+  'unknown' : IDL.Null,
+  'failed' : IDL.Text,
+  'succeeded' : IDL.Nat,
+});
+export const TopUpAttempt = IDL.Record({
+  'request' : TopUpTransferRequest,
+  'memo' : IDL.Vec(IDL.Nat8),
+  'createdAt' : Timestamp,
+  'sends' : IDL.Nat,
+  'blockIndex' : IDL.Opt(IDL.Nat),
+  'needsReview' : IDL.Bool,
+  'lastError' : IDL.Opt(IDL.Text),
+  'created_at_time' : IDL.Nat64,
+  'amount' : IDL.Nat,
+  'outcome' : TopUpOutcome,
+});
+export const ReservedReconciliation = IDL.Record({
+  'by' : IDL.Principal,
+  'reconciledAt' : IDL.Int,
+  'previousReserved' : IDL.Nat,
+});
+export const UpgradeReadiness = IDL.Record({
+  'reserveLockBusy' : IDL.Bool,
+  'purchasesInFlightCount' : IDL.Nat,
+  'salesPaused' : IDL.Bool,
+  'dexReady' : IDL.Bool,
+  'dexPauseReason' : IDL.Opt(PauseReason),
+  'mintFeeClaimsInFlight' : IDL.Vec(IDL.Nat),
+  'openTraceCount' : IDL.Nat,
+  'dexOperationsInFlight' : IDL.Vec(IDL.Text),
+  'settlementsInFlight' : IDL.Vec(IDL.Text),
+  'reserved' : IDL.Nat,
+  'redemptionsInFlight' : IDL.Vec(IDL.Text),
+  'lastReserveCheckStatus' : IDL.Opt(ReserveStatus),
+  'ownerSendsInFlight' : IDL.Vec(IDL.Nat),
+  'purchasesInFlight' : IDL.Vec(IDL.Principal),
+  'redemptionsInFlightCount' : IDL.Nat,
+  'btcLockHeld' : IDL.Bool,
+  'sweepStatus' : SweepStatus,
+  'bonusClaimsInFlight' : IDL.Vec(IDL.Nat),
+  'openTraces' : IDL.Vec(PurchaseTrace),
+  'dexPaused' : IDL.Bool,
+  'revenueSendsInFlight' : IDL.Vec(IDL.Nat),
+  'protocolFeeLocks' : IDL.Vec(IDL.Text),
+  'unresolvedShortfallCount' : IDL.Nat,
+  'pendingTopUp' : IDL.Opt(TopUpAttempt),
+  'injectionsInFlight' : IDL.Vec(IDL.Nat),
+  'lastReconciliation' : IDL.Opt(ReservedReconciliation),
+  'dcSendsInFlight' : IDL.Vec(IDL.Nat),
+  'lastReserveCheckAt' : IDL.Opt(IDL.Int),
+});
+export const BlockIndex = IDL.Nat;
+export const GetAccountTransactionsArgs = IDL.Record({
+  'max_results' : IDL.Nat,
+  'start' : IDL.Opt(BlockIndex),
+  'account' : Account,
+});
+export const Tokens = IDL.Nat;
+export const IndexBurn = IDL.Record({
+  'fee' : IDL.Opt(IDL.Nat),
+  'from' : Account,
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : Tokens,
+  'spender' : IDL.Opt(Account),
+});
+export const IndexMint = IDL.Record({
+  'to' : Account,
+  'fee' : IDL.Opt(IDL.Nat),
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : Tokens,
+});
+export const IndexApprove = IDL.Record({
+  'fee' : IDL.Opt(Tokens),
+  'from' : Account,
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : Tokens,
+  'expected_allowance' : IDL.Opt(Tokens),
+  'expires_at' : IDL.Opt(IDL.Nat64),
+  'spender' : Account,
+});
+export const IndexAuthorizedBurn = IDL.Record({
+  'from' : Account,
+  'mthd' : IDL.Opt(IDL.Text),
+  'caller' : IDL.Opt(IDL.Principal),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : IDL.Nat,
+  'reason' : IDL.Opt(IDL.Text),
+});
+export const IndexAuthorizedMint = IDL.Record({
+  'to' : Account,
+  'mthd' : IDL.Opt(IDL.Text),
+  'caller' : IDL.Opt(IDL.Principal),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : IDL.Nat,
+  'reason' : IDL.Opt(IDL.Text),
+});
+export const IndexFeeCollector = IDL.Record({
+  'ts' : IDL.Opt(IDL.Nat64),
+  'mthd' : IDL.Opt(IDL.Text),
+  'fee_collector' : IDL.Opt(Account),
+  'caller' : IDL.Opt(IDL.Principal),
+});
+export const IndexTransfer = IDL.Record({
+  'to' : Account,
+  'fee' : IDL.Opt(Tokens),
+  'from' : Account,
+  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  'created_at_time' : IDL.Opt(IDL.Nat64),
+  'amount' : Tokens,
+  'spender' : IDL.Opt(Account),
+});
+export const IndexTransaction = IDL.Record({
+  'burn' : IDL.Opt(IndexBurn),
+  'kind' : IDL.Text,
+  'mint' : IDL.Opt(IndexMint),
+  'approve' : IDL.Opt(IndexApprove),
+  'authorized_burn' : IDL.Opt(IndexAuthorizedBurn),
+  'authorized_mint' : IDL.Opt(IndexAuthorizedMint),
+  'fee_collector' : IDL.Opt(IndexFeeCollector),
+  'timestamp' : IDL.Nat64,
+  'transfer' : IDL.Opt(IndexTransfer),
+});
+export const TransactionWithId = IDL.Record({
+  'id' : BlockIndex,
+  'transaction' : IndexTransaction,
+});
+export const GetTransactions = IDL.Record({
+  'balance' : Tokens,
+  'transactions' : IDL.Vec(TransactionWithId),
+  'oldest_tx_id' : IDL.Opt(BlockIndex),
+});
+export const GetTransactionsErr = IDL.Record({ 'message' : IDL.Text });
+export const GetTransactionsResult = IDL.Variant({
+  'Ok' : GetTransactions,
+  'Err' : GetTransactionsErr,
 });
 export const FeeBounds = IDL.Record({ 'max' : IDL.Nat, 'min' : IDL.Nat });
 export const SupportedStandard = IDL.Record({
@@ -283,10 +3152,20 @@ export const TransferArgs = IDL.Record({
   'fee' : IDL.Opt(IDL.Nat),
   'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
   'from_subaccount' : IDL.Opt(Subaccount),
-  'created_at_time' : IDL.Opt(Timestamp),
+  'created_at_time' : IDL.Opt(Timestamp__15),
   'amount' : IDL.Nat,
 });
-export const TransferResult__1 = IDL.Variant({
+export const TransferError = IDL.Variant({
+  'GenericError' : IDL.Record({ 'message' : IDL.Text, 'error_code' : IDL.Nat }),
+  'TemporarilyUnavailable' : IDL.Null,
+  'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
+  'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
+  'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
+  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
+  'TooOld' : IDL.Null,
+  'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+});
+export const TransferResult = IDL.Variant({
   'Ok' : IDL.Nat,
   'Err' : TransferError,
 });
@@ -296,28 +3175,28 @@ export const AllowanceArgs = IDL.Record({
 });
 export const Allowance = IDL.Record({
   'allowance' : IDL.Nat,
-  'expires_at' : IDL.Opt(Timestamp),
+  'expires_at' : IDL.Opt(Timestamp__15),
 });
 export const ApproveArgs = IDL.Record({
   'fee' : IDL.Opt(IDL.Nat),
   'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
   'from_subaccount' : IDL.Opt(Subaccount),
-  'created_at_time' : IDL.Opt(Timestamp),
+  'created_at_time' : IDL.Opt(Timestamp__15),
   'amount' : IDL.Nat,
   'expected_allowance' : IDL.Opt(IDL.Nat),
-  'expires_at' : IDL.Opt(Timestamp),
+  'expires_at' : IDL.Opt(Timestamp__15),
   'spender' : Account,
 });
 export const ApproveError = IDL.Variant({
   'GenericError' : IDL.Record({ 'message' : IDL.Text, 'error_code' : IDL.Nat }),
   'TemporarilyUnavailable' : IDL.Null,
   'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
-  'ExpiredFrom' : IDL.Record({ 'ledger_time' : Timestamp }),
+  'ExpiredFrom' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
   'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
   'AllowanceChanged' : IDL.Record({ 'current_allowance' : IDL.Nat }),
-  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
+  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
   'TooOld' : IDL.Null,
-  'Expired' : IDL.Record({ 'ledger_time' : Timestamp }),
+  'Expired' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
   'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
 });
 export const ApproveResult = IDL.Variant({
@@ -330,7 +3209,7 @@ export const TransferFromArgs = IDL.Record({
   'spender_subaccount' : IDL.Opt(Subaccount),
   'from' : Account,
   'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
-  'created_at_time' : IDL.Opt(Timestamp),
+  'created_at_time' : IDL.Opt(Timestamp__15),
   'amount' : IDL.Nat,
 });
 export const TransferFromError = IDL.Variant({
@@ -340,7 +3219,7 @@ export const TransferFromError = IDL.Variant({
   'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
   'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
   'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
-  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
+  'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
   'TooOld' : IDL.Null,
   'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
 });
@@ -393,40 +3272,923 @@ export const SupportedBlockType = IDL.Record({
   'url' : IDL.Text,
   'block_type' : IDL.Text,
 });
-export const MintResult = IDL.Variant({
-  'Ok' : IDL.Nat,
-  'Err' : TransferError,
+export const LendResult = IDL.Record({
+  'lentTtti' : IDL.Nat,
+  'positionIds' : IDL.Vec(IDL.Nat),
 });
-export const PreparedTransfer = IDL.Record({
-  'to' : Account,
-  'fee' : IDL.Nat,
-  'from' : Account,
-  'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+export const Result_31 = IDL.Variant({ 'ok' : LendResult, 'err' : LoanError });
+export const Prepared = IDL.Record({
+  'q' : IDL.Nat,
+  'creator' : IDL.Nat,
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'pooledTtti' : IDL.Nat,
+  'dust' : IDL.Nat,
+  'lockedTtti' : IDL.Nat,
+  'lockedToken' : IDL.Nat,
+  'rateSource' : PriceSource,
+  'payUsdE8' : IDL.Nat,
+  'ledgerFee' : IDL.Nat,
+  'guarantee' : IDL.Nat,
+  'positionToken' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'payAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'handTtti' : IDL.Nat,
+  'validUntil' : IDL.Int,
+});
+export const CoreArgs = IDL.Record({
+  'p' : Prepared,
+  'expectedShares' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'mintId' : MintId,
+  'deadline' : IDL.Opt(IDL.Int),
+  'paymentBlock' : IDL.Nat,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'payer' : IDL.Principal,
+  'slippage' : IDL.Nat,
+});
+export const LiquidityMintResult = IDL.Record({
+  'zap' : IDL.Opt(ZapSwap),
+  'lockedTttiAmount' : IDL.Nat,
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'lockedTokenAmount' : IDL.Nat,
+  'shares' : IDL.Nat,
+  'owner' : IDL.Principal,
   'createdAt' : Timestamp,
-  'ledger' : IDL.Principal,
+  'mintId' : MintId,
+  'paymentBlock' : IDL.Nat,
+  'reserveToken' : PayToken,
+  'totalPaid' : IDL.Nat,
+  'positionId' : IDL.Opt(PositionId),
+  'reserveAmount' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'payAmount' : IDL.Nat,
+  'guaranteeAmount' : IDL.Nat,
+  'priceAfter' : PoolPrice,
+  'tttiAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'lockedPositionId' : IDL.Opt(PositionId),
+  'handTttiAmount' : IDL.Nat,
+  'positionTttiAmount' : IDL.Nat,
+  'freePositionId' : IDL.Opt(PositionId),
+  'positionTokenAmount' : IDL.Nat,
+  'priceBefore' : PoolPrice,
+  'creatorAmount' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const HistoryFilter = IDL.Variant({
+  'all' : IDL.Null,
+  'revenueSent' : IDL.Null,
+  'destination' : IDL.Null,
+  'swap' : IDL.Null,
+  'liquidity' : IDL.Null,
+  'reserveTopUp' : IDL.Null,
+  'mintDeposit' : IDL.Null,
+  'redemption' : IDL.Null,
+  'refund' : IDL.Null,
+});
+export const HistoryToken = IDL.Variant({
+  'icp' : IDL.Null,
+  'tttiT' : IDL.Null,
+  'ckbtc' : IDL.Null,
+  'cketh' : IDL.Null,
+  'ckusdc' : IDL.Null,
+  'ckusdt' : IDL.Null,
+});
+export const HistoryKind = IDL.Variant({
+  'revenueSent' : IDL.Null,
+  'destination' : IDL.Null,
+  'swap' : IDL.Null,
+  'liquidity' : IDL.Null,
+  'reserveTopUp' : IDL.Null,
+  'mintDeposit' : IDL.Null,
+  'redemption' : IDL.Null,
+  'refund' : IDL.Null,
+});
+export const HistoryRow = IDL.Record({
+  'id' : IDL.Text,
+  'status' : IDL.Text,
+  'token' : IDL.Opt(HistoryToken),
+  'kind' : HistoryKind,
+  'memo' : IDL.Opt(IDL.Text),
+  'detail' : IDL.Text,
+  'counterparty' : IDL.Opt(IDL.Text),
+  'timestamp' : IDL.Int,
+  'block' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Opt(IDL.Nat),
+});
+export const HistoryPage = IDL.Record({
+  'total' : IDL.Nat,
+  'offset' : IDL.Nat,
+  'limit' : IDL.Nat,
+  'items' : IDL.Vec(HistoryRow),
+});
+export const HistoryError = IDL.Variant({ 'notAdmin' : IDL.Null });
+export const HistoryResult = IDL.Variant({
+  'ok' : HistoryPage,
+  'err' : HistoryError,
+});
+export const CreatorSetAside = IDL.Record({
+  'token' : PayToken,
+  'mintId' : MintId,
   'amount' : IDL.Nat,
 });
-export const TransferResult = IDL.Variant({
-  'Ok' : PreparedTransfer,
-  'Err' : WalletError,
+export const CyclesFeeSettlement = IDL.Record({
+  'n' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'attempt' : DexTransferAttempt,
+  'createdAt' : Timestamp,
+  'grossE8s' : IDL.Nat,
+  'netE8s' : IDL.Nat,
 });
-export const ExactQuote = IDL.Record({
-  'priceStale' : IDL.Bool,
-  'protectionBps' : IDL.Nat,
-  'usedFallback' : IDL.Bool,
-  'priceUsdE8' : IDL.Nat,
-  'icpCostE8s' : IDL.Nat,
-  'maxIcpE8s' : IDL.Nat,
+export const FeeSplitSource = IDL.Variant({
+  'mint' : IDL.Null,
+  'buyback' : IDL.Null,
+});
+export const FeeSplit = IDL.Record({
+  'creator' : IDL.Nat,
+  'cyclesE8s' : IDL.Nat,
+});
+export const FeeSplitRow = IDL.Record({
+  'id' : IDL.Nat,
+  'source' : FeeSplitSource,
+  'split' : FeeSplit,
+});
+export const DcBatchStatus = IDL.Variant({
+  'sent' : IDL.Nat,
+  'nothingToConvert' : IDL.Null,
+  'sending' : IDL.Null,
+  'needsReview' : IDL.Null,
+  'failed' : IDL.Text,
+  'waitingPriceDeviation' : IDL.Null,
+});
+export const DcTrigger = IDL.Variant({
+  'threshold' : IDL.Null,
+  'daily' : IDL.Null,
+});
+export const DcLeg = IDL.Record({
+  'deviationBps' : IDL.Nat,
+  'amountIn' : IDL.Nat,
+  'tokenSymbol' : IDL.Text,
+  'executionIcpOutE8s' : IDL.Nat,
+  'converted' : IDL.Bool,
+  'referenceIcpOutE8s' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const DcBatch = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'toBonusE8s' : IDL.Nat,
+  'status' : DcBatchStatus,
+  'trigger' : DcTrigger,
+  'legs' : IDL.Vec(DcLeg),
+  'toCyclesE8s' : IDL.Nat,
+});
+export const SweepSource = IDL.Variant({
+  'userDeposit' : IDL.Principal,
+  'pool' : IDL.Nat,
+});
+export const SweepTransferView = IDL.Record({
+  'n' : IDL.Nat,
+  'to' : Account__3,
+  'fee' : IDL.Nat,
+  'status' : DexTransferStatus,
+  'token' : DexToken,
+  'createdAtTimeNs' : IDL.Nat64,
+  'attempt' : IDL.Nat,
+  'source' : SweepSource,
+  'from' : Account__3,
+  'recordedAt' : IDL.Int,
+  'memoText' : IDL.Text,
+  'sends' : IDL.Nat,
+  'ledgerBalance' : IDL.Nat,
+  'lastError' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Nat,
+});
+export const Page = IDL.Record({
+  'items' : IDL.Vec(SweepTransferView),
+  'nextCursor' : IDL.Opt(IDL.Nat),
+});
+export const InjectionStatus = IDL.Variant({
+  'completed' : IDL.Null,
+  'addingLiquidity' : IDL.Null,
+  'swapping' : IDL.Null,
+  'needsReview' : IDL.Null,
+  'failed' : IDL.Text,
+});
+export const SwapVenue = IDL.Variant({
+  'native' : PoolId,
+  'icpswap' : IDL.Principal,
+});
+export const LiquidityInjection = IDL.Record({
+  'id' : IDL.Nat,
+  'status' : InjectionStatus,
+  'minTttiOut' : IDL.Nat,
+  'startedAt' : Timestamp,
+  'token' : PayToken,
+  'venue' : SwapVenue,
+  'amountIn' : IDL.Nat,
+  'error' : IDL.Opt(IDL.Text),
+  'updatedAt' : Timestamp,
+  'tttiReceived' : IDL.Nat,
+  'pairAmountIn' : IDL.Nat,
+  'used0' : IDL.Nat,
+  'used1' : IDL.Nat,
+  'swapAmountIn' : IDL.Nat,
+  'liquidityShares' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const InjectionPage = IDL.Record({
+  'total' : IDL.Nat,
+  'offset' : IDL.Nat,
+  'items' : IDL.Vec(LiquidityInjection),
+});
+export const MintPoolOption = IDL.Record({
+  'depthUsdE8' : IDL.Opt(IDL.Nat),
+  'feeBps' : IDL.Nat,
+  'gapBps' : IDL.Opt(IDL.Int),
+  'recommended' : IDL.Bool,
+  'noIndependentReference' : IDL.Bool,
+  'referencePrice' : ConsolidatedMintPrice,
+  'price' : PoolPrice,
+  'poolId' : PoolId,
+});
+export const MintPoolList = IDL.Record({
+  'consolidatedPrice' : ConsolidatedMintPrice,
+  'token' : PayToken,
+  'computedAt' : Timestamp,
+  'recommendedPoolId' : IDL.Opt(PoolId),
+  'pools' : IDL.Vec(MintPoolOption),
+});
+export const Result_30 = IDL.Variant({
+  'ok' : IDL.Vec(Contact),
+  'err' : AddressBookError,
+});
+export const RedemptionId = IDL.Nat;
+export const Redemption = IDL.Record({
+  'id' : RedemptionId,
+  'status' : DexTransferStatus,
+  'rateUsdE8' : IDL.Opt(IDL.Nat),
+  'token' : PayToken,
+  'netAmount' : IDL.Nat,
+  'owner' : IDL.Principal,
+  'createdAt' : Timestamp,
+  'thirdPartyFee' : IDL.Nat,
+  'account' : Account,
   'tttiAmount' : IDL.Nat,
+  'tttiPullBlock' : IDL.Opt(IDL.Nat),
+  'payout' : DexTransferAttempt,
 });
-export const ExactQuoteResult = IDL.Variant({
-  'Ok' : ExactQuote,
-  'Err' : PurchaseError,
+export const OwnerSendSource = IDL.Variant({
+  'mint' : IDL.Nat,
+  'treasurySweep' : IDL.Null,
+  'withdrawal' : IDL.Record({ 'by' : IDL.Principal, 'from' : TreasurySource }),
+  'accumulated' : IDL.Null,
+  'settlement' : IDL.Record({ 'from' : TreasurySource }),
 });
+export const OwnerSendView = IDL.Record({
+  'id' : IDL.Nat,
+  'fee' : IDL.Opt(IDL.Nat),
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'token' : PayToken,
+  'createdAtTimeNs' : IDL.Nat64,
+  'attempt' : IDL.Nat,
+  'source' : OwnerSendSource,
+  'createdAt' : Timestamp,
+  'memoText' : IDL.Text,
+  'sends' : IDL.Nat,
+  'updatedAt' : Timestamp,
+  'block' : IDL.Opt(IDL.Nat),
+  'lastError' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Nat,
+});
+export const OwnerSendPage = IDL.Record({
+  'total' : IDL.Nat,
+  'offset' : IDL.Nat,
+  'items' : IDL.Vec(OwnerSendView),
+});
+export const PermanentLogPage = IDL.Record({
+  'total' : IDL.Nat,
+  'entries' : IDL.Vec(PermanentLogEntry),
+});
+export const CollectState = IDL.Variant({
+  'confirmed' : IDL.Null,
+  'unknown' : IDL.Null,
+});
+export const TransferReview = IDL.Record({
+  'fee' : IDL.Opt(IDL.Nat),
+  'destination' : IDL.Opt(Account),
+  'token' : DexToken,
+  'createdAtTimeNs' : IDL.Opt(IDL.Nat64),
+  'memoHex' : IDL.Opt(IDL.Text),
+  'kind' : TransferKind,
+  'memoText' : IDL.Opt(IDL.Text),
+  'sends' : IDL.Nat,
+  'depositIndex' : IDL.Opt(IDL.Nat),
+  'block' : IDL.Opt(IDL.Nat),
+  'buyer' : IDL.Opt(IDL.Principal),
+  'lastError' : IDL.Opt(IDL.Text),
+  'purchaseId' : IDL.Nat,
+  'amount' : IDL.Nat,
+  'outcome' : IDL.Opt(AttemptOutcome),
+  'refundPurpose' : IDL.Opt(BtcRefundPurpose),
+  'collect' : IDL.Opt(CollectState),
+  'conversionId' : IDL.Opt(IDL.Nat),
+});
+export const ReviewFilter = IDL.Record({
+  'token' : IDL.Opt(DexToken),
+  'kinds' : IDL.Vec(TransferKind),
+});
+export const WithdrawalView = IDL.Record({
+  'id' : IDL.Nat,
+  'fee' : IDL.Nat,
+  'status' : OwnerSendStatus,
+  'destination' : Account,
+  'token' : PayToken,
+  'createdAtTimeNs' : IDL.Nat64,
+  'attempt' : IDL.Nat,
+  'source' : TreasurySource,
+  'createdAt' : Timestamp,
+  'memoText' : IDL.Text,
+  'sends' : IDL.Nat,
+  'updatedAt' : Timestamp,
+  'block' : IDL.Opt(IDL.Nat),
+  'lastError' : IDL.Opt(IDL.Text),
+  'amount' : IDL.Nat,
+  'requestedBy' : IDL.Principal,
+});
+export const WithdrawalPage = IDL.Record({
+  'total' : IDL.Nat,
+  'offset' : IDL.Nat,
+  'items' : IDL.Vec(WithdrawalView),
+});
+export const WithdrawalPageResult = IDL.Variant({
+  'ok' : WithdrawalPage,
+  'err' : TreasuryError,
+});
+export const ListSubaccountsArgs = IDL.Record({
+  'owner' : IDL.Principal,
+  'start' : IDL.Opt(Subaccount),
+});
+export const MintArgs = IDL.Record({
+  'token' : PayToken,
+  'slippageBps' : IDL.Opt(IDL.Nat),
+  'maxPayAmount' : IDL.Nat,
+  'recipient' : IDL.Opt(IDL.Principal),
+  'deadline' : Timestamp,
+  'quantity' : Quantity,
+  'targetPoolId' : IDL.Opt(PoolId),
+  'choice' : RemainderChoice,
+});
+export const Result_29 = IDL.Variant({
+  'ok' : LiquidityMintResult,
+  'err' : LiquidityMintError,
+});
+export const Auction = IDL.Record({
+  'id' : AuctionId,
+  'blockSale' : IDL.Bool,
+  'lotSizeE8s' : IDL.Nat,
+  'closesAt' : Timestamp,
+  'remainderE8s' : IDL.Nat,
+  'openedAt' : Timestamp,
+});
+export const OpenAuctionError = IDL.Variant({
+  'alreadyOpen' : IDL.Null,
+  'emptyLot' : IDL.Null,
+  'paused' : IDL.Null,
+});
+export const Result_28 = IDL.Variant({
+  'ok' : Auction,
+  'err' : OpenAuctionError,
+});
+export const PayoutError = IDL.Variant({
+  'nothingToPay' : IDL.Null,
+  'payoutInProgress' : IDL.Null,
+  'noWallet' : IDL.Null,
+  'belowFee' : IDL.Record({ 'fee' : IDL.Nat, 'held' : IDL.Nat }),
+  'paused' : IDL.Null,
+});
+export const PayoutResult = IDL.Variant({
+  'ok' : CreatorPayoutView,
+  'err' : PayoutError,
+});
+export const BidError = IDL.Variant({
+  'tooManyBids' : IDL.Record({ 'maximum' : IDL.Nat }),
+  'poolChoiceOnly' : IDL.Null,
+  'insufficientFunds' : IDL.Record({
+    'balance' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'quantityBelowMinimum' : IDL.Record({ 'minimum' : IDL.Nat }),
+  'invalidPrice' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'rateUnavailable' : IDL.Record({ 'token' : PayToken }),
+  'ledgerError' : IDL.Text,
+  'wholeLotRequired' : IDL.Record({ 'lotSizeE8s' : IDL.Nat }),
+  'depositBelowLedgerFee' : IDL.Record({
+    'fee' : IDL.Nat,
+    'deposited' : IDL.Nat,
+  }),
+  'allowanceInsufficient' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'noOpenAuction' : IDL.Null,
+  'bidInProgress' : IDL.Null,
+  'depositBelowRequired' : IDL.Record({
+    'deposited' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'paused' : IDL.Null,
+  'priceBelowMinimum' : IDL.Record({
+    'bidUsdE8' : IDL.Opt(IDL.Nat),
+    'minimumUsdE8' : IDL.Nat,
+  }),
+});
+export const Result_27 = IDL.Variant({ 'ok' : Bid, 'err' : BidError });
+export const AddLiquidityQuoteArgs = IDL.Record({
+  'slippageBps' : IDL.Opt(IDL.Nat),
+  'side' : PoolSide,
+  'counterAmount' : IDL.Opt(IDL.Nat),
+  'amount' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const ReferenceCheck = IDL.Record({
+  'withinBand' : IDL.Bool,
+  'expected' : IDL.Opt(Ratio),
+  'deviationBps' : IDL.Opt(IDL.Nat),
+  'toleranceBps' : IDL.Nat,
+  'applicable' : IDL.Bool,
+  'unavailable' : IDL.Opt(ReferenceUnavailable),
+});
+export const AddLiquidityQuote = IDL.Record({
+  'slippageBps' : IDL.Nat,
+  'shares' : IDL.Nat,
+  'gaugeAfter' : UsdGauge,
+  'lockedShares' : IDL.Nat,
+  'counterSide' : PoolSide,
+  'opensPool' : IDL.Bool,
+  'isFirstDeposit' : IDL.Bool,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'totalSharesAfter' : IDL.Nat,
+  'depthAfterUsdE8' : IDL.Opt(IDL.Nat),
+  'counterAmount' : IDL.Nat,
+  'poolId' : PoolId,
+  'referenceCheck' : ReferenceCheck,
+});
+export const Result_26 = IDL.Variant({
+  'ok' : AddLiquidityQuote,
+  'err' : AddLiquidityError,
+});
+export const DepositQuote = IDL.Record({
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'positionAmount' : IDL.Nat,
+  'choicePooledAmount' : IDL.Nat,
+  'handE8s' : IDL.Nat,
+  'choicePayment' : IDL.Nat,
+  'conversionBuffer' : IDL.Nat,
+  'reserveToken' : PayToken,
+  'conversionApplies' : IDL.Bool,
+  'reserveAmount' : IDL.Nat,
+  'mShareE6' : IDL.Nat,
+  'required' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'creatorAmount' : IDL.Nat,
+  'payment' : IDL.Nat,
+  'lockedAmount' : IDL.Nat,
+});
+export const Result_25 = IDL.Variant({ 'ok' : DepositQuote, 'err' : BidError });
+export const ReservePayoutLine = IDL.Record({
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'netAmount' : IDL.Nat,
+  'valueUsdE8' : IDL.Nat,
+  'ledgerFee' : IDL.Nat,
+  'netValueUsdE8' : IDL.Nat,
+  'amount' : IDL.Nat,
+});
+export const BorrowQuote = IDL.Record({
+  'liquidationDebtUsdE8' : IDL.Nat,
+  'debtAfterUsdE8' : IDL.Nat,
+  'netPayoutUsdE8' : IDL.Nat,
+  'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+  'tttiFee' : IDL.Nat,
+  'rateBps' : IDL.Nat,
+  'walletTtti' : IDL.Nat,
+  'collateralToAdd' : IDL.Nat,
+  'liquidationPriceUsdE8' : IDL.Opt(IDL.Nat),
+  'collateralAfter' : IDL.Nat,
+  'debtBeforeUsdE8' : IDL.Nat,
+  'ratioAfterBps' : IDL.Nat,
+  'payouts' : IDL.Vec(ReservePayoutLine),
+  'maxBorrowUsdE8' : IDL.Nat,
+});
+export const Result_24 = IDL.Variant({ 'ok' : BorrowQuote, 'err' : LoanError });
+export const ReserveRedeemRule = IDL.Variant({
+  'reserveShare' : IDL.Null,
+  'parity' : IDL.Null,
+});
+export const RedeemQuote = IDL.Record({
+  'parityUsdE8' : IDL.Nat,
+  'tttiAllowanceRequired' : IDL.Nat,
+  'netPayoutUsdE8' : IDL.Nat,
+  'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+  'reservePerTtti' : IDL.Opt(IDL.Nat),
+  'rule' : ReserveRedeemRule,
+  'payoutUsdE8' : IDL.Nat,
+  'tttiNetAmount' : IDL.Nat,
+  'circulationOutside' : IDL.Nat,
+  'tttiTransferFee' : IDL.Nat,
+  'tttiAmount' : IDL.Nat,
+  'proportionalUsdE8' : IDL.Nat,
+  'payouts' : IDL.Vec(ReservePayoutLine),
+  'reserveUsdE8' : IDL.Nat,
+});
+export const Result_23 = IDL.Variant({
+  'ok' : RedeemQuote,
+  'err' : GuaranteeError,
+});
+export const ReserveConversionQuote = IDL.Record({
+  'maxDeviationBps' : IDL.Nat,
+  'applies' : IDL.Bool,
+  'conversionInput' : IDL.Nat,
+  'reserveToken' : PayToken,
+  'reserveAmount' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'route' : IDL.Opt(Route),
+});
+export const MintChoiceFigures = IDL.Record({
+  'lockedTttiAmount' : IDL.Nat,
+  'dustAmount' : IDL.Nat,
+  'lockedTokenAmount' : IDL.Nat,
+  'freeTttiAmount' : IDL.Nat,
+  'payUsdE8' : IDL.Nat,
+  'totalPayAmount' : IDL.Nat,
+  'pooledTttiAmount' : IDL.Nat,
+  'conversionCost' : IDL.Nat,
+  'payAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'handTttiAmount' : IDL.Nat,
+  'freeTokenAmount' : IDL.Nat,
+  'liquidityUsdE8' : IDL.Nat,
+  'pooledTokenAmount' : IDL.Nat,
+  'creatorAmount' : IDL.Nat,
+});
+export const LiquidityMintQuote = IDL.Record({
+  'zap' : IDL.Opt(ZapSwap),
+  'lockedTttiAmount' : IDL.Nat,
+  'rateUsdE8' : IDL.Nat,
+  'token' : PayToken,
+  'dustAmount' : IDL.Nat,
+  'lockedTokenAmount' : IDL.Nat,
+  'shares' : IDL.Nat,
+  'noIndependentReference' : IDL.Bool,
+  'reserve' : ReserveConversionQuote,
+  'payUsdE8' : IDL.Nat,
+  'ledgerFee' : IDL.Nat,
+  'totalPayAmount' : IDL.Nat,
+  'firstDeposit' : IDL.Bool,
+  'mShareE6' : IDL.Nat,
+  'consolidatedPriceBefore' : ConsolidatedMintPrice,
+  'consolidatedPriceAfter' : ConsolidatedMintPrice,
+  'payAmount' : IDL.Nat,
+  'guaranteeAmount' : IDL.Nat,
+  'priceAfter' : PoolPrice,
+  'rateValidUntil' : Timestamp,
+  'quotedAt' : Timestamp,
+  'tttiAmount' : IDL.Nat,
+  'choice' : RemainderChoice,
+  'handTttiAmount' : IDL.Nat,
+  'positionTttiAmount' : IDL.Nat,
+  'choices' : IDL.Record({
+    'pool' : MintChoiceFigures,
+    'wallet' : MintChoiceFigures,
+  }),
+  'positionTokenAmount' : IDL.Nat,
+  'priceBefore' : PoolPrice,
+  'creatorAmount' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const Result_22 = IDL.Variant({
+  'ok' : LiquidityMintQuote,
+  'err' : LiquidityMintError,
+});
+export const RepayQuote = IDL.Record({
+  'closes' : IDL.Bool,
+  'collateralReturned' : IDL.Nat,
+  'valueUsdE8' : IDL.Nat,
+  'lines' : IDL.Vec(TokenAmount),
+});
+export const Result_21 = IDL.Variant({ 'ok' : RepayQuote, 'err' : LoanError });
+export const RoutedQuoteArgs = IDL.Record({
+  'tokenIn' : DexToken,
+  'slippageBps' : IDL.Nat,
+  'tokenOut' : DexToken,
+  'amountIn' : IDL.Nat,
+});
+export const RouteAlternative = IDL.Record({
+  'fees' : RouteFees,
+  'amountOut' : IDL.Nat,
+  'route' : Route,
+});
+export const RouteReason = IDL.Variant({
+  'nativeUnavailable' : IDL.Null,
+  'bestAmount' : IDL.Null,
+  'icpswapUnavailable' : IDL.Null,
+});
+export const RoutedQuote = IDL.Record({
+  'tokenIn' : DexToken,
+  'slippageBps' : IDL.Nat,
+  'tokenOut' : DexToken,
+  'fees' : RouteFees,
+  'amountIn' : IDL.Nat,
+  'minimumReceived' : IDL.Nat,
+  'quotedAt' : Timestamp,
+  'nativePoolId' : IDL.Opt(PoolId),
+  'amountOut' : IDL.Nat,
+  'alternative' : IDL.Opt(RouteAlternative),
+  'maxDeadline' : Timestamp,
+  'route' : Route,
+  'reason' : RouteReason,
+});
+export const RouteError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({
+    'token' : DexToken,
+    'available' : IDL.Nat,
+    'required' : IDL.Nat,
+  }),
+  'routeMismatch' : IDL.Record({ 'expected' : Route }),
+  'sameToken' : IDL.Null,
+  'noRouteAvailable' : IDL.Null,
+  'deadlineTooFar' : IDL.Record({ 'maximum' : Timestamp }),
+  'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+  'outcomeUnknown' : IDL.Record({ 'id' : IDL.Nat }),
+  'zeroAmount' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'slippageExceeded' : IDL.Record({
+    'amountOut' : IDL.Nat,
+    'minAmountOut' : IDL.Nat,
+  }),
+  'icpswapFailed' : IDL.Record({
+    'id' : IDL.Nat,
+    'message' : IDL.Text,
+    'fundsReturned' : IDL.Bool,
+  }),
+  'pairNotFound' : IDL.Null,
+  'deadlineExceeded' : IDL.Record({
+    'now' : Timestamp,
+    'deadline' : Timestamp,
+  }),
+  'pairRemoved' : IDL.Null,
+});
+export const SwapQuote = IDL.Record({
+  'fee' : IDL.Nat,
+  'tokenIn' : DexToken,
+  'slippageBps' : IDL.Nat,
+  'maxDeadlineNs' : IDL.Nat,
+  'tokenOut' : DexToken,
+  'protocolFee' : IDL.Nat,
+  'feeBps' : IDL.Nat,
+  'amountIn' : IDL.Nat,
+  'lpFee' : IDL.Nat,
+  'minimumReceived' : IDL.Nat,
+  'priceImpactBps' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const SwapError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({ 'available' : IDL.Nat }),
+  'removalInProgress' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'tokenNotInPool' : IDL.Null,
+  'poolRemoved' : IDL.Null,
+  'poolFilling' : IDL.Record({ 'gauge' : UsdGauge }),
+  'deadlineTooFar' : IDL.Record({ 'maximum' : Timestamp }),
+  'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+  'poolNotOpen' : IDL.Null,
+  'zeroAmount' : IDL.Null,
+  'poolNotFound' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'rateUnavailable' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'slippageExceeded' : IDL.Record({
+    'amountOut' : IDL.Nat,
+    'minAmountOut' : IDL.Nat,
+  }),
+  'unsupportedToken' : IDL.Null,
+  'depthBelowThreshold' : IDL.Record({
+    'depthUsdE8' : IDL.Nat,
+    'thresholdUsdE8' : IDL.Nat,
+  }),
+  'deadlineExceeded' : IDL.Record({
+    'now' : Timestamp,
+    'deadline' : Timestamp,
+  }),
+  'insufficientLiquidity' : IDL.Null,
+});
+export const Result_20 = IDL.Variant({ 'ok' : SwapQuote, 'err' : SwapError });
+export const ReconcileError = IDL.Variant({
+  'notPaused' : IDL.Null,
+  'openTraces' : IDL.Null,
+  'purchaseInFlight' : IDL.Null,
+  'notAdmin' : IDL.Null,
+});
+export const Result_19 = IDL.Variant({
+  'ok' : ReservedReconciliation,
+  'err' : ReconcileError,
+});
+export const RedeemResult = IDL.Record({
+  'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+  'redemptions' : IDL.Vec(Redemption),
+});
+export const Result_18 = IDL.Variant({
+  'ok' : RedeemResult,
+  'err' : GuaranteeError,
+});
+export const Result_17 = IDL.Variant({ 'ok' : FxRatesView, 'err' : IDL.Text });
 export const PriceResult = IDL.Variant({ 'Ok' : IcpPrice, 'Err' : IDL.Text });
-export const ForwardRetryResult = IDL.Variant({
-  'ok' : IDL.Nat,
-  'err' : IDL.Text,
+export const TokenPriceResult = IDL.Variant({
+  'Ok' : TokenPrice,
+  'Err' : IDL.Text,
+});
+export const RefusePairError = IDL.Variant({
+  'notAuthorized' : IDL.Null,
+  'requestNotFound' : IDL.Null,
+  'reasonTooLong' : IDL.Record({ 'max' : IDL.Nat }),
+  'reasonRequired' : IDL.Null,
+  'notPending' : IDL.Null,
+});
+export const Result_16 = IDL.Variant({
+  'ok' : PairRequestView,
+  'err' : RefusePairError,
+});
+export const RemoveLiquidityResult = IDL.Record({
+  'shares' : IDL.Nat,
+  'pool' : PoolView,
+  'positionId' : PositionId,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const RemoveLiquidityError = IDL.Variant({
+  'awaitingRelay' : IDL.Record({ 'rank' : IDL.Nat }),
+  'notPositionOwner' : IDL.Null,
+  'poolNotFound' : IDL.Null,
+  'anonymous' : IDL.Null,
+  'operationInProgress' : IDL.Null,
+  'positionLocked' : IDL.Record({ 'unlockAt' : Timestamp }),
+  'positionNotFound' : IDL.Null,
+});
+export const Result_15 = IDL.Variant({
+  'ok' : RemoveLiquidityResult,
+  'err' : RemoveLiquidityError,
+});
+export const RemoveLiquidityToWalletResult = IDL.Record({
+  'shares' : IDL.Nat,
+  'pool' : PoolView,
+  'positionId' : PositionId,
+  'send0' : WalletSendOutcome,
+  'send1' : WalletSendOutcome,
+  'amount0' : IDL.Nat,
+  'amount1' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const Result_14 = IDL.Variant({
+  'ok' : RemoveLiquidityToWalletResult,
+  'err' : RemoveLiquidityError,
+});
+export const RemovePairError = IDL.Variant({
+  'notAuthorized' : IDL.Null,
+  'alreadyRemoved' : IDL.Null,
+  'reasonTooLong' : IDL.Record({ 'maximumChars' : IDL.Nat }),
+  'poolNotFound' : IDL.Null,
+  'alreadyAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+  'reasonEmpty' : IDL.Null,
+});
+export const Result_13 = IDL.Variant({
+  'ok' : PoolView,
+  'err' : RemovePairError,
+});
+export const RepayLineOutcome = IDL.Record({
+  'token' : PayToken,
+  'amount' : IDL.Nat,
+  'outcome' : IDL.Variant({
+    'ok' : IDL.Record({ 'block' : IDL.Nat }),
+    'failed' : IDL.Text,
+  }),
+});
+export const RepayResult = IDL.Record({
+  'closed' : IDL.Bool,
+  'collateralBlock' : IDL.Opt(IDL.Nat),
+  'collateralReturned' : IDL.Nat,
+  'loan' : IDL.Opt(LoanView),
+  'lines' : IDL.Vec(RepayLineOutcome),
+  'repaidUsdE8' : IDL.Nat,
+});
+export const Result_12 = IDL.Variant({ 'ok' : RepayResult, 'err' : LoanError });
+export const CounterToken = IDL.Variant({
+  'icp' : IDL.Null,
+  'tttiT' : IDL.Null,
+  'ckbtc' : IDL.Null,
+  'ckusdc' : IDL.Null,
+  'ckusdt' : IDL.Null,
+  'poolToken' : IDL.Principal,
+});
+export const RequestPairArgs = IDL.Record({
+  'ledgerId' : IDL.Principal,
+  'counter' : CounterToken,
+  'feeTier' : FeeTier,
+  'message' : IDL.Text,
+  'payToken' : DexToken,
+});
+export const RequestPairError = IDL.Variant({
+  'payTokenNotAccepted' : IDL.Text,
+  'depositFailed' : IDL.Text,
+  'tooManyPending' : IDL.Record({ 'max' : IDL.Nat }),
+  'messageTooLong' : IDL.Record({ 'max' : IDL.Nat }),
+  'missingStandards' : IDL.Record({ 'icrc1' : IDL.Bool, 'icrc2' : IDL.Bool }),
+  'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  'insufficientAllowance' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'anonymous' : IDL.Null,
+  'rateUnavailable' : IDL.Text,
+  'ledgerUnreachable' : IDL.Text,
+  'metadataUnavailable' : IDL.Text,
+  'invalidToken' : IDL.Text,
+  'unknownCounterToken' : IDL.Null,
+  'requestInProgress' : IDL.Null,
+  'cooldown' : IDL.Record({ 'until' : Timestamp }),
+  'pairExists' : IDL.Record({
+    'requestId' : IDL.Opt(RequestId),
+    'poolId' : IDL.Opt(PoolId),
+  }),
+});
+export const Result_11 = IDL.Variant({
+  'ok' : PairRequestView,
+  'err' : RequestPairError,
+});
+export const Result_10 = IDL.Variant({
+  'ok' : IDL.Vec(TokenState),
+  'err' : IDL.Variant({ 'notAdmin' : IDL.Null }),
+});
+export const Result_9 = IDL.Variant({
+  'ok' : DexPauseView,
+  'err' : DexReserveError,
+});
+export const RoutedSwapArgs = IDL.Record({
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'deadline' : Timestamp,
+  'amountIn' : IDL.Nat,
+  'minAmountOut' : IDL.Nat,
+  'route' : Route,
+});
+export const RoutedSwapResult = IDL.Record({
+  'id' : IDL.Nat,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'fees' : RouteFees,
+  'amountIn' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+  'route' : Route,
+});
+export const SharingPhase = IDL.Variant({
+  'idle' : IDL.Null,
+  'summing' : IDL.Null,
+  'paying' : IDL.Null,
+});
+export const PotSliceReport = IDL.Record({
+  'more' : IDL.Bool,
+  'paid0' : IDL.Nat,
+  'paid1' : IDL.Nat,
+  'phase' : SharingPhase,
+  'processed' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const ReserveCheckView = IDL.Record({
+  'lastSuccessAt' : IDL.Opt(Timestamp),
+  'results' : IDL.Vec(TokenReserveResult),
+  'error' : IDL.Opt(LastError),
+  'progress' : ReserveProgress,
+  'accounts' : IDL.Vec(AccountResult),
+  'checkedAt' : Timestamp,
+});
+export const Result_8 = IDL.Variant({
+  'ok' : ReserveCheckView,
+  'err' : DexReserveError,
+});
+export const Result_7 = IDL.Variant({
+  'ok' : IDL.Vec(TokenState),
+  'err' : IDL.Variant({ 'alreadyRunning' : IDL.Null, 'notAdmin' : IDL.Null }),
 });
 export const DeliveryAddressErrorCode = IDL.Variant({
   'invalidPrincipal' : IDL.Null,
@@ -443,11 +4205,105 @@ export const DeliveryAddressResult = IDL.Variant({
   'Ok' : Account,
   'Err' : DeliveryAddressError,
 });
-export const TreasuryConfigResult = IDL.Variant({
-  'Ok' : TreasuryConfig,
-  'Err' : IDL.Text,
+export const ReceivingWalletResult = IDL.Variant({
+  'ok' : ReceivingWalletView,
+  'err' : TreasuryError,
 });
-export const SetFeeResult = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text });
+export const SetMinimumsError = IDL.Variant({
+  'poolRemoved' : IDL.Null,
+  'notAuthorized' : IDL.Null,
+  'liquidityAlreadyAdded' : IDL.Null,
+  'invalidMinimums' : IDL.Null,
+  'poolNotFound' : IDL.Null,
+  'notUtilityPair' : IDL.Null,
+});
+export const Result_6 = IDL.Variant({
+  'ok' : PoolView,
+  'err' : SetMinimumsError,
+});
+export const SettleReport = IDL.Record({
+  'attempted' : IDL.Nat,
+  'settled' : IDL.Nat,
+  'auctionId' : AuctionId,
+  'carriedE8s' : IDL.Nat,
+  'remaining' : IDL.Nat,
+  'failed' : IDL.Nat,
+  'settledE8s' : IDL.Nat,
+});
+export const SettleError = IDL.Variant({
+  'unknownAuction' : IDL.Null,
+  'nothingToSettle' : IDL.Null,
+  'inProgress' : IDL.Null,
+  'paused' : IDL.Null,
+});
+export const Result_5 = IDL.Variant({
+  'ok' : SettleReport,
+  'err' : SettleError,
+});
+export const DayRollReport = IDL.Record({
+  'nextSharingAt' : Timestamp,
+  'dayStart' : Timestamp,
+  'poolsStarted' : IDL.Nat,
+  'rolled' : IDL.Bool,
+});
+export const IndexStatus = IDL.Record({ 'num_blocks_synced' : BlockIndex });
+export const StopLendingResult = IDL.Variant({
+  'stopped' : IDL.Null,
+  'queued' : IDL.Nat,
+});
+export const Result_4 = IDL.Variant({
+  'ok' : StopLendingResult,
+  'err' : LoanError,
+});
+export const SwapResult = IDL.Record({
+  'fee' : IDL.Nat,
+  'tokenIn' : DexToken,
+  'tokenOut' : DexToken,
+  'protocolFee' : IDL.Nat,
+  'pool' : PoolView,
+  'amountIn' : IDL.Nat,
+  'lpFee' : IDL.Nat,
+  'amountOut' : IDL.Nat,
+  'poolId' : PoolId,
+});
+export const Result_3 = IDL.Variant({ 'ok' : SwapResult, 'err' : SwapError });
+export const TopUpResult = IDL.Variant({
+  'ran' : IDL.Record({
+    'lastTopUp' : IDL.Opt(TopUpRecord),
+    'reserveBalanceE8s' : IDL.Nat,
+    'attemptOpen' : IDL.Bool,
+    'cyclesBalance' : IDL.Nat,
+  }),
+  'busy' : IDL.Null,
+  'notNeeded' : IDL.Record({
+    'threshold' : IDL.Nat,
+    'cyclesBalance' : IDL.Nat,
+  }),
+});
+export const ReserveTopUp = IDL.Record({
+  'at' : Timestamp,
+  'id' : IDL.Nat,
+  'token' : PayToken,
+  'admin' : IDL.Principal,
+  'block' : IDL.Nat,
+  'amount' : IDL.Nat,
+});
+export const ReserveTopUpError = IDL.Variant({
+  'callFailed' : IDL.Text,
+  'amountTooSmall' : IDL.Null,
+  'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  'insufficientAllowance' : IDL.Record({
+    'required' : IDL.Nat,
+    'allowance' : IDL.Nat,
+  }),
+  'transferInProgress' : IDL.Null,
+  'ledgerError' : IDL.Text,
+  'notAdmin' : IDL.Null,
+});
+export const Result_2 = IDL.Variant({
+  'ok' : ReserveTopUp,
+  'err' : ReserveTopUpError,
+});
 export const HttpHeader = IDL.Record({ 'value' : IDL.Text, 'name' : IDL.Text });
 export const HttpRequestResult = IDL.Record({
   'status' : IDL.Nat,
@@ -463,90 +4319,320 @@ export const TransformationOutput = IDL.Record({
   'body' : IDL.Vec(IDL.Nat8),
   'headers' : IDL.Vec(HttpHeader),
 });
+export const DexWithdrawError = IDL.Variant({
+  'insufficientBalance' : IDL.Record({ 'available' : IDL.Nat }),
+  'amountTooSmall' : IDL.Record({ 'minimum' : IDL.Nat }),
+  'anonymous' : IDL.Null,
+  'transferInProgress' : IDL.Null,
+  'ledgerError' : IDL.Text,
+  'payoutNotCovered' : IDL.Record({
+    'accountBalance' : IDL.Nat,
+    'amount' : IDL.Nat,
+  }),
+});
+export const Result = IDL.Variant({
+  'ok' : DexTransferView,
+  'err' : DexWithdrawError,
+});
 
 export const idlService = IDL.Service({
-  '_immutableObjectStorageBlobsAreLive' : IDL.Func(
-      [IDL.Vec(IDL.Vec(IDL.Nat8))],
-      [IDL.Vec(IDL.Bool)],
-      ['query'],
-    ),
-  '_immutableObjectStorageBlobsToDelete' : IDL.Func(
-      [],
-      [IDL.Vec(IDL.Vec(IDL.Nat8))],
-      ['query'],
-    ),
-  '_immutableObjectStorageConfirmBlobDeletion' : IDL.Func(
-      [IDL.Vec(IDL.Vec(IDL.Nat8))],
-      [],
-      [],
-    ),
-  '_immutableObjectStorageCreateCertificate' : IDL.Func(
-      [IDL.Text],
-      [_ImmutableObjectStorageCreateCertificateResult],
-      [],
-    ),
-  '_immutableObjectStorageRefillCashier' : IDL.Func(
-      [IDL.Opt(_ImmutableObjectStorageRefillInformation)],
-      [_ImmutableObjectStorageRefillResult],
-      [],
-    ),
-  '_immutableObjectStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
   '_initialize_access_control' : IDL.Func([], [], []),
-  '_internet_identity_sign_in_finish' : IDL.Func([], [Result__1], []),
+  '_internet_identity_sign_in_finish' : IDL.Func([], [Result_47], []),
   '_internet_identity_sign_in_start' : IDL.Func([], [IDL.Vec(IDL.Nat8)], []),
-  'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-  'burn' : IDL.Func([Account, IDL.Nat], [BurnResult], []),
-  'buyExactTtti' : IDL.Func(
-      [IDL.Opt(Account), IDL.Nat, IDL.Nat],
-      [PurchaseResult],
+  'acceptPurchaseAcknowledgements' : IDL.Func(
+      [],
+      [
+        IDL.Variant({
+          'ok' : PurchaseAcknowledgement,
+          'err' : AcknowledgementError,
+        }),
+      ],
       [],
     ),
+  'addContact' : IDL.Func([ContactInput], [Result_1], []),
+  'addLiquidity' : IDL.Func([AddLiquidityArgs], [Result_46], []),
+  'addLiquidityAndLend' : IDL.Func(
+      [IDL.Opt(IDL.Nat), AddLiquidityArgs],
+      [Result_46],
+      [],
+    ),
+  'addLiquidityToPosition' : IDL.Func(
+      [IDL.Nat, AddLiquidityArgs],
+      [Result_46],
+      [],
+    ),
+  'adminGetRouterFees' : IDL.Func(
+      [],
+      [
+        IDL.Variant({
+          'ok' : IDL.Vec(RouterFeeView),
+          'err' : RouterAdminError,
+        }),
+      ],
+      ['query'],
+    ),
+  'adminListRoutedSwaps' : IDL.Func(
+      [IDL.Opt(IDL.Nat), IDL.Nat],
+      [IDL.Variant({ 'ok' : Page_2, 'err' : RouterAdminError })],
+      ['query'],
+    ),
+  'approvePair' : IDL.Func([IDL.Nat, IDL.Opt(TokenMinimums)], [Result_45], []),
+  'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+  'auctionSettleCore' : IDL.Func([SettleCoreArgs], [SettleCoreResult], []),
+  'borrow' : IDL.Func([BorrowArgs], [Result_44], []),
+  'cancelPairRemoval' : IDL.Func([IDL.Nat], [Result_43], []),
+  'checkBtcPurchaseDeposit' : IDL.Func([], [BtcDepositResult], []),
+  'checkBtcWalletDeposit' : IDL.Func([], [BtcDepositResult], []),
+  'checkBtcWalletDepositFor' : IDL.Func(
+      [IDL.Principal],
+      [BtcDepositResult],
+      [],
+    ),
+  'checkErc20Deposit' : IDL.Func([Erc20Token], [Erc20DepositResult], []),
+  'checkErc20DepositFor' : IDL.Func(
+      [IDL.Principal, Erc20Token],
+      [Erc20DepositResult],
+      [],
+    ),
+  'checkTransferUnderReview' : IDL.Func(
+      [TransferKind, IDL.Nat],
+      [Result_42],
+      [],
+    ),
+  'claimLpBonus' : IDL.Func([], [ClaimBonusResult], []),
+  'claimMintFee' : IDL.Func([PayToken], [ClaimMintFeeResult], []),
   'clearDeliveryAddress' : IDL.Func([], [IDL.Bool], []),
   'convertDeposit' : IDL.Func(
       [IDL.Opt(Account), IDL.Nat],
       [PurchaseResult],
       [],
     ),
-  'execute' : IDL.Func([IDL.Text], [Result], ['query']),
-  'exportBalanceSnapshot' : IDL.Func([], [BalanceSnapshot], ['query']),
-  'getAdminSwitches' : IDL.Func([], [AdminSwitches], ['query']),
-  'getApiDoc' : IDL.Func([], [IDL.Text], ['query']),
-  'getBalance' : IDL.Func([IDL.Principal, Account], [BalanceResult], []),
-  'getBurnAccount' : IDL.Func([], [Account], ['query']),
-  'getCallerIcpBalance' : IDL.Func([], [IDL.Nat], []),
-  'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
-  'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-  'getCanisterPrincipal' : IDL.Func([], [IDL.Principal], ['query']),
-  'getConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
-  'getDeliveryAddress' : IDL.Func([], [IDL.Opt(Account)], ['query']),
-  'getFailedForwards' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
-  'getFeeCollector' : IDL.Func([], [FeeCollectorInfo], ['query']),
-  'getIcpPrice' : IDL.Func([], [IcpPrice], ['query']),
-  'getLegacyBlockInfo' : IDL.Func([], [LegacyBlockInfo], ['query']),
-  'getOnRampLinks' : IDL.Func([], [IDL.Vec(OnRampLink)], ['query']),
-  'getOriginalWhitePaper' : IDL.Func(
+  'convertDepositWith' : IDL.Func(
+      [PayToken, IDL.Opt(Account), IDL.Nat, IDL.Opt(IDL.Nat)],
+      [PurchaseResult],
       [],
-      [IDL.Opt(OriginalDocument)],
+    ),
+  'convertLegacyGuarantees' : IDL.Func([], [Result_41], []),
+  'convertMyHeldBtc' : IDL.Func([DepositMintParams], [BtcDepositResult], []),
+  'convertMyHeldErc20' : IDL.Func(
+      [Erc20Token, DepositMintParams],
+      [Erc20DepositResult],
+      [],
+    ),
+  'deleteContact' : IDL.Func([ContactId], [Result_40], []),
+  'depositToDex' : IDL.Func([DexAmountArgs], [Result_39], []),
+  'diagnoseBtcMint' : IDL.Func([IDL.Text], [BtcMintDiagnosis], []),
+  'engageLendingPosition' : IDL.Func([IDL.Nat], [Result_38], []),
+  'execute' : IDL.Func([IDL.Text], [Result__1], ['query']),
+  'exportBalanceSnapshot' : IDL.Func([], [BalanceSnapshot], ['query']),
+  'extendLock' : IDL.Func([IDL.Nat, IDL.Int], [Result_37], []),
+  'finishBtcMint' : IDL.Func([IDL.Text, IDL.Bool], [FinishMintResult], []),
+  'getApiDoc' : IDL.Func([], [IDL.Text], ['query']),
+  'getAuctionResult' : IDL.Func(
+      [AuctionId],
+      [IDL.Opt(AuctionResultView)],
       ['query'],
     ),
-  'getPresaleStatus' : IDL.Func([], [PresaleStatus], ['query']),
+  'getAuctionView' : IDL.Func([], [AuctionView], ['query']),
+  'getBtcDepositInfo' : IDL.Func([], [BtcDepositInfo], ['query']),
+  'getBtcPurchaseAddress' : IDL.Func([], [BtcDepositResult], []),
+  'getBtcUsdRate' : IDL.Func([], [IDL.Opt(BtcUsdRate)], ['query']),
+  'getBtcWalletAddress' : IDL.Func([], [BtcDepositResult], []),
+  'getBtcWalletAddressFor' : IDL.Func([IDL.Principal], [BtcDepositResult], []),
+  'getBtcWalletDepositsFor' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Opt(DepositTracking__1)],
+      ['query'],
+    ),
+  'getBurnAccount' : IDL.Func([], [Account], ['query']),
+  'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+  'getCanisterPrincipal' : IDL.Func([], [IDL.Principal], ['query']),
+  'getClosedAuctions' : IDL.Func([], [IDL.Vec(ClosedAuctionView)], ['query']),
+  'getConsolidatedTttiPrice' : IDL.Func([], [ConsolidatedPrice], ['query']),
+  'getConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
+  'getCreatorHoldings' : IDL.Func([], [CreatorHoldingsView], ['query']),
+  'getCyclesAutonomy' : IDL.Func([], [AutonomyView], ['query']),
+  'getCyclesShare' : IDL.Func([], [CyclesShareView], ['query']),
+  'getCyclesShareHistory' : IDL.Func([], [IDL.Vec(ShareChange)], ['query']),
+  'getCyclesStatus' : IDL.Func([], [CyclesStatus], ['query']),
+  'getDeliveryAddress' : IDL.Func([], [IDL.Opt(Account)], ['query']),
+  'getDexBalanceBreakdown' : IDL.Func(
+      [],
+      [DexBalanceBreakdownSnapshot],
+      ['query'],
+    ),
+  'getDexBalances' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Vec(DexBalanceView)],
+      ['query'],
+    ),
+  'getDexConfig' : IDL.Func([], [DexConfig], ['query']),
+  'getDexCustodyAccounts' : IDL.Func(
+      [],
+      [IDL.Vec(IDL.Record({ 'token' : DexToken, 'account' : Account__3 }))],
+      ['query'],
+    ),
+  'getDexCustodyComparison' : IDL.Func(
+      [],
+      [
+        IDL.Vec(
+          IDL.Record({ 'comparison' : IDL.Opt(Comparison), 'token' : DexToken })
+        ),
+      ],
+      ['query'],
+    ),
+  'getDexDepositAccount' : IDL.Func([IDL.Principal], [DexAccount], ['query']),
+  'getDexEstimatedShare' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Opt(EstimatedShareView)],
+      ['query'],
+    ),
+  'getDexIndicators' : IDL.Func(
+      [],
+      [IDL.Opt(DexIndicatorsSnapshot)],
+      ['query'],
+    ),
+  'getDexIndicatorsStatus' : IDL.Func([], [Result_36], ['query']),
+  'getDexPauseStatus' : IDL.Func([], [PublicDexPause], ['query']),
+  'getDexPendingPot' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Opt(PendingPotView)],
+      ['query'],
+    ),
+  'getDexPendingPots' : IDL.Func([], [IDL.Vec(PendingPotView)], ['query']),
+  'getDexPool' : IDL.Func([IDL.Nat], [IDL.Opt(PoolView)], ['query']),
+  'getDexPoolAccount' : IDL.Func([IDL.Nat], [IDL.Opt(DexAccount)], ['query']),
+  'getDexPosition' : IDL.Func([IDL.Nat], [IDL.Opt(PositionView)], ['query']),
+  'getDexReserveStatus' : IDL.Func([], [Result_35], ['query']),
+  'getDexSweepProgress' : IDL.Func([], [SweepProgress], ['query']),
+  'getDexSweepState' : IDL.Func([], [IDL.Vec(TokenState)], ['query']),
+  'getDexTokens' : IDL.Func([], [IDL.Vec(DexTokenInfo)], ['query']),
+  'getDexTransfers' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Vec(DexTransferView)],
+      ['query'],
+    ),
+  'getDexTransfersPage' : IDL.Func(
+      [IDL.Principal, IDL.Opt(IDL.Nat), IDL.Nat],
+      [Page_3],
+      ['query'],
+    ),
+  'getErc20DepositInfo' : IDL.Func([Erc20Token], [Erc20DepositInfoResult], []),
+  'getErc20DepositInfoFor' : IDL.Func(
+      [IDL.Principal, Erc20Token],
+      [Erc20DepositInfoResult],
+      [],
+    ),
+  'getEthUsdRate' : IDL.Func([], [IDL.Opt(EthUsdRate)], ['query']),
+  'getFeeCollector' : IDL.Func([], [FeeCollectorInfo], ['query']),
+  'getFxRates' : IDL.Func([], [FxRatesView], ['query']),
+  'getGuaranteeAccounts' : IDL.Func(
+      [],
+      [IDL.Vec(GuaranteeAccountView)],
+      ['query'],
+    ),
+  'getIcpPrice' : IDL.Func([], [IcpPrice], ['query']),
+  'getLastWeeklyAllocation' : IDL.Func(
+      [],
+      [IDL.Opt(WeeklyAllocation)],
+      ['query'],
+    ),
+  'getLegacyBlockInfo' : IDL.Func([], [LegacyBlockInfo], ['query']),
+  'getLoanMarket' : IDL.Func([], [LoanMarketView], ['query']),
+  'getMintAmountForPayment' : IDL.Func(
+      [PaymentToMintArgs],
+      [Result_34],
+      ['query'],
+    ),
+  'getMintFeeAccount' : IDL.Func([], [FeeAccountResult], []),
+  'getMintPoolPreview' : IDL.Func([QuoteArgs], [Result_33], ['query']),
+  'getMintPricePreview' : IDL.Func([], [MintPricePreview], ['query']),
+  'getMintTreasuryAccounts' : IDL.Func(
+      [],
+      [IDL.Vec(MintTreasuryAccount)],
+      ['query'],
+    ),
+  'getMyAuctionBids' : IDL.Func([], [IDL.Vec(Bid)], ['query']),
+  'getMyBtcDeposits' : IDL.Func([], [MyBtcDeposits], ['query']),
+  'getMyConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
+  'getMyDexEstimatedShares' : IDL.Func(
+      [],
+      [IDL.Vec(EstimatedShareView)],
+      ['query'],
+    ),
+  'getMyErc20Deposits' : IDL.Func([Erc20Token], [MyErc20Deposits], ['query']),
+  'getMyErc20DepositsFor' : IDL.Func(
+      [IDL.Principal, Erc20Token],
+      [IDL.Opt(DepositTracking)],
+      ['query'],
+    ),
+  'getMyGuarantees' : IDL.Func([], [IDL.Vec(Guarantee)], ['query']),
+  'getMyLiquidityMints' : IDL.Func([], [IDL.Vec(LiquidityMint)], ['query']),
+  'getMyLoan' : IDL.Func([], [MyLoanView], ['query']),
+  'getMyLpBonus' : IDL.Func([], [LpBonusView], ['query']),
+  'getMyMintFees' : IDL.Func([], [MintFeeLpView], ['query']),
+  'getMyPairRequests' : IDL.Func([], [IDL.Vec(PairRequestView)], ['query']),
+  'getMyPoolSpreadAlerts' : IDL.Func([], [IDL.Vec(PoolSpreadAlert)], ['query']),
+  'getMyPurchaseAcknowledgement' : IDL.Func(
+      [],
+      [PurchaseAcknowledgement],
+      ['query'],
+    ),
+  'getMyRoutedSwaps' : IDL.Func(
+      [IDL.Opt(IDL.Nat), IDL.Nat],
+      [Page_2],
+      ['query'],
+    ),
+  'getMyWalletPayouts' : IDL.Func([], [MyWalletPayouts], ['query']),
+  'getMyWithdrawable' : IDL.Func([], [IDL.Vec(MyBalance)], ['query']),
+  'getOwnerAccumulated' : IDL.Func([], [IDL.Vec(OwnerAccumulated)], ['query']),
+  'getPayAmountForTtti' : IDL.Func([TttiToPayArgs], [Result_32], ['query']),
+  'getPermanentLiquiditySummary' : IDL.Func([], [PermanentSummary], ['query']),
+  'getPoolCapRatio' : IDL.Func([], [PoolCapRatioView], ['query']),
+  'getPoolSpreads' : IDL.Func([], [PoolSpreadReport], ['query']),
+  'getProtocolLiquidity' : IDL.Func(
+      [],
+      [IDL.Vec(ProtocolLiquidityView)],
+      ['query'],
+    ),
+  'getPublicBoard' : IDL.Func([], [PublicBoard], ['query']),
   'getPublicTreasuryInfo' : IDL.Func(
       [],
       [IDL.Opt(PublicTreasuryInfo)],
       ['query'],
     ),
-  'getTokenMetadata' : IDL.Func([IDL.Principal], [TokenResult], []),
+  'getRateUses' : IDL.Func([IDL.Opt(IDL.Nat), IDL.Nat], [Page_1], ['query']),
+  'getReceivingWallets' : IDL.Func([], [ReceivingWalletsResult], ['query']),
+  'getReferencePrice' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Opt(ReferencePrice)],
+      ['query'],
+    ),
+  'getReferenceReadings' : IDL.Func(
+      [],
+      [IDL.Vec(ReferenceReadingEntry)],
+      ['query'],
+    ),
+  'getReserveCoverage' : IDL.Func([], [ReserveCoverageView], ['query']),
+  'getReserveFillAmounts' : IDL.Func([], [ReserveFillView], ['query']),
+  'getReserveGap' : IDL.Func([], [ReserveGapView], ['query']),
+  'getReserveView' : IDL.Func([], [ReserveView], ['query']),
+  'getSaleStatus' : IDL.Func([], [SaleStatus], ['query']),
+  'getSetAsideAmounts' : IDL.Func([], [IDL.Vec(SetAsideView)], ['query']),
+  'getSettlementStatus' : IDL.Func([], [SettlementStatusResult], ['query']),
+  'getTechnicalDetails' : IDL.Func([], [TechnicalDetails], ['query']),
+  'getTokenPrices' : IDL.Func([], [IDL.Vec(TokenPrice)], ['query']),
   'getTreasuryConfig' : IDL.Func([], [IDL.Opt(TreasuryConfig)], ['query']),
-  'getTreasuryState' : IDL.Func([], [TreasuryState], []),
-  'getUserProfile' : IDL.Func(
-      [IDL.Principal],
-      [IDL.Opt(UserProfile)],
+  'getTreasurySweepStatus' : IDL.Func([], [TreasurySweepView], ['query']),
+  'getUpgradeReadiness' : IDL.Func([], [UpgradeReadiness], ['query']),
+  'get_account_transactions' : IDL.Func(
+      [GetAccountTransactionsArgs],
+      [GetTransactionsResult],
       ['query'],
     ),
   'get_fee' : IDL.Func([], [IDL.Nat], ['query']),
   'get_fee_bounds' : IDL.Func([], [FeeBounds], ['query']),
   'get_max_supply' : IDL.Func([], [IDL.Nat], ['query']),
-  'handleDeposit' : IDL.Func([IDL.Nat], [PurchaseResult], []),
   'icrc10_supported_standards' : IDL.Func(
       [],
       [IDL.Vec(SupportedStandard)],
@@ -569,7 +4655,7 @@ export const idlService = IDL.Service({
     ),
   'icrc1_symbol' : IDL.Func([], [IDL.Text], ['query']),
   'icrc1_total_supply' : IDL.Func([], [IDL.Nat], ['query']),
-  'icrc1_transfer' : IDL.Func([TransferArgs], [TransferResult__1], []),
+  'icrc1_transfer' : IDL.Func([TransferArgs], [TransferResult], []),
   'icrc2_allowance' : IDL.Func([AllowanceArgs], [Allowance], ['query']),
   'icrc2_approve' : IDL.Func([ApproveArgs], [ApproveResult], []),
   'icrc2_transfer_from' : IDL.Func(
@@ -597,33 +4683,211 @@ export const idlService = IDL.Service({
       [IDL.Vec(SupportedBlockType)],
       ['query'],
     ),
-  'initializeAccessControl' : IDL.Func([], [], []),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-  'listTokens' : IDL.Func([], [IDL.Vec(TokenDescriptor)], []),
-  'mint' : IDL.Func([Account, IDL.Nat], [MintResult], []),
-  'prepareTransfer' : IDL.Func(
-      [IDL.Principal, Account, Account, IDL.Nat, IDL.Opt(IDL.Vec(IDL.Nat8))],
-      [TransferResult],
+  'ledger_id' : IDL.Func([], [IDL.Principal], ['query']),
+  'lendLiquidity' : IDL.Func([IDL.Opt(IDL.Nat), IDL.Nat], [Result_31], []),
+  'liquidityMintCore' : IDL.Func([CoreArgs], [LiquidityMintResult], []),
+  'listAdminHistory' : IDL.Func(
+      [HistoryFilter, IDL.Opt(HistoryToken), IDL.Nat, IDL.Nat],
+      [HistoryResult],
+      ['query'],
+    ),
+  'listCreatorPayoutsToReview' : IDL.Func(
+      [],
+      [IDL.Vec(CreatorPayoutView)],
+      ['query'],
+    ),
+  'listCreatorSetAsides' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [IDL.Vec(CreatorSetAside)],
+      ['query'],
+    ),
+  'listCyclesFeeSettlements' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [IDL.Vec(CyclesFeeSettlement)],
+      ['query'],
+    ),
+  'listCyclesFeeSettlementsToReview' : IDL.Func(
+      [],
+      [IDL.Vec(CyclesFeeSettlement)],
+      ['query'],
+    ),
+  'listCyclesFeeSplits' : IDL.Func(
+      [FeeSplitSource, IDL.Nat, IDL.Nat],
+      [IDL.Vec(FeeSplitRow)],
+      ['query'],
+    ),
+  'listDcBatches' : IDL.Func([], [IDL.Vec(DcBatch)], ['query']),
+  'listDexPools' : IDL.Func([], [IDL.Vec(PoolView)], ['query']),
+  'listDexPositionsOf' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Vec(PositionView)],
+      ['query'],
+    ),
+  'listDexSweepTransfers' : IDL.Func(
+      [IDL.Opt(IDL.Nat), IDL.Nat],
+      [Page],
+      ['query'],
+    ),
+  'listGuarantees' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [IDL.Vec(Guarantee)],
+      ['query'],
+    ),
+  'listLiquidityInjections' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [InjectionPage],
+      ['query'],
+    ),
+  'listMintPools' : IDL.Func([PayToken], [MintPoolList], ['query']),
+  'listMyContacts' : IDL.Func([], [Result_30], ['query']),
+  'listMyRedemptions' : IDL.Func([], [IDL.Vec(Redemption)], ['query']),
+  'listOwnerSends' : IDL.Func([IDL.Nat, IDL.Nat], [OwnerSendPage], ['query']),
+  'listPairRequests' : IDL.Func([], [IDL.Vec(PairRequestView)], ['query']),
+  'listPermanentLiquidityLog' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [PermanentLogPage],
+      ['query'],
+    ),
+  'listPoolPositions' : IDL.Func([IDL.Nat], [IDL.Vec(PositionView)], ['query']),
+  'listReviewChecks' : IDL.Func([], [IDL.Vec(Check)], ['query']),
+  'listTransfersToReview' : IDL.Func([], [IDL.Vec(TransferReview)], ['query']),
+  'listTransfersToReviewFiltered' : IDL.Func(
+      [ReviewFilter],
+      [IDL.Vec(TransferReview)],
+      ['query'],
+    ),
+  'listTreasuryWithdrawals' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [WithdrawalPageResult],
+      ['query'],
+    ),
+  'listWeeklyAllocations' : IDL.Func(
+      [],
+      [IDL.Vec(WeeklyAllocation)],
+      ['query'],
+    ),
+  'list_subaccounts' : IDL.Func(
+      [ListSubaccountsArgs],
+      [IDL.Vec(Subaccount)],
+      ['query'],
+    ),
+  'markCreatorPayoutArrived' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
       [],
     ),
-  'publishOriginalWhitePaper' : IDL.Func([OriginalDocument], [], []),
-  'quoteExactTtti' : IDL.Func([IDL.Nat], [ExactQuoteResult], ['query']),
+  'markCreatorPayoutNotArrived' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+      [],
+    ),
+  'markCyclesFeeSettlementArrived' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+      [],
+    ),
+  'markCyclesFeeSettlementNotArrived' : IDL.Func(
+      [IDL.Nat],
+      [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+      [],
+    ),
+  'markRefundedManually' : IDL.Func(
+      [TransferKind, IDL.Nat, IDL.Nat],
+      [ReviewResult],
+      [],
+    ),
+  'markTransferArrived' : IDL.Func(
+      [TransferKind, IDL.Nat, IDL.Nat],
+      [ReviewResult],
+      [],
+    ),
+  'markTransferNotArrived' : IDL.Func(
+      [TransferKind, IDL.Nat],
+      [ReviewResult],
+      [],
+    ),
+  'mintLiquidity' : IDL.Func([MintArgs], [Result_29], []),
+  'openAuction' : IDL.Func([], [Result_28], []),
+  'payCreatorFees' : IDL.Func([DexToken], [PayoutResult], []),
+  'placeAuctionBid' : IDL.Func(
+      [PayToken, IDL.Nat, IDL.Nat, IDL.Nat, RemainderChoice],
+      [Result_27],
+      [],
+    ),
+  'quoteAddLiquidity' : IDL.Func(
+      [AddLiquidityQuoteArgs],
+      [Result_26],
+      ['query'],
+    ),
+  'quoteAuctionDeposit' : IDL.Func(
+      [PayToken, IDL.Nat, IDL.Nat, RemainderChoice],
+      [Result_25],
+      ['query'],
+    ),
+  'quoteBorrow' : IDL.Func([IDL.Nat], [Result_24], ['query']),
+  'quoteGuaranteeRedeem' : IDL.Func([IDL.Nat], [Result_23], ['query']),
+  'quoteLiquidityMint' : IDL.Func([QuoteArgs], [Result_22], ['query']),
+  'quoteRepay' : IDL.Func([IDL.Nat], [Result_21], ['query']),
+  'quoteRoutedSwap' : IDL.Func(
+      [RoutedQuoteArgs],
+      [IDL.Variant({ 'ok' : RoutedQuote, 'err' : RouteError })],
+      [],
+    ),
+  'quoteSwap' : IDL.Func(
+      [IDL.Nat, DexToken, IDL.Nat, IDL.Nat],
+      [Result_20],
+      ['query'],
+    ),
+  'reconcileReserved' : IDL.Func([], [Result_19], []),
+  'redeemGuarantee' : IDL.Func([IDL.Nat, IDL.Nat], [Result_18], []),
+  'refreshFxRates' : IDL.Func([], [Result_17], []),
   'refreshIcpPrice' : IDL.Func([], [PriceResult], []),
-  'retryTreasuryForward' : IDL.Func([IDL.Nat], [ForwardRetryResult], []),
-  'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'refreshReferenceSources' : IDL.Func([], [IDL.Nat], []),
+  'refreshTokenPrice' : IDL.Func([PayToken], [TokenPriceResult], []),
+  'refusePair' : IDL.Func([IDL.Nat, IDL.Text], [Result_16], []),
+  'removeLiquidity' : IDL.Func([IDL.Nat], [Result_15], []),
+  'removeLiquidityToWallet' : IDL.Func([IDL.Nat], [Result_14], []),
+  'removePair' : IDL.Func([IDL.Nat, IDL.Text], [Result_13], []),
+  'repayLoan' : IDL.Func([IDL.Nat], [Result_12], []),
+  'requestPair' : IDL.Func([RequestPairArgs], [Result_11], []),
+  'resendDexSweepTransfers' : IDL.Func([], [Result_10], []),
+  'resumeDex' : IDL.Func([], [Result_9], []),
+  'routedSwap' : IDL.Func(
+      [RoutedSwapArgs],
+      [IDL.Variant({ 'ok' : RoutedSwapResult, 'err' : RouteError })],
+      [],
+    ),
+  'runDexPotSlice' : IDL.Func([IDL.Nat], [PotSliceReport], []),
+  'runDexReserveCheck' : IDL.Func([], [Result_8], []),
+  'runDexSweep' : IDL.Func([], [Result_7], []),
   'schema' : IDL.Func([], [IDL.Text], ['query']),
   'setDeliveryAddress' : IDL.Func([IDL.Text], [DeliveryAddressResult], []),
-  'setFallbackEnabled' : IDL.Func([IDL.Bool], [], []),
-  'setOnRampLinks' : IDL.Func([IDL.Vec(OnRampLink)], [], []),
+  'setReceivingWallet' : IDL.Func(
+      [PayToken, Account],
+      [ReceivingWalletResult],
+      [],
+    ),
   'setSalesPaused' : IDL.Func([IDL.Bool], [], []),
-  'setTransfersFrozen' : IDL.Func([IDL.Bool], [], []),
-  'setTreasuryConfig' : IDL.Func([TreasuryConfig], [TreasuryConfigResult], []),
-  'set_fee' : IDL.Func([IDL.Nat], [SetFeeResult], []),
+  'setUtilityPairMinimums' : IDL.Func([IDL.Nat, TokenMinimums], [Result_6], []),
+  'settleAuctionWinners' : IDL.Func([AuctionId], [Result_5], []),
+  'startDexDayRoll' : IDL.Func([], [DayRollReport], []),
+  'status' : IDL.Func([], [IndexStatus], ['query']),
+  'stopLending' : IDL.Func([IDL.Nat], [Result_4], []),
+  'swap' : IDL.Func(
+      [IDL.Nat, DexToken, IDL.Nat, IDL.Nat, IDL.Int],
+      [Result_3],
+      [],
+    ),
+  'topUpCycles' : IDL.Func([], [TopUpResult], []),
+  'topUpGuaranteeReserve' : IDL.Func([PayToken, IDL.Nat], [Result_2], []),
   'transform' : IDL.Func(
       [TransformationInput],
       [TransformationOutput],
       ['query'],
     ),
+  'updateContact' : IDL.Func([ContactId, ContactInput], [Result_1], []),
+  'withdrawFromDex' : IDL.Func([DexAmountArgs], [Result], []),
 });
 
 export const idlInitArgs = [];
@@ -631,17 +4895,6 @@ export const idlInitArgs = [];
 export const idlFactory = ({ IDL }) => {
   const GetBlocksResult = IDL.Rec();
   const Value__1 = IDL.Rec();
-  const _ImmutableObjectStorageCreateCertificateResult = IDL.Record({
-    'method' : IDL.Text,
-    'blob_hash' : IDL.Text,
-  });
-  const _ImmutableObjectStorageRefillInformation = IDL.Record({
-    'proposed_top_up_amount' : IDL.Opt(IDL.Nat),
-  });
-  const _ImmutableObjectStorageRefillResult = IDL.Record({
-    'success' : IDL.Opt(IDL.Bool),
-    'topped_up_amount' : IDL.Opt(IDL.Nat),
-  });
   const Error = IDL.Variant({
     'FrontendOriginsNotConfigured' : IDL.Null,
     'MixedSsoSources' : IDL.Record({
@@ -663,41 +4916,885 @@ export const idlFactory = ({ IDL }) => {
       'expected' : IDL.Vec(IDL.Text),
     }),
   });
-  const Result__1 = IDL.Variant({ 'ok' : IDL.Null, 'err' : Error });
-  const UserRole = IDL.Variant({
-    'admin' : IDL.Null,
-    'user' : IDL.Null,
-    'guest' : IDL.Null,
+  const Result_47 = IDL.Variant({ 'ok' : IDL.Null, 'err' : Error });
+  const AcknowledgedAt = IDL.Int;
+  const PurchaseAcknowledgement = IDL.Record({
+    'accepted' : IDL.Bool,
+    'acceptedAt' : IDL.Opt(AcknowledgedAt),
+  });
+  const AcknowledgementError = IDL.Variant({ 'anonymousCaller' : IDL.Null });
+  const ContactInput = IDL.Record({
+    'principal' : IDL.Principal,
+    'nickname' : IDL.Text,
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  });
+  const ContactId = IDL.Nat;
+  const Contact = IDL.Record({
+    'id' : ContactId,
+    'principal' : IDL.Principal,
+    'nickname' : IDL.Text,
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'createdAt' : IDL.Int,
+    'updatedAt' : IDL.Int,
+  });
+  const InvalidReason = IDL.Variant({
+    'nicknameTooLong' : IDL.Record({ 'maxChars' : IDL.Nat }),
+    'principalNotAllowed' : IDL.Null,
+    'memoTooLong' : IDL.Record({ 'maxBytes' : IDL.Nat }),
+    'nicknameEmpty' : IDL.Null,
+  });
+  const AddressBookError = IDL.Variant({
+    'invalidInput' : InvalidReason,
+    'anonymous' : IDL.Null,
+    'notFound' : IDL.Null,
+    'duplicateNickname' : IDL.Null,
+    'limitReached' : IDL.Record({ 'max' : IDL.Nat }),
+  });
+  const Result_1 = IDL.Variant({ 'ok' : Contact, 'err' : AddressBookError });
+  const PoolSide = IDL.Variant({ 'token0' : IDL.Null, 'token1' : IDL.Null });
+  const PoolId = IDL.Nat;
+  const AddLiquidityArgs = IDL.Record({
+    'slippageBps' : IDL.Opt(IDL.Nat),
+    'side' : PoolSide,
+    'lockDurationNs' : IDL.Opt(IDL.Nat),
+    'counterAmount' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const PoolStatus = IDL.Variant({
+    'filling' : IDL.Null,
+    'active' : IDL.Null,
+    'removed' : IDL.Null,
+  });
+  const DepthBasis = IDL.Variant({
+    'twiceNonTttiSide' : IDL.Null,
+    'sumOfSides' : IDL.Null,
+  });
+  const PoolDepth = IDL.Record({
+    'usdE8' : IDL.Opt(IDL.Nat),
+    'basis' : DepthBasis,
+    'missingRate' : IDL.Record({ 'token0' : IDL.Bool, 'token1' : IDL.Bool }),
+  });
+  const GuaranteedDepth = IDL.Record({
+    'lockedPositionShares' : IDL.Nat,
+    'permanentShares' : IDL.Nat,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'depth' : PoolDepth,
+  });
+  const RequestId = IDL.Nat;
+  const PoolMinimums = IDL.Record({
+    'token0' : IDL.Opt(IDL.Nat),
+    'token1' : IDL.Opt(IDL.Nat),
+  });
+  const PoolKind = IDL.Variant({
+    'tttiPair' : IDL.Null,
+    'utilityPair' : IDL.Null,
+  });
+  const Timestamp = IDL.Int;
+  const FeeTier = IDL.Variant({
+    'bps5' : IDL.Null,
+    'bps30' : IDL.Null,
+    'bps100' : IDL.Null,
+  });
+  const ThresholdBasis = IDL.Variant({
+    'tttiSideAtPoolPrice' : IDL.Null,
+    'sumOfSides' : IDL.Null,
+  });
+  const UsdGauge = IDL.Record({
+    'targetUsdE8' : IDL.Nat,
+    'remainingUsdE8' : IDL.Opt(IDL.Nat),
+    'missingRate' : IDL.Record({ 'token0' : IDL.Bool, 'token1' : IDL.Bool }),
+    'valueAvailable' : IDL.Bool,
+    'currentUsdE8' : IDL.Opt(IDL.Nat),
+  });
+  const PoolTokenView = IDL.Record({
+    'decimals' : IDL.Nat8,
+    'ledgerId' : IDL.Principal,
+    'isTttiT' : IDL.Bool,
+    'symbol' : IDL.Text,
+  });
+  const SpreadStatus = IDL.Variant({
+    'ok' : IDL.Null,
+    'noRate' : IDL.Null,
+    'notOpen' : IDL.Null,
+    'noIndependentReference' : IDL.Null,
+    'empty' : IDL.Null,
+    'noConsolidatedPrice' : IDL.Null,
+  });
+  const PoolSpread = IDL.Record({
+    'status' : SpreadStatus,
+    'priceUsdE8' : IDL.Opt(IDL.Nat),
+    'exceedsThreshold' : IDL.Bool,
+    'spreadBps' : IDL.Opt(IDL.Int),
+    'counterSymbol' : IDL.Text,
+    'referencePriceUsdE8' : IDL.Opt(IDL.Nat),
+    'poolId' : PoolId,
+  });
+  const DexAccount = IDL.Record({
+    'owner' : IDL.Principal,
+    'subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  });
+  const RemovalView = IDL.Variant({
+    'cancelled' : IDL.Record({
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'cancelledAt' : Timestamp,
+      'reason' : IDL.Text,
+    }),
+    'none' : IDL.Null,
+    'completed' : IDL.Record({
+      'completedAt' : Timestamp,
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : IDL.Text,
+    }),
+    'announced' : IDL.Record({
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : IDL.Text,
+    }),
+    'executing' : IDL.Record({
+      'startedAt' : Timestamp,
+      'announcedAt' : Timestamp,
+      'effectiveAt' : Timestamp,
+      'reason' : IDL.Text,
+    }),
+  });
+  const SwapStateReason = IDL.Variant({
+    'removalExecuting' : IDL.Null,
+    'open' : IDL.Null,
+    'rateUnavailable' : IDL.Null,
+    'belowThreshold' : IDL.Record({
+      'depthUsdE8' : IDL.Nat,
+      'thresholdUsdE8' : IDL.Nat,
+    }),
+    'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'removed' : IDL.Null,
+  });
+  const SwapState = IDL.Record({
+    'open' : IDL.Bool,
+    'reason' : SwapStateReason,
+  });
+  const PoolView = IDL.Record({
+    'id' : PoolId,
+    'approvalStatement' : IDL.Opt(IDL.Text),
+    'status' : PoolStatus,
+    'guaranteedDepth' : GuaranteedDepth,
+    'subaccountText' : IDL.Text,
+    'thresholdMeasuredUsdE8' : IDL.Opt(IDL.Nat),
+    'requestId' : IDL.Opt(RequestId),
+    'minimumLocked' : PoolMinimums,
+    'feeBps' : IDL.Nat,
+    'acceptsWithdrawals' : IDL.Bool,
+    'lockedShares' : IDL.Nat,
+    'kind' : PoolKind,
+    'acceptsSwaps' : IDL.Bool,
+    'createdAt' : Timestamp,
+    'reserve0' : IDL.Nat,
+    'reserve1' : IDL.Nat,
+    'launchMinimumTotalUsdE8' : IDL.Nat,
+    'subaccount' : IDL.Vec(IDL.Nat8),
+    'feeTier' : FeeTier,
+    'thresholdBasis' : ThresholdBasis,
+    'minimumsSet' : IDL.Bool,
+    'acceptsDeposits' : IDL.Bool,
+    'gauge' : UsdGauge,
+    'newPairBadgeActive' : IDL.Bool,
+    'token0' : PoolTokenView,
+    'token1' : PoolTokenView,
+    'firstDepositMinimum' : PoolMinimums,
+    'lockedSharesStatement' : IDL.Text,
+    'protocolFee0' : IDL.Nat,
+    'protocolFee1' : IDL.Nat,
+    'spread' : IDL.Opt(PoolSpread),
+    'swapThresholdUsdE8' : IDL.Nat,
+    'poolAccount' : DexAccount,
+    'removedAt' : IDL.Opt(Timestamp),
+    'depth' : PoolDepth,
+    'totalShares' : IDL.Nat,
+    'newPairBadgeUntil' : IDL.Opt(Timestamp),
+    'removal' : RemovalView,
+    'swapState' : SwapState,
+  });
+  const PositionId = IDL.Nat;
+  const PositionView = IDL.Record({
+    'id' : PositionId,
+    'feesCollected0' : IDL.Nat,
+    'feesCollected1' : IDL.Nat,
+    'isCreator' : IDL.Bool,
+    'shares' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'createdAt' : Timestamp,
+    'locked' : IDL.Bool,
+    'unlockAt' : Timestamp,
+    'unlocked' : IDL.Bool,
+    'lockDurationNs' : IDL.Nat,
+    'mintShareE6' : IDL.Nat,
+    'remainingNs' : IDL.Nat,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'withdrawable' : IDL.Bool,
+    'token0Symbol' : IDL.Text,
+    'lockStartedAt' : Timestamp,
+    'seniorityMultiplierBps' : IDL.Nat,
+    'relayReceivedNs' : IDL.Nat,
+    'token1Symbol' : IDL.Text,
+    'poolId' : PoolId,
+  });
+  const RelayOutcome = IDL.Record({
+    'weight' : IDL.Nat,
+    'shortenedWeight' : IDL.Nat,
+    'positionsFreed' : IDL.Nat,
+    'relayWeight' : IDL.Nat,
+    'positionsShortened' : IDL.Nat,
+  });
+  const AddLiquidityResult = IDL.Record({
+    'surplus0' : IDL.Nat,
+    'surplus1' : IDL.Nat,
+    'shares' : IDL.Nat,
+    'lockedShares' : IDL.Nat,
+    'pool' : PoolView,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'position' : PositionView,
+    'relay' : RelayOutcome,
+  });
+  const DexToken = IDL.Variant({
+    'icp' : IDL.Null,
+    'tttiT' : IDL.Null,
+    'ckbtc' : IDL.Null,
+    'cketh' : IDL.Null,
+    'ckusdc' : IDL.Null,
+    'ckusdt' : IDL.Null,
+  });
+  const ReferenceUnavailable = IDL.Variant({
+    'rateUnavailable' : IDL.Record({
+      'token0' : IDL.Bool,
+      'token1' : IDL.Bool,
+    }),
+    'noReadableSource' : IDL.Null,
+  });
+  const Ratio = IDL.Record({ 'numerator' : IDL.Nat, 'denominator' : IDL.Nat });
+  const AddLiquidityError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({
+      'token' : DexToken,
+      'available' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'poolRemoved' : IDL.Null,
+    'belowMinimum' : IDL.Record({
+      'token0Minimum' : IDL.Opt(IDL.Nat),
+      'token1Minimum' : IDL.Opt(IDL.Nat),
+    }),
+    'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+    'notPositionOwner' : IDL.Null,
+    'minimumsNotSet' : IDL.Null,
+    'lockTooLong' : IDL.Record({ 'maximumNs' : IDL.Nat }),
+    'counterAmountRequired' : IDL.Null,
+    'lockTooShort' : IDL.Record({ 'minimumNs' : IDL.Nat }),
+    'zeroAmount' : IDL.Null,
+    'poolNotFound' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'referenceUnavailable' : ReferenceUnavailable,
+    'locksRemoved' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'zeroShares' : IDL.Null,
+    'referenceOutOfBand' : IDL.Record({
+      'expected' : Ratio,
+      'deviationBps' : IDL.Nat,
+      'toleranceBps' : IDL.Nat,
+    }),
+    'slippageExceeded' : IDL.Record({
+      'toleranceBps' : IDL.Nat,
+      'expectedCounterAmount' : IDL.Nat,
+      'actualCounterAmount' : IDL.Nat,
+    }),
+    'unsupportedToken' : IDL.Null,
+    'positionNotFound' : IDL.Null,
+    'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'ratioMismatch' : IDL.Record({ 'requiredCounterAmount' : IDL.Nat }),
+  });
+  const Result_46 = IDL.Variant({
+    'ok' : AddLiquidityResult,
+    'err' : AddLiquidityError,
+  });
+  const RouterSetAside = IDL.Record({
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+  });
+  const RouterFeeTotals = IDL.Record({
+    'collected0' : IDL.Nat,
+    'collected1' : IDL.Nat,
+    'lpPaid0' : IDL.Nat,
+    'lpPaid1' : IDL.Nat,
+    'lpSetAside0' : IDL.Nat,
+    'lpSetAside1' : IDL.Nat,
+    'permanent0' : IDL.Nat,
+    'permanent1' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const RouterFeeView = IDL.Record({
+    'setAside' : RouterSetAside,
+    'totals' : RouterFeeTotals,
+  });
+  const RouterAdminError = IDL.Variant({ 'notAuthorized' : IDL.Null });
+  const RoutedSwapStatus = IDL.Variant({
+    'reviewedArrived' : IDL.Nat,
+    'reviewedNotArrived' : IDL.Null,
+    'completed' : IDL.Null,
+    'failedReturned' : IDL.Text,
+    'needsReview' : IDL.Null,
+    'inProgress' : IDL.Null,
+  });
+  const RouteFees = IDL.Variant({
+    'native' : IDL.Record({ 'fee' : IDL.Nat, 'feeBps' : IDL.Nat }),
+    'icpswap' : IDL.Record({
+      'icpswapFeeBps' : IDL.Nat,
+      'protocolFee' : IDL.Nat,
+      'protocolPermanentShare' : IDL.Nat,
+      'protocolFeeBps' : IDL.Nat,
+      'icpswapFee' : IDL.Nat,
+      'protocolLpShare' : IDL.Nat,
+    }),
   });
   const Subaccount = IDL.Vec(IDL.Nat8);
   const Account = IDL.Record({
     'owner' : IDL.Principal,
     'subaccount' : IDL.Opt(Subaccount),
   });
-  const Timestamp = IDL.Nat64;
-  const TransferError = IDL.Variant({
-    'GenericError' : IDL.Record({
-      'message' : IDL.Text,
-      'error_code' : IDL.Nat,
-    }),
-    'TemporarilyUnavailable' : IDL.Null,
-    'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
-    'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
-    'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
-    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
-    'TooOld' : IDL.Null,
-    'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  const DexTransferRequest = IDL.Record({
+    'to' : Account,
+    'fee' : IDL.Opt(IDL.Nat),
+    'token' : DexToken,
+    'from' : Account,
+    'amount' : IDL.Nat,
   });
-  const BurnResult = IDL.Variant({ 'Ok' : IDL.Nat, 'Err' : TransferError });
+  const AttemptOutcome = IDL.Variant({
+    'pending' : IDL.Null,
+    'unknown' : IDL.Null,
+    'failed' : IDL.Text,
+    'succeeded' : IDL.Nat,
+  });
+  const DexTransferAttempt = IDL.Record({
+    'n' : IDL.Nat,
+    'attempt' : IDL.Nat,
+    'request' : DexTransferRequest,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'sends' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'created_at_time' : IDL.Nat64,
+    'outcome' : AttemptOutcome,
+  });
+  const RoutedSwapStage = IDL.Variant({
+    'depositing' : IDL.Null,
+    'done' : IDL.Null,
+    'movingIn' : IDL.Null,
+    'withdrawing' : IDL.Null,
+    'swapping' : IDL.Null,
+    'recorded' : IDL.Null,
+  });
+  const Route = IDL.Variant({
+    'native' : IDL.Record({ 'poolId' : PoolId }),
+    'icpswap' : IDL.Record({ 'poolCanisterId' : IDL.Principal }),
+  });
+  const RoutedSwap = IDL.Record({
+    'id' : IDL.Nat,
+    'status' : RoutedSwapStatus,
+    'tokenIn' : DexToken,
+    'tokenOut' : DexToken,
+    'owner' : IDL.Principal,
+    'fees' : RouteFees,
+    'move' : IDL.Opt(DexTransferAttempt),
+    'createdAt' : Timestamp,
+    'deadline' : Timestamp,
+    'amountIn' : IDL.Nat,
+    'updatedAt' : Timestamp,
+    'stage' : RoutedSwapStage,
+    'zeroForOne' : IDL.Bool,
+    'nativePoolId' : IDL.Opt(PoolId),
+    'amountOut' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'minAmountOut' : IDL.Nat,
+    'route' : Route,
+  });
+  const Page_2 = IDL.Record({
+    'items' : IDL.Vec(RoutedSwap),
+    'nextCursor' : IDL.Opt(IDL.Nat),
+  });
+  const TokenMinimums = IDL.Record({ 'token0' : IDL.Nat, 'token1' : IDL.Nat });
+  const ApprovePairError = IDL.Variant({
+    'minimumsNotAllowed' : IDL.Null,
+    'refundFailed' : IDL.Text,
+    'notAuthorized' : IDL.Null,
+    'requestNotFound' : IDL.Null,
+    'minimumsRequired' : IDL.Null,
+    'invalidMinimums' : IDL.Null,
+    'notPending' : IDL.Null,
+    'pairExists' : IDL.Record({ 'poolId' : PoolId }),
+  });
+  const Result_45 = IDL.Variant({ 'ok' : PoolView, 'err' : ApprovePairError });
+  const UserRole = IDL.Variant({
+    'admin' : IDL.Null,
+    'user' : IDL.Null,
+    'guest' : IDL.Null,
+  });
+  const PayToken = IDL.Variant({
+    'icp' : IDL.Null,
+    'ckbtc' : IDL.Null,
+    'cketh' : IDL.Null,
+    'ckusdc' : IDL.Null,
+    'ckusdt' : IDL.Null,
+  });
+  const AuctionId = IDL.Nat;
+  const BidId = IDL.Nat;
+  const RemainderChoice = IDL.Variant({
+    'pool' : IDL.Null,
+    'wallet' : IDL.Null,
+  });
+  const SettleCoreArgs = IDL.Record({
+    'token' : PayToken,
+    'quantityE8s' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'auctionId' : AuctionId,
+    'mintE8s' : IDL.Nat,
+    'priceB' : IDL.Nat,
+    'bidId' : BidId,
+    'choice' : RemainderChoice,
+  });
+  const SettleCoreResult = IDL.Record({
+    'shares' : IDL.Nat,
+    'positionAmount' : IDL.Nat,
+    'creatorShare' : IDL.Nat,
+    'handE8s' : IDL.Nat,
+    'reserveToken' : PayToken,
+    'positionId' : IDL.Opt(IDL.Nat),
+    'mShareE6' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'guaranteeAmount' : IDL.Nat,
+    'lockedPositionId' : IDL.Opt(IDL.Nat),
+    'takenAmount' : IDL.Nat,
+    'mintedE8s' : IDL.Nat,
+    'lockedAmount' : IDL.Nat,
+  });
+  const BorrowArgs = IDL.Record({
+    'minNetPayoutUsdE8' : IDL.Nat,
+    'addCollateral' : IDL.Nat,
+    'amountUsdE8' : IDL.Nat,
+  });
+  const TokenAmount = IDL.Record({
+    'token' : PayToken,
+    'valueUsdE8' : IDL.Nat,
+    'amount' : IDL.Nat,
+  });
+  const LoanView = IDL.Record({
+    'id' : IDL.Nat,
+    'maxDebtUsdE8' : IDL.Opt(IDL.Nat),
+    'liquidationDebtUsdE8' : IDL.Opt(IDL.Nat),
+    'collateral' : IDL.Nat,
+    'accruedAt' : Timestamp,
+    'ratioBps' : IDL.Opt(IDL.Nat),
+    'interestDueUsdE8' : IDL.Nat,
+    'rateBps' : IDL.Nat,
+    'debtShares' : IDL.Nat,
+    'liquidationPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'debtUsdE8' : IDL.Nat,
+    'interestPaidUsdE8' : IDL.Nat,
+    'repayAll' : IDL.Vec(TokenAmount),
+    'interestPaidTtti' : IDL.Nat,
+    'openedAt' : Timestamp,
+  });
+  const KeptInDexReason = IDL.Variant({
+    'notReserved' : IDL.Null,
+    'ledgerError' : IDL.Text,
+    'belowFee' : IDL.Record({ 'fee' : IDL.Nat }),
+  });
+  const WalletSendOutcome = IDL.Variant({
+    'pending' : IDL.Record({
+      'token' : DexToken,
+      'netAmount' : IDL.Nat,
+      'transferN' : IDL.Nat,
+    }),
+    'retrying' : IDL.Record({
+      'token' : DexToken,
+      'netAmount' : IDL.Nat,
+      'transferN' : IDL.Nat,
+      'reason' : IDL.Text,
+    }),
+    'sent' : IDL.Record({
+      'token' : DexToken,
+      'netAmount' : IDL.Nat,
+      'transferN' : IDL.Nat,
+      'blockIndex' : IDL.Nat,
+    }),
+    'carriedToNextSend' : IDL.Record({
+      'fee' : IDL.Nat,
+      'token' : DexToken,
+      'amount' : IDL.Nat,
+    }),
+    'nothingToSend' : IDL.Null,
+    'keptInDex' : IDL.Record({
+      'token' : DexToken,
+      'amount' : IDL.Nat,
+      'reason' : KeptInDexReason,
+    }),
+  });
+  const LoanPayout = IDL.Record({
+    'token' : PayToken,
+    'netAmount' : IDL.Nat,
+    'amount' : IDL.Nat,
+    'outcome' : WalletSendOutcome,
+  });
+  const BorrowResult = IDL.Record({
+    'collateralBlock' : IDL.Opt(IDL.Nat),
+    'loan' : LoanView,
+    'loanId' : IDL.Nat,
+    'payouts' : IDL.Vec(LoanPayout),
+  });
+  const LoanClosedReason = IDL.Variant({
+    'halfLent' : IDL.Null,
+    'rateMissing' : PayToken,
+    'noCirculation' : IDL.Null,
+    'noPrice' : IDL.Null,
+    'noCapacity' : IDL.Null,
+  });
+  const LoanError = IDL.Variant({
+    'closed' : LoanClosedReason,
+    'noLoan' : IDL.Null,
+    'salesPaused' : IDL.Null,
+    'transferFailed' : IDL.Text,
+    'lendingLocked' : IDL.Record({ 'unlockAt' : Timestamp }),
+    'exceedsCapacity' : IDL.Record({ 'availableUsdE8' : IDL.Nat }),
+    'notPositionOwner' : IDL.Null,
+    'pullFailed' : IDL.Text,
+    'amountTooSmall' : IDL.Null,
+    'alreadyEngaged' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'nothingToLend' : IDL.Null,
+    'dexPaused' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'payoutBelowLedgerFees' : IDL.Null,
+    'notEngaged' : IDL.Null,
+    'allowanceInsufficient' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'tttiBalanceInsufficient' : IDL.Record({
+      'balance' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'positionNotFound' : IDL.Null,
+    'exceedsCollateralLimit' : IDL.Record({ 'maxBorrowUsdE8' : IDL.Nat }),
+    'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+    'acknowledgementRequired' : IDL.Null,
+    'exceedsLendableLiquidity' : IDL.Record({ 'availableUsdE8' : IDL.Nat }),
+    'notTttiPool' : IDL.Null,
+    'slippage' : IDL.Record({
+      'payoutUsdE8' : IDL.Nat,
+      'expectedPayoutUsdE8' : IDL.Nat,
+    }),
+  });
+  const Result_44 = IDL.Variant({ 'ok' : BorrowResult, 'err' : LoanError });
+  const CancelRemovalError = IDL.Variant({
+    'alreadyExecuting' : IDL.Null,
+    'noAnnouncement' : IDL.Null,
+    'notAuthorized' : IDL.Null,
+    'poolNotFound' : IDL.Null,
+    'alreadyCancelled' : IDL.Null,
+    'alreadyCompleted' : IDL.Null,
+  });
+  const Result_43 = IDL.Variant({
+    'ok' : PoolView,
+    'err' : CancelRemovalError,
+  });
+  const DepositKind = IDL.Variant({
+    'wallet' : IDL.Null,
+    'purchase' : IDL.Null,
+  });
+  const DepositErrorKind__1 = IDL.Variant({
+    'refundFailed' : IDL.Null,
+    'unrecoverable' : IDL.Null,
+    'other' : IDL.Null,
+    'minterUnavailable' : IDL.Null,
+    'tainted' : IDL.Null,
+    'receivingWalletNotConfigured' : IDL.Null,
+    'valueTooSmall' : IDL.Null,
+  });
+  const DepositStage__1 = IDL.Variant({
+    'refunded' : IDL.Null,
+    'minted' : IDL.Null,
+    'error' : IDL.Null,
+    'addressShown' : IDL.Null,
+    'delivered' : IDL.Null,
+    'depositDetected' : IDL.Null,
+    'pendingRate' : IDL.Null,
+    'confirming' : IDL.Record({ 'required' : IDL.Nat, 'current' : IDL.Nat }),
+  });
+  const BtcCostToRefund = IDL.Record({
+    'amount' : IDL.Nat,
+    'refundedBlock' : IDL.Opt(IDL.Nat),
+    'conversionId' : IDL.Opt(IDL.Nat),
+  });
+  const TransferRequest = IDL.Record({
+    'to' : Account,
+    'fee' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'from_subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'amount' : IDL.Nat,
+  });
+  const TransferAttempt = IDL.Record({
+    'n' : IDL.Nat,
+    'attempt' : IDL.Nat,
+    'request' : TransferRequest,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'sends' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'created_at_time' : IDL.Nat64,
+    'outcome' : AttemptOutcome,
+  });
+  const BtcRefundPurpose = IDL.Variant({
+    'deliveryFailedExcess' : IDL.Null,
+    'excess' : IDL.Null,
+    'fullRefund' : IDL.Null,
+  });
+  const BtcRefund = IDL.Record({
+    'attempt' : TransferAttempt,
+    'purpose' : BtcRefundPurpose,
+  });
+  const DepositEntry__1 = IDL.Record({
+    'btcDetectedSats' : IDL.Nat,
+    'refundedSats' : IDL.Nat,
+    'causePermanent' : IDL.Bool,
+    'ckbtcMintedSats' : IDL.Nat,
+    'costToRefund' : IDL.Opt(BtcCostToRefund),
+    'errorMessage' : IDL.Opt(IDL.Text),
+    'detectedAt' : Timestamp,
+    'errorKind' : IDL.Opt(DepositErrorKind__1),
+    'updatedAt' : Timestamp,
+    'stage' : DepositStage__1,
+    'ckbtcPendingSats' : IDL.Nat,
+    'index' : IDL.Nat,
+    'conversionCause' : IDL.Opt(IDL.Text),
+    'btcRefund' : IDL.Opt(BtcRefund),
+    'conversionId' : IDL.Opt(IDL.Nat),
+    'tttiDelivered' : IDL.Nat,
+    'ckbtcMintBlockIndex' : IDL.Opt(IDL.Nat),
+    'btcTxids' : IDL.Vec(IDL.Text),
+  });
+  const DepositTracking__1 = IDL.Record({
+    'kind' : DepositKind,
+    'createdAt' : Timestamp,
+    'errorMessage' : IDL.Opt(IDL.Text),
+    'errorKind' : IDL.Opt(DepositErrorKind__1),
+    'stage' : DepositStage__1,
+    'lastCheckedAt' : IDL.Opt(Timestamp),
+    'btcAddress' : IDL.Text,
+    'deposits' : IDL.Vec(DepositEntry__1),
+  });
+  const BtcDepositErrorCode = IDL.Variant({
+    'noAddressYet' : IDL.Null,
+    'minterUnavailable' : IDL.Null,
+    'anonymousCaller' : IDL.Null,
+    'purchaseInProgress' : IDL.Null,
+    'acknowledgementRequired' : IDL.Null,
+  });
+  const BtcDepositError = IDL.Record({
+    'code' : BtcDepositErrorCode,
+    'message' : IDL.Text,
+  });
+  const BtcDepositResult = IDL.Variant({
+    'Ok' : DepositTracking__1,
+    'Err' : BtcDepositError,
+  });
+  const Erc20Token = IDL.Variant({
+    'eth' : IDL.Null,
+    'usdc' : IDL.Null,
+    'usdt' : IDL.Null,
+  });
+  const DepositErrorKind = IDL.Variant({
+    'refundFailed' : IDL.Null,
+    'unrecoverable' : IDL.Null,
+    'other' : IDL.Null,
+    'minterUnavailable' : IDL.Null,
+    'tokenNotSupported' : IDL.Null,
+    'receivingWalletNotConfigured' : IDL.Null,
+    'valueTooSmall' : IDL.Null,
+  });
+  const DepositStage = IDL.Variant({
+    'ethTxDetected' : IDL.Null,
+    'refunded' : IDL.Null,
+    'minting' : IDL.Null,
+    'error' : IDL.Null,
+    'awaitingDeposit' : IDL.Null,
+    'ckTokenReceived' : IDL.Null,
+    'delivered' : IDL.Null,
+    'confirming' : IDL.Null,
+  });
+  const Erc20Refund = IDL.Record({ 'attempt' : TransferAttempt });
+  const DepositEntry = IDL.Record({
+    'feeAmount' : IDL.Nat,
+    'token' : Erc20Token,
+    'netAmount' : IDL.Nat,
+    'refundedAmount' : IDL.Nat,
+    'causePermanent' : IDL.Bool,
+    'errorMessage' : IDL.Opt(IDL.Text),
+    'detectedAt' : Timestamp,
+    'errorKind' : IDL.Opt(DepositErrorKind),
+    'updatedAt' : Timestamp,
+    'stage' : DepositStage,
+    'tttiReceived' : IDL.Nat,
+    'index' : IDL.Nat,
+    'ledgerBlockIndex' : IDL.Opt(IDL.Nat),
+    'paidAmount' : IDL.Nat,
+    'conversionCause' : IDL.Opt(IDL.Text),
+    'ethTxHash' : IDL.Opt(IDL.Text),
+    'conversionId' : IDL.Opt(IDL.Nat),
+    'refund' : IDL.Opt(Erc20Refund),
+  });
+  const DepositTracking = IDL.Record({
+    'depositOwner' : IDL.Principal,
+    'token' : Erc20Token,
+    'kind' : DepositKind,
+    'createdAt' : Timestamp,
+    'errorMessage' : IDL.Opt(IDL.Text),
+    'errorKind' : IDL.Opt(DepositErrorKind),
+    'stage' : DepositStage,
+    'depositSubaccountHex' : IDL.Text,
+    'lastCheckedAt' : IDL.Opt(Timestamp),
+    'deposits' : IDL.Vec(DepositEntry),
+  });
+  const Erc20DepositErrorCode = IDL.Variant({
+    'noDepositYet' : IDL.Null,
+    'minterUnavailable' : IDL.Null,
+    'tokenNotSupported' : IDL.Null,
+    'anonymousCaller' : IDL.Null,
+    'purchaseInProgress' : IDL.Null,
+    'acknowledgementRequired' : IDL.Null,
+  });
+  const Erc20DepositError = IDL.Record({
+    'code' : Erc20DepositErrorCode,
+    'message' : IDL.Text,
+  });
+  const Erc20DepositResult = IDL.Variant({
+    'Ok' : DepositTracking,
+    'Err' : Erc20DepositError,
+  });
+  const TransferKind = IDL.Variant({
+    'BC' : IDL.Null,
+    'BM' : IDL.Null,
+    'BR' : IDL.Null,
+    'CS' : IDL.Null,
+    'DC' : IDL.Null,
+    'DD' : IDL.Null,
+    'DL' : IDL.Null,
+    'DQ' : IDL.Null,
+    'DW' : IDL.Null,
+    'ER' : IDL.Null,
+    'FW' : IDL.Null,
+    'GR' : IDL.Null,
+    'IR' : IDL.Null,
+    'LQ' : IDL.Null,
+    'MF' : IDL.Null,
+    'OW' : IDL.Null,
+    'PC' : IDL.Null,
+    'RF' : IDL.Null,
+    'SH' : IDL.Null,
+    'SR' : IDL.Null,
+    'ST' : IDL.Null,
+    'SW' : IDL.Null,
+    'WP' : IDL.Null,
+  });
+  const ReviewError = IDL.Variant({
+    'automated' : IDL.Null,
+    'notFound' : IDL.Null,
+    'notAdmin' : IDL.Null,
+    'notApplicable' : IDL.Null,
+    'notUnderReview' : IDL.Null,
+  });
+  const ReviewResult = IDL.Variant({ 'ok' : IDL.Null, 'err' : ReviewError });
+  const Verdict = IDL.Variant({
+    'notArrived' : IDL.Null,
+    'recovered' : IDL.Text,
+    'arrived' : IDL.Nat,
+    'wait' : IDL.Text,
+    'manual' : IDL.Text,
+    'anomaly' : IDL.Text,
+  });
+  const Check = IDL.Record({
+    'kind' : TransferKind,
+    'applied' : IDL.Opt(ReviewResult),
+    'verdict' : Verdict,
+    'checkedAt' : IDL.Int,
+    'purchaseId' : IDL.Nat,
+  });
+  const Result_42 = IDL.Variant({ 'ok' : Check, 'err' : ReviewError });
+  const DexTransferStatus = IDL.Variant({
+    'completed' : IDL.Nat,
+    'needsReview' : IDL.Null,
+    'inProgress' : IDL.Null,
+    'failed' : IDL.Text,
+  });
+  const BonusClaimView = IDL.Record({
+    'n' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'createdAt' : Timestamp,
+    'memoText' : IDL.Text,
+    'amountE8s' : IDL.Nat,
+  });
+  const ClaimBonusError = IDL.Variant({
+    'belowMinimum' : IDL.Record({ 'minimumE8s' : IDL.Nat }),
+    'nothingToClaim' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'payoutNotCovered' : IDL.Record({
+      'accountBalance' : IDL.Nat,
+      'amount' : IDL.Nat,
+    }),
+    'claimInProgress' : IDL.Null,
+  });
+  const ClaimBonusResult = IDL.Variant({
+    'ok' : BonusClaimView,
+    'err' : ClaimBonusError,
+  });
+  const MintFeeClaimStatus = IDL.Variant({
+    'completed' : IDL.Nat,
+    'needsReview' : IDL.Null,
+    'inProgress' : IDL.Null,
+    'failed' : IDL.Text,
+  });
+  const MintFeeClaimView = IDL.Record({
+    'n' : IDL.Nat,
+    'status' : MintFeeClaimStatus,
+    'token' : PayToken,
+    'createdAt' : Timestamp,
+    'memoText' : IDL.Text,
+    'amount' : IDL.Nat,
+  });
+  const ClaimMintFeeError = IDL.Variant({
+    'belowLedgerFee' : IDL.Record({ 'fee' : IDL.Nat }),
+    'nothingToClaim' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'payoutNotCovered' : IDL.Record({
+      'accountBalance' : IDL.Nat,
+      'amount' : IDL.Nat,
+    }),
+    'claimInProgress' : IDL.Null,
+  });
+  const ClaimMintFeeResult = IDL.Variant({
+    'ok' : MintFeeClaimView,
+    'err' : ClaimMintFeeError,
+  });
   const ConversionStatus = IDL.Variant({
     'refundFailed' : IDL.Null,
+    'refundReview' : IDL.Null,
     'completed' : IDL.Null,
     'refunded' : IDL.Null,
     'failed' : IDL.Null,
   });
+  const Timestamp__15 = IDL.Nat64;
   const ForwardStatus = IDL.Variant({
     'forwarded' : IDL.Nat,
     'pending' : IDL.Null,
+    'needsReview' : IDL.Null,
     'notRequired' : IDL.Null,
     'failed' : IDL.Text,
   });
@@ -705,44 +5802,64 @@ export const idlFactory = ({ IDL }) => {
     'id' : IDL.Nat,
     'status' : ConversionStatus,
     'depositor' : IDL.Principal,
+    'feeAmount' : IDL.Opt(IDL.Nat),
+    'netAmount' : IDL.Opt(IDL.Nat),
+    'feeBps' : IDL.Nat,
     'usedFallback' : IDL.Bool,
     'priceUsdE8' : IDL.Nat,
     'minted' : IDL.Nat,
     'recipient' : Account,
+    'paymentBlock' : IDL.Opt(IDL.Nat),
     'message' : IDL.Opt(IDL.Text),
-    'timestamp' : Timestamp,
+    'timestamp' : Timestamp__15,
+    'payAmount' : IDL.Nat,
     'tttiAmount' : IDL.Nat,
+    'mintBlock' : IDL.Opt(IDL.Nat),
+    'payToken' : PayToken,
     'icpAmount' : IDL.Nat,
     'forward' : ForwardStatus,
     'fromCollector' : IDL.Nat,
   });
   const PurchaseErrorCode = IDL.Variant({
+    'insufficientBalance' : IDL.Record({
+      'token' : PayToken,
+      'balance' : IDL.Nat,
+    }),
+    'saleComplete' : IDL.Null,
     'salesPaused' : IDL.Null,
-    'priceUnavailable' : IDL.Null,
-    'icpLedgerError' : IDL.Null,
+    'priceUnavailable' : IDL.Record({ 'token' : PayToken }),
     'deliveryFailedRefunded' : IDL.Null,
+    'ledgerMismatch' : IDL.Record({
+      'token' : PayToken,
+      'expectedDecimals' : IDL.Nat8,
+      'actualDecimals' : IDL.Nat8,
+      'expectedFee' : IDL.Nat,
+      'actualFee' : IDL.Nat,
+    }),
     'belowMinimum' : IDL.Record({
       'minimumTtti' : IDL.Nat,
       'requestedTtti' : IDL.Nat,
     }),
     'notConfigured' : IDL.Null,
     'deliveryFailedRefundFailed' : IDL.Null,
-    'presaleComplete' : IDL.Null,
+    'tokenNotConfigured' : IDL.Record({ 'token' : PayToken }),
+    'replacedByLiquidityMint' : IDL.Null,
     'anonymousCaller' : IDL.Null,
     'aboveRemaining' : IDL.Record({
-      'maximumIcpE8s' : IDL.Nat,
+      'token' : PayToken,
+      'maximumPayAmount' : IDL.Nat,
       'maximumTtti' : IDL.Nat,
       'requestedTtti' : IDL.Nat,
     }),
-    'priceMoved' : IDL.Record({
-      'requiredIcpE8s' : IDL.Nat,
-      'maxIcpE8s' : IDL.Nat,
-    }),
-    'transfersFrozen' : IDL.Null,
-    'insufficientIcp' : IDL.Record({ 'balance' : IDL.Nat }),
+    'receivingWalletNotConfigured' : IDL.Record({ 'token' : PayToken }),
+    'ledgerError' : IDL.Record({ 'token' : PayToken }),
     'invalidAmount' : IDL.Null,
-    'autoDepositsDisabled' : IDL.Null,
-    'approvalMissing' : IDL.Record({ 'allowance' : IDL.Nat }),
+    'purchaseInProgress' : IDL.Null,
+    'acknowledgementRequired' : IDL.Null,
+    'approvalMissing' : IDL.Record({
+      'token' : PayToken,
+      'allowance' : IDL.Nat,
+    }),
   });
   const PurchaseError = IDL.Record({
     'code' : PurchaseErrorCode,
@@ -753,6 +5870,149 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Conversion,
     'Err' : PurchaseError,
   });
+  const LegacyConversion = IDL.Record({
+    'tokenIn' : PayToken,
+    'amountIn' : IDL.Nat,
+    'amountOut' : IDL.Nat,
+  });
+  const ReserveLeftAsideLine = IDL.Record({
+    'token' : PayToken,
+    'valueUsdE8' : IDL.Nat,
+    'ledgerFee' : IDL.Nat,
+    'amount' : IDL.Nat,
+  });
+  const GuaranteeError = IDL.Variant({
+    'callFailed' : IDL.Text,
+    'salesPaused' : IDL.Null,
+    'amountExceedsCirculation' : IDL.Record({
+      'requested' : IDL.Nat,
+      'circulation' : IDL.Nat,
+    }),
+    'reserveLiquidityLent' : IDL.Record({
+      'payoutUsdE8' : IDL.Nat,
+      'liquidUsdE8' : IDL.Nat,
+    }),
+    'pullFailed' : IDL.Text,
+    'amountTooSmall' : IDL.Null,
+    'nothingToConvert' : IDL.Null,
+    'conversionFailed' : IDL.Text,
+    'anonymous' : IDL.Null,
+    'rateUnavailable' : PayToken,
+    'payoutBelowLedgerFees' : IDL.Record({
+      'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+    }),
+    'reserveEmpty' : IDL.Null,
+    'allowanceInsufficient' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'tttiBalanceInsufficient' : IDL.Record({
+      'balance' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+    'acknowledgementRequired' : IDL.Null,
+    'redemptionInProgress' : IDL.Null,
+    'slippage' : IDL.Record({
+      'payoutUsdE8' : IDL.Nat,
+      'expectedPayoutUsdE8' : IDL.Nat,
+    }),
+  });
+  const Result_41 = IDL.Variant({
+    'ok' : IDL.Vec(LegacyConversion),
+    'err' : GuaranteeError,
+  });
+  const DepositMintParams = IDL.Record({
+    'slippageBps' : IDL.Nat,
+    'maxPayAmount' : IDL.Nat,
+    'deadline' : Timestamp,
+    'targetPoolId' : PoolId,
+    'choice' : RemainderChoice,
+  });
+  const Result_40 = IDL.Variant({ 'ok' : IDL.Null, 'err' : AddressBookError });
+  const DexAmountArgs = IDL.Record({ 'token' : DexToken, 'amount' : IDL.Nat });
+  const DexTransferDirection = IDL.Variant({
+    'deposit' : IDL.Null,
+    'withdrawal' : IDL.Null,
+  });
+  const DexTransferView = IDL.Record({
+    'n' : IDL.Nat,
+    'to' : DexAccount,
+    'fee' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'direction' : DexTransferDirection,
+    'token' : DexToken,
+    'createdAtTimeNs' : IDL.Nat64,
+    'attempt' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'from' : DexAccount,
+    'memoText' : IDL.Text,
+    'sends' : IDL.Nat,
+    'ledgerAmount' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat,
+  });
+  const DexDepositError = IDL.Variant({
+    'amountTooSmall' : IDL.Record({ 'minimum' : IDL.Nat }),
+    'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+    'insufficientAllowance' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'anonymous' : IDL.Null,
+    'transferInProgress' : IDL.Null,
+    'ledgerError' : IDL.Text,
+  });
+  const Result_39 = IDL.Variant({
+    'ok' : DexTransferView,
+    'err' : DexDepositError,
+  });
+  const RecoveryAction = IDL.Variant({
+    'none' : IDL.Null,
+    'finishMint' : IDL.Null,
+    'refund' : IDL.Null,
+  });
+  const BtcMintDiagnosis = IDL.Record({
+    'salesPaused' : IDL.Bool,
+    'verdictCode' : IDL.Text,
+    'pendingCkbtcSats' : IDL.Nat,
+    'verdictText' : IDL.Text,
+    'causePermanent' : IDL.Bool,
+    'minimumMint' : IDL.Nat,
+    'lastErrorKind' : IDL.Opt(IDL.Text),
+    'purchaseLockHeld' : IDL.Bool,
+    'lastErrorText' : IDL.Opt(IDL.Text),
+    'subaccountBalanceSats' : IDL.Nat,
+    'recommendedAction' : RecoveryAction,
+    'dexPaused' : IDL.Bool,
+    'depositSubaccountHex' : IDL.Text,
+    'costAttemptOpen' : IDL.Bool,
+    'buyer' : IDL.Text,
+    'conversionCause' : IDL.Opt(IDL.Text),
+    'trackingStage' : IDL.Text,
+    'mintableRemaining' : IDL.Nat,
+    'validRateAvailable' : IDL.Bool,
+  });
+  const PositionLendingView = IDL.Record({
+    'exitRank' : IDL.Opt(IDL.Nat),
+    'unlentTtti' : IDL.Nat,
+    'pending' : IDL.Nat,
+    'seniorityNs' : IDL.Nat,
+    'earnedTotal' : IDL.Nat,
+    'ttti' : IDL.Nat,
+    'positionId' : IDL.Nat,
+    'lentTtti' : IDL.Nat,
+    'capacityUsdE8' : IDL.Nat,
+    'withdrawTtti' : IDL.Nat,
+    'multiplierBps' : IDL.Nat,
+    'exitWithdraws' : IDL.Bool,
+    'engagedAt' : IDL.Opt(Timestamp),
+    'engaged' : IDL.Bool,
+  });
+  const Result_38 = IDL.Variant({
+    'ok' : PositionLendingView,
+    'err' : LoanError,
+  });
   const Value__2 = IDL.Variant({
     'int' : IDL.Int,
     'nat' : IDL.Nat,
@@ -762,7 +6022,7 @@ export const idlFactory = ({ IDL }) => {
     'text' : IDL.Text,
   });
   const Cell = IDL.Record({ 'value' : Value__2, 'name' : IDL.Text });
-  const Result = IDL.Record({
+  const Result__1 = IDL.Record({
     'hasMore' : IDL.Bool,
     'rows' : IDL.Vec(IDL.Vec(Cell)),
   });
@@ -780,110 +6040,1957 @@ export const idlFactory = ({ IDL }) => {
   const BalanceSnapshot = IDL.Record({
     'decimals' : IDL.Nat8,
     'totalSupply' : IDL.Nat,
-    'exportedAt' : Timestamp,
+    'exportedAt' : Timestamp__15,
     'holders' : IDL.Vec(SnapshotEntry),
   });
-  const AdminSwitches = IDL.Record({
-    'salesPaused' : IDL.Bool,
-    'fallbackEnabled' : IDL.Bool,
-    'transfersFrozen' : IDL.Bool,
+  const ExtendLockResult = IDL.Record({
+    'pool' : PoolView,
+    'position' : PositionView,
+    'relay' : RelayOutcome,
   });
-  const TokenDescriptor = IDL.Record({
-    'fee' : IDL.Nat,
-    'decimals' : IDL.Nat8,
-    'name' : IDL.Text,
-    'symbol' : IDL.Text,
-    'canisterId' : IDL.Principal,
+  const ExtendLockError = IDL.Variant({
+    'poolRemoved' : IDL.Null,
+    'notPositionOwner' : IDL.Null,
+    'lockTooLong' : IDL.Record({ 'maximumUnlockAt' : Timestamp }),
+    'lockTooShort' : IDL.Record({ 'minimumNs' : IDL.Nat }),
+    'cannotShortenLock' : IDL.Record({ 'unlockAt' : Timestamp }),
+    'poolNotFound' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'positionNotFound' : IDL.Null,
+    'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
   });
-  const TokenBalance = IDL.Record({
-    'token' : TokenDescriptor,
-    'balance' : IDL.Opt(IDL.Nat),
+  const Result_37 = IDL.Variant({
+    'ok' : ExtendLockResult,
+    'err' : ExtendLockError,
   });
-  const WalletError = IDL.Variant({
-    'InvalidAmount' : IDL.Null,
-    'InvalidPrincipal' : IDL.Null,
-    'LedgerUnavailable' : IDL.Principal,
-    'TransferFailed' : IDL.Text,
-    'UnknownToken' : IDL.Principal,
+  const FinishMintResult = IDL.Variant({
+    'alreadyDone' : IDL.Text,
+    'refundOpened' : IDL.Record({ 'refundSats' : IDL.Nat }),
+    'minted' : IDL.Record({ 'tttiOut' : IDL.Nat, 'conversionId' : IDL.Nat }),
+    'refused' : IDL.Text,
   });
-  const BalanceResult = IDL.Variant({
-    'Ok' : TokenBalance,
-    'Err' : WalletError,
+  const BidOutcome = IDL.Variant({
+    'served' : IDL.Null,
+    'discardedBelowReserve' : IDL.Null,
+    'notServed' : IDL.Null,
+    'partiallyServed' : IDL.Null,
   });
-  const UserProfile = IDL.Record({ 'name' : IDL.Text });
-  const FeeCollectorInfo = IDL.Record({
-    'balance' : IDL.Nat,
-    'account' : Account,
+  const SettlementStatus__1 = IDL.Variant({
+    'settled' : IDL.Null,
+    'pending' : IDL.Null,
+    'notRequired' : IDL.Null,
+    'failed' : IDL.Null,
   });
-  const OracleStatus = IDL.Variant({
-    'ok' : IDL.Null,
-    'stale' : IDL.Null,
-    'unavailable' : IDL.Null,
+  const BidSettlement = IDL.Record({
+    'status' : SettlementStatus__1,
+    'token' : PayToken,
+    'failureReason' : IDL.Opt(IDL.Text),
+    'positionAmount' : IDL.Nat,
+    'creatorShare' : IDL.Nat,
+    'handE8s' : IDL.Nat,
+    'auctionId' : AuctionId,
+    'positionId' : IDL.Opt(IDL.Nat),
+    'surplusReturned' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'attemptedAt' : IDL.Opt(Timestamp),
+    'guaranteeAmount' : IDL.Nat,
+    'carriedE8s' : IDL.Nat,
+    'bidId' : BidId,
+    'choice' : RemainderChoice,
+    'lockedPositionId' : IDL.Opt(IDL.Nat),
+    'takenAmount' : IDL.Nat,
+    'bidder' : IDL.Principal,
+    'mintedE8s' : IDL.Nat,
+    'settledE8s' : IDL.Nat,
+    'lockedAmount' : IDL.Nat,
+    'settledAt' : IDL.Opt(Timestamp),
+  });
+  const ClosedBidView = IDL.Record({
+    'id' : BidId,
+    'deposited' : IDL.Nat,
+    'servedDeposit' : IDL.Nat,
+    'token' : PayToken,
+    'quantityE8s' : IDL.Nat,
+    'requiredDeposit' : IDL.Nat,
+    'auctionId' : AuctionId,
+    'createdAt' : Timestamp,
+    'pricePaidB' : IDL.Nat,
+    'servedE8s' : IDL.Nat,
+    'priceB' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'outcome' : BidOutcome,
+    'bidder' : IDL.Principal,
+    'returned' : IDL.Nat,
+    'settlement' : BidSettlement,
+  });
+  const ClosedStatus = IDL.Variant({
+    'unsold' : IDL.Null,
+    'partiallySold' : IDL.Null,
+    'fullySold' : IDL.Null,
+  });
+  const ReserveBinding = IDL.Variant({
+    'floor' : IDL.Null,
+    'dailyAverage' : IDL.Null,
+    'consolidated' : IDL.Null,
+  });
+  const ReserveBreakdown = IDL.Record({
+    'floorUsdE8' : IDL.Nat,
+    'binding' : ReserveBinding,
+    'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+    'consolidatedUsdE8' : IDL.Opt(IDL.Nat),
+    'reserveUsdE8' : IDL.Nat,
+  });
+  const ClosingRate = IDL.Record({
+    'token' : PayToken,
+    'usdE8' : IDL.Opt(IDL.Nat),
+  });
+  const AuctionSettlementSummary = IDL.Record({
+    'failedCarriedE8s' : IDL.Nat,
+    'pendingCount' : IDL.Nat,
+    'failedCount' : IDL.Nat,
+    'settledCount' : IDL.Nat,
+    'settledE8s' : IDL.Nat,
+  });
+  const ClosedAuctionView = IDL.Record({
+    'id' : AuctionId,
+    'status' : ClosedStatus,
+    'carriedOverE8s' : IDL.Nat,
+    'blockSale' : IDL.Bool,
+    'reserve' : ReserveBreakdown,
+    'servedE8s' : IDL.Nat,
+    'lotSizeE8s' : IDL.Nat,
+    'closedAt' : Timestamp,
+    'closesAt' : Timestamp,
+    'remainderE8s' : IDL.Nat,
+    'bidCount' : IDL.Nat,
+    'rates' : IDL.Vec(ClosingRate),
+    'openedAt' : Timestamp,
+    'settlement' : AuctionSettlementSummary,
+  });
+  const AuctionResultView = IDL.Record({
+    'bids' : IDL.Vec(ClosedBidView),
+    'auction' : ClosedAuctionView,
+  });
+  const TokenReservePrice = IDL.Record({
+    'token' : PayToken,
+    'price' : IDL.Opt(IDL.Nat),
+  });
+  const AuctionView = IDL.Record({
+    'reservePriceUsdE8' : IDL.Nat,
+    'reserveFloorUsdE8' : IDL.Nat,
+    'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'auctionId' : IDL.Opt(AuctionId),
+    'open' : IDL.Bool,
+    'reserveBinding' : ReserveBinding,
+    'blockSale' : IDL.Bool,
+    'lotRemainderE8s' : IDL.Nat,
+    'reservePrices' : IDL.Vec(TokenReservePrice),
+    'pendingLotE8s' : IDL.Nat,
+    'lotSizeE8s' : IDL.Nat,
+    'closesAt' : IDL.Opt(Timestamp),
+    'closingPending' : IDL.Bool,
+    'maxBidsPerPerson' : IDL.Nat,
+    'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+    'pendingRemainderE8s' : IDL.Nat,
+    'minQuantityE8s' : IDL.Nat,
+    'guaranteeRecoverable' : IDL.Bool,
+    'openedAt' : IDL.Opt(Timestamp),
+  });
+  const BtcDepositInfo = IDL.Record({
+    'depositMinSats' : IDL.Nat,
+    'suggestedPollSeconds' : IDL.Nat,
+    'checkFeeSats' : IDL.Nat,
+    'infoFetchedAt' : IDL.Opt(Timestamp),
+    'minterCanisterId' : IDL.Principal,
+    'ckbtcLedgerId' : IDL.Principal,
+    'purchaseFeeBps' : IDL.Nat,
+    'minConfirmations' : IDL.Nat,
   });
   const PriceSource = IDL.Variant({
     'none' : IDL.Null,
     'coinbase' : IDL.Null,
     'coingecko' : IDL.Null,
   });
-  const IcpPrice = IDL.Record({
-    'status' : OracleStatus,
+  const BtcUsdRate = IDL.Record({
+    'fetchedAt' : Timestamp,
     'source' : PriceSource,
-    'usdMicro' : IDL.Nat,
-    'updatedAt' : Timestamp,
-    'stale' : IDL.Bool,
     'usdE8' : IDL.Nat,
+    'validUntil' : Timestamp,
+  });
+  const ConsolidatedSource = IDL.Record({
+    'depthUsdE8' : IDL.Nat,
+    'weightBps' : IDL.Nat,
+    'priceUsdE8' : IDL.Nat,
+    'counterSymbol' : IDL.Text,
+    'poolId' : PoolId,
+  });
+  const ConsolidatedUnavailable = IDL.Variant({
+    'noValidRate' : IDL.Null,
+    'noOpenPool' : IDL.Null,
+  });
+  const ConsolidatedPrice = IDL.Record({
+    'computedAt' : Timestamp,
+    'hourlyAverageUsdE8' : IDL.Opt(IDL.Nat),
+    'hourlySamples' : IDL.Nat,
+    'sources' : IDL.Vec(ConsolidatedSource),
+    'dailySamples' : IDL.Nat,
+    'dailyAverageUsdE8' : IDL.Opt(IDL.Nat),
+    'price' : IDL.Variant({
+      'available' : IDL.Nat,
+      'unavailable' : ConsolidatedUnavailable,
+    }),
+  });
+  const CreatorTokenView = IDL.Record({
+    'buybackFee' : IDL.Nat,
+    'swapFeeShare' : IDL.Nat,
+    'token' : DexToken,
+    'routerShare' : IDL.Nat,
+    'lastCreditAt' : IDL.Opt(Timestamp),
+    'held' : IDL.Nat,
+    'mintFee' : IDL.Nat,
+    'transferFee' : IDL.Nat,
+    'paidOut' : IDL.Nat,
+    'inFlight' : IDL.Nat,
+    'symbol' : IDL.Text,
+  });
+  const CreatorPayoutView = IDL.Record({
+    'n' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'netAmount' : IDL.Nat,
+    'createdAt' : Timestamp,
+    'grossAmount' : IDL.Nat,
+    'memoText' : IDL.Text,
+    'symbol' : IDL.Text,
+  });
+  const CreatorHoldingsView = IDL.Record({
+    'tokens' : IDL.Vec(CreatorTokenView),
+    'transferFeeCollectorE8s' : IDL.Nat,
+    'payouts' : IDL.Vec(CreatorPayoutView),
+  });
+  const AutonomyView = IDL.Record({
+    'avg30dCyclesPerDay' : IDL.Opt(IDL.Nat),
+    'computedAt' : Timestamp,
+    'totalCycles' : IDL.Nat,
+    'sampleCount' : IDL.Nat,
+    'autonomyDays' : IDL.Opt(IDL.Nat),
+    'reserveBalanceE8s' : IDL.Nat,
+    'reserveCyclesEstimate' : IDL.Opt(IDL.Nat),
+    'avg7dCyclesPerDay' : IDL.Opt(IDL.Nat),
+    'targetDays' : IDL.Nat,
+    'cyclesBalance' : IDL.Nat,
+    'oldestSampleAt' : IDL.Opt(Timestamp),
+  });
+  const CyclesShareView = IDL.Record({
+    'shareBps' : IDL.Nat,
+    'targetShareBps' : IDL.Nat,
+    'lastAdjustAt' : IDL.Opt(Timestamp),
+    'nextAdjustAfter' : IDL.Opt(Timestamp),
+    'autonomyDays' : IDL.Opt(IDL.Nat),
+    'minShareBps' : IDL.Nat,
+    'minAdjustIntervalNs' : IDL.Nat,
+    'maxShareBps' : IDL.Nat,
+    'lowAutonomyDays' : IDL.Nat,
+    'highAutonomyDays' : IDL.Nat,
+    'maxStepBps' : IDL.Nat,
+  });
+  const ShareChange = IDL.Record({
+    'at' : Timestamp,
+    'newShareBps' : IDL.Nat,
+    'autonomyDays' : IDL.Opt(IDL.Nat),
+    'oldShareBps' : IDL.Nat,
+  });
+  const TopUpStatus = IDL.Variant({
+    'transferred' : IDL.Null,
+    'notified' : IDL.Record({ 'cycles' : IDL.Nat }),
+    'failed' : IDL.Text,
+  });
+  const TopUpRecord = IDL.Record({
+    'status' : TopUpStatus,
+    'icpE8s' : IDL.Nat,
+    'blockIndex' : IDL.Nat,
+    'timestamp' : Timestamp,
+    'lastError' : IDL.Opt(IDL.Text),
+  });
+  const ReserveWithdrawal = IDL.Record({
+    'blockIndex' : IDL.Nat,
+    'timestamp' : Timestamp,
+    'amountE8s' : IDL.Nat,
+  });
+  const ReserveCoverage = IDL.Record({
+    'fillBps' : IDL.Nat,
+    'totalCycles' : IDL.Nat,
+    'rateKnown' : IDL.Bool,
+    'yearTargetE8s' : IDL.Opt(IDL.Nat),
+    'monthlyConsumptionCycles' : IDL.Nat,
+    'dailyConsumptionCycles' : IDL.Nat,
+    'yearTargetCycles' : IDL.Nat,
+    'monthsCoveredX100' : IDL.Nat,
+  });
+  const CyclesStatus = IDL.Record({
+    'pendingFeeShareE8s' : IDL.Nat,
+    'lastTopUp' : IDL.Opt(TopUpRecord),
+    'reserveFloorE8s' : IDL.Nat,
+    'reserveAccount' : Account,
+    'reserveBalanceE8s' : IDL.Nat,
+    'withdrawals' : IDL.Vec(ReserveWithdrawal),
+    'coverage' : IDL.Opt(ReserveCoverage),
+    'cyclesBalance' : IDL.Nat,
+    'topUpThreshold' : IDL.Nat,
+  });
+  const ReserveStatus = IDL.Variant({
+    'ok' : IDL.Null,
+    'surplus' : IDL.Null,
+    'shortfall' : IDL.Null,
+  });
+  const TokenBalanceBreakdown = IDL.Record({
+    'status' : ReserveStatus,
+    'token' : DexToken,
+    'total' : IDL.Nat,
+    'poolReserves' : IDL.Nat,
+    'difference' : IDL.Int,
+    'requestDeposits' : IDL.Nat,
+    'guarantees' : IDL.Nat,
+    'feeAdjustment' : IDL.Nat,
+    'creatorHoldings' : IDL.Nat,
+    'auctionDeposits' : IDL.Nat,
+    'ledgerBalance' : IDL.Nat,
+    'inFlight' : IDL.Nat,
+    'dexBalances' : IDL.Nat,
+    'permanentLiquidity' : IDL.Nat,
+  });
+  const DexBalanceBreakdownSnapshot = IDL.Record({
+    'complete' : IDL.Bool,
+    'tokens' : IDL.Vec(TokenBalanceBreakdown),
+    'checkedAt' : Timestamp,
+  });
+  const DexBalanceView = IDL.Record({
+    'token' : DexToken,
+    'ledgerId' : IDL.Principal,
+    'reserved' : IDL.Nat,
+    'available' : IDL.Nat,
+    'symbol' : IDL.Text,
+  });
+  const DexConfig = IDL.Record({
+    'requestDepositAccounts' : IDL.Vec(
+      IDL.Record({ 'token' : DexToken, 'account' : DexAccount })
+    ),
+    'approvalStatement' : IDL.Text,
+    'rateValidForNs' : IDL.Nat,
+    'removalNoticeNs' : IDL.Nat,
+    'refusalCooldownNs' : IDL.Int,
+    'newPairBadgeNs' : IDL.Int,
+    'feeTiers' : IDL.Vec(FeeTier),
+    'launchMinimumTotalUsdE8' : IDL.Nat,
+    'messageMaxChars' : IDL.Nat,
+    'protocolStatement' : IDL.Text,
+    'tttiMinimumLocked' : IDL.Nat,
+    'firstDepositMultiplier' : IDL.Nat,
+    'requestDepositUsdE8' : IDL.Nat,
+    'relayDivisor' : IDL.Nat,
+    'depositAccount' : DexAccount,
+    'tttiTUsdE8' : IDL.Nat,
+    'maxLockNs' : IDL.Nat,
+    'usdRateScale' : IDL.Nat,
+    'rateGraceNs' : IDL.Nat,
+    'lockedSharesStatement' : IDL.Text,
+    'minLockNs' : IDL.Nat,
+    'launchDepthStatement' : IDL.Text,
+    'swapDeadlineMaxNs' : IDL.Nat,
+    'lpFeeSharePercent' : IDL.Nat,
+    'swapThresholdUsdE8' : IDL.Nat,
+    'maxPendingPerUser' : IDL.Nat,
+    'referenceToleranceBps' : IDL.Nat,
+    'reasonMaxChars' : IDL.Nat,
+    'lockedFeeSharePercent' : IDL.Nat,
+    'defaultSlippageBps' : IDL.Nat,
+    'requestDeposit' : IDL.Nat,
+    'protocolFeeSharePercent' : IDL.Nat,
+  });
+  const Account__3 = IDL.Record({
+    'owner' : IDL.Principal,
+    'subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  });
+  const Comparison = IDL.Record({
+    'status' : IDL.Variant({
+      'surplus' : IDL.Null,
+      'shortfall' : IDL.Null,
+      'balanced' : IDL.Null,
+    }),
+    'poolProtocolFees' : IDL.Nat,
+    'poolReserves' : IDL.Nat,
+    'routerSetAside' : IDL.Nat,
+    'owed' : IDL.Nat,
+    'custodyLedger' : IDL.Nat,
+    'surplus' : IDL.Nat,
+    'userBalances' : IDL.Nat,
+    'shortfall' : IDL.Nat,
+    'checkedAt' : IDL.Int,
+  });
+  const EstimatedShareView = IDL.Record({
+    'weight' : IDL.Nat,
+    'nextSharingAt' : Timestamp,
+    'owner' : IDL.Principal,
+    'estimated0' : IDL.Nat,
+    'estimated1' : IDL.Nat,
+    'positionId' : PositionId,
+    'dayFractionBps' : IDL.Nat,
+    'lockedNs' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const TokenProof = IDL.Record({
+    'status' : ReserveStatus,
+    'token' : DexToken,
+    'internalTotal' : IDL.Nat,
+    'difference' : IDL.Int,
+    'ledgerTotal' : IDL.Nat,
+  });
+  const ObservedFee = IDL.Record({
+    'periodDays' : IDL.Nat,
+    'feeToLiquidityBps' : IDL.Opt(IDL.Nat),
+    'feesUsdE8' : IDL.Opt(IDL.Nat),
+    'liquidityUsdE8' : IDL.Opt(IDL.Nat),
+  });
+  const FeeTotals = IDL.Record({
+    'lp0' : IDL.Nat,
+    'lp1' : IDL.Nat,
+    'collected0' : IDL.Nat,
+    'collected1' : IDL.Nat,
+    'permanent0' : IDL.Nat,
+    'permanent1' : IDL.Nat,
+  });
+  const FeeSharing = IDL.Record({
+    'observed' : ObservedFee,
+    'cumulativeSince' : IDL.Opt(Timestamp),
+    'last7d' : FeeTotals,
+    'cumulative' : FeeTotals,
+  });
+  const LiquidityBreakdown = IDL.Record({
+    'freeAmount0' : IDL.Nat,
+    'freeAmount1' : IDL.Nat,
+    'firmBps' : IDL.Nat,
+    'freeBps' : IDL.Nat,
+    'firmShares' : IDL.Nat,
+    'freeShares' : IDL.Nat,
+    'firmAmount0' : IDL.Nat,
+    'firmAmount1' : IDL.Nat,
+    'totalShares' : IDL.Nat,
+  });
+  const UnlockBucket = IDL.Record({
+    'shares' : IDL.Nat,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+  });
+  const UnlockSchedule = IDL.Record({
+    'permanent' : UnlockBucket,
+    'days30' : UnlockBucket,
+    'days90' : UnlockBucket,
+    'thisWeek' : UnlockBucket,
+    'overYear1' : UnlockBucket,
+    'year1' : UnlockBucket,
+  });
+  const Concentration = IDL.Record({
+    'topFiveBps' : IDL.Nat,
+    'positionCount' : IDL.Nat,
+    'largestPositionBps' : IDL.Nat,
+    'permanentProtocolBps' : IDL.Nat,
+  });
+  const DepthSide = IDL.Record({ 'amountIn' : IDL.Nat, 'amountOut' : IDL.Nat });
+  const DepthLevel = IDL.Record({
+    'token0In' : DepthSide,
+    'token1In' : DepthSide,
+  });
+  const Depth = IDL.Record({
+    'twoPercent' : DepthLevel,
+    'fivePercent' : DepthLevel,
+    'onePercent' : DepthLevel,
+  });
+  const ActivityWindow = IDL.Record({
+    'volume0' : IDL.Nat,
+    'volume1' : IDL.Nat,
+    'volumeUsdE8' : IDL.Opt(IDL.Nat),
+    'swapCount' : IDL.Nat,
+  });
+  const Activity = IDL.Record({
+    'last7d' : ActivityWindow,
+    'last24h' : ActivityWindow,
+  });
+  const PoolIndicators = IDL.Record({
+    'fees' : FeeSharing,
+    'liquidity' : LiquidityBreakdown,
+    'reserve0' : IDL.Nat,
+    'reserve1' : IDL.Nat,
+    'valueUsdE8' : IDL.Opt(IDL.Nat),
+    'unlock' : UnlockSchedule,
+    'isOpen' : IDL.Bool,
+    'concentration' : Concentration,
+    'token0Symbol' : IDL.Text,
+    'depth' : Depth,
+    'activity' : Activity,
+    'token1Symbol' : IDL.Text,
+    'poolId' : PoolId,
+  });
+  const DexIndicatorsSnapshot = IDL.Record({
+    'computedAt' : Timestamp,
+    'reserveCheckedAt' : IDL.Opt(Timestamp),
+    'proofs' : IDL.Vec(TokenProof),
+    'pools' : IDL.Vec(PoolIndicators),
+  });
+  const LastError = IDL.Record({ 'at' : Timestamp, 'message' : IDL.Text });
+  const ComputationResult = IDL.Variant({
+    'ok' : IDL.Null,
+    'failed' : IDL.Null,
+  });
+  const IndicatorsStatus = IDL.Record({
+    'lastSuccessAt' : IDL.Opt(Timestamp),
+    'snapshotAt' : IDL.Opt(Timestamp),
+    'lastComputedAt' : IDL.Opt(Timestamp),
+    'lastError' : IDL.Opt(LastError),
+    'lastResult' : IDL.Opt(ComputationResult),
+  });
+  const DexIndicatorsError = IDL.Variant({ 'unauthorized' : IDL.Null });
+  const Result_36 = IDL.Variant({
+    'ok' : IndicatorsStatus,
+    'err' : DexIndicatorsError,
+  });
+  const PublicDexPause = IDL.Record({
+    'reasonToken' : IDL.Opt(DexToken),
+    'paused' : IDL.Bool,
+  });
+  const PendingPotView = IDL.Record({
+    'nextSharingAt' : Timestamp,
+    'pending0' : IDL.Nat,
+    'pending1' : IDL.Nat,
+    'sharingRunning' : IDL.Bool,
+    'dayStart' : Timestamp,
+    'poolId' : PoolId,
+  });
+  const ReserveAlert = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'accountsCompared' : IDL.Nat,
+    'message' : IDL.Text,
+    'accountsToCompare' : IDL.Nat,
+    'runId' : IDL.Nat,
+  });
+  const Mismatch = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'token' : DexToken,
+    'internalTotal' : IDL.Nat,
+    'ledgerTotal' : IDL.Nat,
+  });
+  const ReservePhase = IDL.Variant({
+    'idle' : IDL.Null,
+    'finished' : IDL.Null,
+    'inProgress' : IDL.Null,
+  });
+  const ReserveProgress = IDL.Record({
+    'unreadable' : IDL.Nat,
+    'startedAt' : IDL.Opt(Timestamp),
+    'active' : IDL.Bool,
+    'accountsCompared' : IDL.Nat,
+    'excludedZero' : IDL.Nat,
+    'accountIndex' : IDL.Nat,
+    'targetIndex' : IDL.Nat,
+    'totalBatches' : IDL.Nat,
+    'lastBatchAt' : IDL.Opt(Timestamp),
+    'batch' : IDL.Nat,
+    'alertDecided' : IDL.Bool,
+    'phase' : ReservePhase,
+    'targetCount' : IDL.Nat,
+    'accountsToCompare' : IDL.Nat,
+    'runId' : IDL.Nat,
+    'batchSize' : IDL.Nat,
+  });
+  const AccountKind = IDL.Variant({
+    'dexHoldings' : IDL.Null,
+    'mintFee' : IDL.Null,
+    'requestDeposits' : IDL.Null,
+    'auctionDeposits' : IDL.Null,
+    'protocolFees' : IDL.Null,
+  });
+  const AccountResult = IDL.Record({
+    'status' : ReserveStatus,
+    'token' : DexToken,
+    'difference' : IDL.Int,
+    'kind' : AccountKind,
+    'owed' : IDL.Nat,
+    'feeAdjustment' : IDL.Nat,
+    'checkedAt' : Timestamp,
+    'ledgerBalance' : IDL.Nat,
+    'accountLabel' : IDL.Text,
+  });
+  const TokenReserveResult = IDL.Record({
+    'status' : ReserveStatus,
+    'token' : DexToken,
+    'internalTotal' : IDL.Nat,
+    'difference' : IDL.Int,
+    'ledgerTotal' : IDL.Nat,
+  });
+  const ReserveCheck = IDL.Record({
+    'lastSuccessAt' : IDL.Opt(Timestamp),
+    'results' : IDL.Vec(TokenReserveResult),
+    'error' : IDL.Opt(LastError),
+    'checkedAt' : Timestamp,
+  });
+  const ExcludedRereadProgress = IDL.Record({
+    'unreadable' : IDL.Nat,
+    'startedAt' : IDL.Opt(Timestamp),
+    'active' : IDL.Bool,
+    'reincluded' : IDL.Nat,
+    'read' : IDL.Nat,
+    'excludedCount' : IDL.Nat,
+    'lastFinishedAt' : IDL.Opt(Timestamp),
+    'lastBatchAt' : IDL.Opt(Timestamp),
+    'nextRunAt' : IDL.Opt(Timestamp),
+    'runId' : IDL.Nat,
+    'batchSize' : IDL.Nat,
+  });
+  const AccountMismatch = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'token' : DexToken,
+    'kind' : AccountKind,
+    'owed' : IDL.Nat,
+    'ledgerBalance' : IDL.Nat,
+    'accountLabel' : IDL.Text,
+  });
+  const ResumeRecord = IDL.Record({ 'at' : Timestamp, 'by' : IDL.Principal });
+  const AccountRef = IDL.Record({
+    'token' : DexToken,
+    'kind' : AccountKind,
+    'accountLabel' : IDL.Text,
+  });
+  const PauseReason = IDL.Record({
+    'at' : Timestamp,
+    'token' : DexToken,
+    'internalTotal' : IDL.Nat,
+    'ledgerTotal' : IDL.Nat,
+  });
+  const DexPauseView = IDL.Record({
+    'resumed' : IDL.Opt(ResumeRecord),
+    'account' : IDL.Opt(AccountRef),
+    'paused' : IDL.Bool,
+    'reason' : IDL.Opt(PauseReason),
+  });
+  const AuditSchedule = IDL.Record({
+    'lastStartedAt' : IDL.Opt(Timestamp),
+    'lastRereadAt' : IDL.Opt(Timestamp),
+    'pendingRereads' : IDL.Nat,
+    'nextFullCheckAt' : IDL.Opt(Timestamp),
+    'intervalSeconds' : IDL.Nat,
+    'frequency' : IDL.Text,
+    'lastFullCheckAt' : IDL.Opt(Timestamp),
+  });
+  const AccountGap = IDL.Record({
+    'at' : Timestamp,
+    'gap' : IDL.Nat,
+    'token' : DexToken,
+    'kind' : AccountKind,
+    'owed' : IDL.Nat,
+    'real' : IDL.Nat,
+    'accountLabel' : IDL.Text,
+  });
+  const ReadStage = IDL.Variant({ 'reread' : IDL.Null, 'payout' : IDL.Null });
+  const ReserveRead = IDL.Record({
+    'at' : Timestamp,
+    'gap' : IDL.Nat,
+    'token' : DexToken,
+    'kind' : AccountKind,
+    'owed' : IDL.Nat,
+    'real' : IDL.Nat,
+    'compared' : IDL.Bool,
+    'stage' : ReadStage,
+    'covered' : IDL.Bool,
+    'debit' : IDL.Nat,
+    'paying' : IDL.Nat,
+    'accountLabel' : IDL.Text,
+  });
+  const DexReserveStatus = IDL.Record({
+    'alert' : IDL.Opt(ReserveAlert),
+    'checkInProgress' : IDL.Bool,
+    'history' : IDL.Vec(Mismatch),
+    'progress' : ReserveProgress,
+    'accounts' : IDL.Vec(AccountResult),
+    'lastCheck' : IDL.Opt(ReserveCheck),
+    'excludedReread' : ExcludedRereadProgress,
+    'accountHistory' : IDL.Vec(AccountMismatch),
+    'unresolvedShortfallCount' : IDL.Nat,
+    'pause' : DexPauseView,
+    'schedule' : AuditSchedule,
+    'lastGaps' : IDL.Vec(AccountGap),
+    'reads' : IDL.Vec(ReserveRead),
+  });
+  const DexReserveError = IDL.Variant({
+    'checkInProgress' : IDL.Null,
+    'notPaused' : IDL.Null,
+    'checkFailed' : IDL.Text,
+    'unauthorized' : IDL.Null,
+  });
+  const Result_35 = IDL.Variant({
+    'ok' : DexReserveStatus,
+    'err' : DexReserveError,
+  });
+  const SweepTokenProgressView = IDL.Record({
+    'unreadable' : IDL.Nat,
+    'token' : DexToken,
+    'skipped' : IDL.Nat,
+    'done' : IDL.Bool,
+    'excludedZero' : IDL.Nat,
+    'accountsListed' : IDL.Nat,
+    'accountsRead' : IDL.Nat,
+    'withBalance' : IDL.Nat,
+    'inFlight' : IDL.Nat,
+  });
+  const SweepProgress = IDL.Record({
+    'startedAt' : IDL.Opt(Timestamp),
+    'active' : IDL.Bool,
+    'tokenIndex' : IDL.Nat,
+    'accountIndex' : IDL.Nat,
+    'lastBatchAt' : IDL.Opt(Timestamp),
+    'tokens' : IDL.Vec(SweepTokenProgressView),
+    'batches' : IDL.Nat,
+    'runId' : IDL.Nat,
+    'batchSize' : IDL.Nat,
+  });
+  const TokenState = IDL.Record({
+    'feesPaid' : IDL.Nat,
+    'accountsSkipped' : IDL.Nat,
+    'comparison' : IDL.Opt(Comparison),
+    'token' : DexToken,
+    'pending' : IDL.Nat,
+    'lastRunAt' : IDL.Opt(IDL.Int),
+    'custodyAccount' : Account__3,
+    'accountsWithBalance' : IDL.Nat,
+    'transfersRecorded' : IDL.Nat,
+    'unknownOutcome' : IDL.Nat,
+    'comparisonPending' : IDL.Bool,
+    'notes' : IDL.Vec(IDL.Text),
+    'ledgerSwept' : IDL.Nat,
+    'failed' : IDL.Nat,
+    'legacyAccountsFound' : IDL.Nat,
+  });
+  const DexTokenInfo = IDL.Record({
+    'fee' : IDL.Nat,
+    'decimals' : IDL.Nat8,
+    'token' : DexToken,
+    'ledgerId' : IDL.Principal,
+    'minimumDeposit' : IDL.Nat,
+    'minimumWithdrawal' : IDL.Nat,
+    'symbol' : IDL.Text,
+  });
+  const Page_3 = IDL.Record({
+    'items' : IDL.Vec(DexTransferView),
+    'nextCursor' : IDL.Opt(IDL.Nat),
+  });
+  const Destination = IDL.Record({
+    'owner' : IDL.Principal,
+    'subaccountBytes32' : IDL.Text,
+    'subaccountHex' : IDL.Text,
+    'ownerBytes32' : IDL.Text,
+  });
+  const Erc20DepositInfo = IDL.Record({
+    'decimals' : IDL.Nat8,
+    'token' : Erc20Token,
+    'ledgerId' : IDL.Principal,
+    'suggestedPollSeconds' : IDL.Nat,
+    'infoFetchedAt' : IDL.Opt(Timestamp),
+    'minterCanisterId' : IDL.Principal,
+    'ledgerFee' : IDL.Nat,
+    'helperContractAddress' : IDL.Opt(IDL.Text),
+    'wallet' : Destination,
+    'purchaseFeeBps' : IDL.Nat,
+    'ethContractAddress' : IDL.Text,
+    'purchase' : Destination,
+    'minDepositAmount' : IDL.Nat,
+    'symbol' : IDL.Text,
+  });
+  const Erc20DepositInfoResult = IDL.Variant({
+    'Ok' : Erc20DepositInfo,
+    'Err' : Erc20DepositError,
+  });
+  const EthUsdRate = IDL.Record({
+    'fetchedAt' : Timestamp,
+    'source' : PriceSource,
+    'usdE8' : IDL.Nat,
+    'validUntil' : Timestamp,
+  });
+  const FeeCollectorInfo = IDL.Record({
+    'balance' : IDL.Nat,
+    'account' : Account,
+  });
+  const RateE8 = IDL.Nat;
+  const FxRateView = IDL.Record({
+    'code' : IDL.Text,
+    'rateE8' : IDL.Opt(RateE8),
+  });
+  const FxRatesView = IDL.Record({
+    'lastAttemptAt' : IDL.Opt(Timestamp),
+    'fetchedAt' : IDL.Opt(Timestamp),
+    'ecbDate' : IDL.Opt(IDL.Text),
+    'lastError' : IDL.Opt(IDL.Text),
+    'rates' : IDL.Vec(FxRateView),
+  });
+  const GuaranteeAccountView = IDL.Record({
+    'token' : DexToken,
+    'accountBalance' : IDL.Nat,
+  });
+  const PriceError = IDL.Record({ 'at' : Timestamp, 'message' : IDL.Text });
+  const IcpPrice = IDL.Record({
+    'lastSuccessAt' : IDL.Opt(Timestamp),
+    'fetchedAt' : Timestamp,
+    'source' : PriceSource,
+    'usable' : IDL.Bool,
+    'usdE8' : IDL.Nat,
+    'lastError' : IDL.Opt(PriceError),
+    'validUntil' : Timestamp,
+  });
+  const TokenAmounts = IDL.Record({
+    'icp' : IDL.Nat,
+    'ckbtc' : IDL.Nat,
+    'ckusdc' : IDL.Nat,
+    'ckusdt' : IDL.Nat,
+  });
+  const AllocationSkip = IDL.Record({
+    'poolId' : IDL.Nat,
+    'reason' : IDL.Text,
+  });
+  const AllocationPoolAdd = IDL.Record({
+    'shares' : IDL.Nat,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'poolId' : IDL.Nat,
+  });
+  const WeeklyAllocation = IDL.Record({
+    'at' : IDL.Int,
+    'id' : IDL.Nat,
+    'toBonusE8s' : IDL.Nat,
+    'stockPayoutCap' : TokenAmounts,
+    'skipped' : IDL.Vec(AllocationSkip),
+    'note' : IDL.Text,
+    'surplusE8s' : IDL.Nat,
+    'treasuryBalances' : TokenAmounts,
+    'autonomyDays' : IDL.Opt(IDL.Nat),
+    'toLiquidity' : TokenAmounts,
+    'poolAdds' : IDL.Vec(AllocationPoolAdd),
+    'waiting' : TokenAmounts,
+    'toCyclesReserveE8s' : IDL.Nat,
   });
   const LegacyBlockInfo = IDL.Record({
     'boundaryIndex' : IDL.Nat,
     'currentDecimals' : IDL.Nat8,
     'legacyDecimals' : IDL.Nat8,
   });
-  const OnRampLink = IDL.Record({ 'url' : IDL.Text, 'name' : IDL.Text });
-  const ExternalBlob = IDL.Vec(IDL.Nat8);
-  const OriginalDocument = IDL.Record({
-    'blob' : ExternalBlob,
-    'mimeType' : IDL.Text,
-    'filename' : IDL.Text,
+  const LoanMarketView = IDL.Record({
+    'utilizationBps' : IDL.Nat,
+    'targetLtvBps' : IDL.Nat,
+    'collateralAccountBalance' : IDL.Nat,
+    'nextPayoutAt' : Timestamp,
+    'lentUsdE8' : IDL.Nat,
+    'collateralBooked' : IDL.Nat,
+    'collateralValueUsdE8' : IDL.Opt(IDL.Nat),
+    'computedAt' : Timestamp,
+    'nextInterestAt' : Timestamp,
+    'engagedPositions' : IDL.Nat,
+    'borrowLtvBps' : IDL.Nat,
+    'priceUsdE8' : IDL.Opt(IDL.Nat),
+    'floorUsdE8' : IDL.Opt(IDL.Nat),
+    'rateBps' : IDL.Nat,
+    'debtShares' : IDL.Nat,
+    'exitQueue' : IDL.Nat,
+    'leavingUsdE8' : IDL.Nat,
+    'loans' : IDL.Nat,
+    'liquidationLtvBps' : IDL.Nat,
+    'capacityUsdE8' : IDL.Nat,
+    'mintOngoing' : IDL.Bool,
+    'usedUsdE8' : IDL.Nat,
+    'reservePerTttiUsdE8' : IDL.Opt(IDL.Nat),
+    'liquidUsdE8' : IDL.Nat,
+    'lentShareBps' : IDL.Nat,
+    'engagedTtti' : IDL.Nat,
+    'reserveUsdE8' : IDL.Nat,
+    'unavailable' : IDL.Opt(LoanClosedReason),
   });
-  const PresaleStatus = IDL.Record({
-    'priceUpdatedAt' : Timestamp,
-    'priceStale' : IDL.Bool,
+  const PaymentToMintArgs = IDL.Record({
+    'token' : PayToken,
+    'payAmount' : IDL.Nat,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'choice' : RemainderChoice,
+  });
+  const PaymentToMint = IDL.Record({
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'payAmountGiven' : IDL.Nat,
+    'payUsdE8' : IDL.Nat,
+    'totalPayAmount' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+    'rateValidUntil' : Timestamp,
+    'tttiAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+  });
+  const InvalidTargetReason = IDL.Variant({
+    'unknownPool' : IDL.Null,
+    'otherPair' : IDL.Null,
+    'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'removed' : IDL.Null,
+  });
+  const MintId = IDL.Nat;
+  const LiquidityMintError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({
+      'token' : PayToken,
+      'balance' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'tooManyDecimals' : IDL.Record({
+      'granularityTtti' : IDL.Nat,
+      'minimumTtti' : IDL.Nat,
+      'maxDecimals' : IDL.Nat,
+      'given' : IDL.Text,
+    }),
+    'firstDepositBelowMinimum' : IDL.Record({
+      'minimumTtti' : IDL.Nat,
+      'requestedTtti' : IDL.Nat,
+    }),
+    'invalidTargetPool' : IDL.Record({
+      'poolId' : PoolId,
+      'reason' : InvalidTargetReason,
+    }),
+    'poolRemoved' : IDL.Null,
+    'salesPaused' : IDL.Null,
+    'rateSourcesDiverge' : IDL.Record({
+      'token' : PayToken,
+      'differenceBps' : IDL.Opt(IDL.Nat),
+      'coingeckoUsdE8' : IDL.Opt(IDL.Nat),
+      'coinbaseUsdE8' : IDL.Opt(IDL.Nat),
+      'maximumBps' : IDL.Nat,
+    }),
+    'aboveCap' : IDL.Record({
+      'returnedToContractTtti' : IDL.Nat,
+      'remainingTtti' : IDL.Nat,
+      'capTtti' : IDL.Nat,
+      'soldTtti' : IDL.Nat,
+      'requestedTtti' : IDL.Nat,
+    }),
+    'belowMinimum' : IDL.Record({
+      'granularityTtti' : IDL.Nat,
+      'minimumTtti' : IDL.Nat,
+      'requestedTtti' : IDL.Nat,
+    }),
+    'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+    'reserveConversionDeviation' : IDL.Record({
+      'deviationBps' : IDL.Nat,
+      'maximumBps' : IDL.Nat,
+    }),
+    'minimumsNotSet' : IDL.Null,
+    'depositFailedRefunding' : IDL.Record({
+      'cause' : IDL.Text,
+      'mintId' : MintId,
+    }),
+    'insufficientAllowance' : IDL.Record({
+      'token' : PayToken,
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'depositFailedRefunded' : IDL.Record({
+      'cause' : IDL.Text,
+      'mintId' : MintId,
+    }),
+    'poolNotFound' : IDL.Record({ 'token' : PayToken }),
+    'poolUnavailable' : IDL.Record({ 'message' : IDL.Text }),
+    'deadlineExpired' : IDL.Record({
+      'now' : Timestamp,
+      'deadline' : Timestamp,
+    }),
+    'rateUnavailable' : IDL.Record({ 'token' : PayToken }),
+    'mintEnded' : IDL.Null,
+    'anonymousCaller' : IDL.Null,
+    'dexPaused' : IDL.Null,
+    'ledgerError' : IDL.Record({ 'token' : PayToken, 'message' : IDL.Text }),
+    'reserveConversionFailed' : IDL.Record({ 'message' : IDL.Text }),
+    'slippageExceeded' : IDL.Record({ 'toleranceBps' : IDL.Nat }),
+    'invalidAmount' : IDL.Null,
+    'maxPayExceeded' : IDL.Record({
+      'maxPayAmount' : IDL.Nat,
+      'payAmount' : IDL.Nat,
+    }),
+    'depositFailedRefundFailed' : IDL.Record({
+      'cause' : IDL.Text,
+      'mintId' : MintId,
+    }),
+    'rateNotFresh' : IDL.Record({ 'token' : PayToken, 'detail' : IDL.Text }),
+    'removalAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'purchaseInProgress' : IDL.Null,
+    'acknowledgementRequired' : IDL.Null,
+  });
+  const Result_34 = IDL.Variant({
+    'ok' : PaymentToMint,
+    'err' : LiquidityMintError,
+  });
+  const FeeAccountTokenView = IDL.Record({
+    'token' : PayToken,
+    'injected' : IDL.Nat,
+    'balance' : IDL.Opt(IDL.Nat),
+    'setAside' : IDL.Nat,
+    'received' : IDL.Nat,
+    'redistributedToLps' : IDL.Nat,
+  });
+  const FeeAccountView = IDL.Record({
+    'owner' : IDL.Principal,
+    'accountText' : IDL.Text,
+    'tokens' : IDL.Vec(FeeAccountTokenView),
+    'subaccountHex' : IDL.Text,
+    'readAt' : Timestamp,
+  });
+  const TreasurySource = IDL.Variant({
+    'accumulated' : IDL.Null,
+    'mintTreasury' : IDL.Null,
+  });
+  const TreasuryError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({
+      'fee' : IDL.Nat,
+      'requested' : IDL.Nat,
+      'source' : TreasurySource,
+      'available' : IDL.Nat,
+    }),
+    'salesPaused' : IDL.Null,
+    'zeroAmount' : IDL.Null,
+    'balanceUnavailable' : IDL.Text,
+    'operationInProgress' : IDL.Null,
+    'notAdmin' : IDL.Null,
+    'invalidSubaccount' : IDL.Null,
+    'anonymousOwner' : IDL.Null,
+    'contractAccount' : IDL.Null,
+  });
+  const FeeAccountResult = IDL.Variant({
+    'ok' : FeeAccountView,
+    'err' : TreasuryError,
+  });
+  const Quantity = IDL.Variant({ 'baseUnits' : IDL.Nat, 'decimal' : IDL.Text });
+  const MintAmount = IDL.Variant({ 'usd' : IDL.Nat, 'ttti' : Quantity });
+  const QuoteArgs = IDL.Record({
+    'token' : PayToken,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'choice' : RemainderChoice,
+    'amount' : MintAmount,
+  });
+  const ZapSwap = IDL.Record({
+    'feeAmount' : IDL.Nat,
+    'tokenIn' : DexToken,
+    'tokenOut' : DexToken,
+    'amountIn' : IDL.Nat,
+    'amountOut' : IDL.Nat,
+  });
+  const ConsolidatedMintPrice = IDL.Variant({
+    'available' : IDL.Nat,
+    'unavailable' : ConsolidatedUnavailable,
+  });
+  const PoolPrice = IDL.Record({
+    'tokenPerTtti' : IDL.Opt(IDL.Nat),
+    'usdPerTtti' : IDL.Opt(IDL.Nat),
+    'reserveToken' : IDL.Nat,
+    'reserveTtti' : IDL.Nat,
+  });
+  const MintPoolPreview = IDL.Record({
+    'zap' : IDL.Opt(ZapSwap),
+    'token' : PayToken,
+    'feeBps' : IDL.Nat,
+    'gapBeforeBps' : IDL.Opt(IDL.Int),
+    'noIndependentReference' : IDL.Bool,
+    'isRecommended' : IDL.Bool,
+    'recommendedPoolId' : IDL.Opt(PoolId),
+    'firstDeposit' : IDL.Bool,
+    'consolidatedPriceBefore' : ConsolidatedMintPrice,
+    'consolidatedPriceAfter' : ConsolidatedMintPrice,
+    'priceAfter' : PoolPrice,
+    'quotedAt' : Timestamp,
+    'tttiAmount' : IDL.Nat,
+    'priceBefore' : PoolPrice,
+    'gapAfterBps' : IDL.Opt(IDL.Int),
+    'poolId' : PoolId,
+  });
+  const Result_33 = IDL.Variant({
+    'ok' : MintPoolPreview,
+    'err' : LiquidityMintError,
+  });
+  const MintTokenPrice = IDL.Record({
+    'rateUsdE8' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'minimumPayAmount' : IDL.Opt(IDL.Nat),
+    'minimumTotalPayAmount' : IDL.Opt(IDL.Nat),
+    'minimumConversionCost' : IDL.Opt(IDL.Nat),
+    'totalPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+    'walletPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+    'rateValidUntil' : IDL.Opt(Timestamp),
+    'walletMinimumTotalPayAmount' : IDL.Opt(IDL.Nat),
+    'walletMinimumPayAmount' : IDL.Opt(IDL.Nat),
+    'walletTotalPayAmountPerTtti' : IDL.Opt(IDL.Nat),
+    'payAmountPerTtti' : IDL.Opt(IDL.Nat),
+    'conversionCostPerTtti' : IDL.Opt(IDL.Nat),
+  });
+  const MintPricePreview = IDL.Record({
+    'pricePerTttiWalletUsdE8' : IDL.Nat,
+    'pricePerTttiUsdE8' : IDL.Nat,
+    'computedAt' : Timestamp,
+    'minimumMintWalletUsdE8' : IDL.Nat,
+    'minimumTtti' : IDL.Nat,
+    'minimumMintUsdE8' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'tokens' : IDL.Vec(MintTokenPrice),
+    'prepaidRedemptionCostPer100UsdE8' : IDL.Nat,
+    'mintCostPer100UsdE8' : IDL.Nat,
+  });
+  const MintTreasuryAccount = IDL.Record({
+    'token' : PayToken,
+    'balance' : IDL.Opt(IDL.Nat),
+    'legacyExternalAccount' : IDL.Opt(Account),
+    'account' : Account,
+  });
+  const Bid = IDL.Record({
+    'id' : BidId,
+    'deposited' : IDL.Nat,
+    'token' : PayToken,
+    'quantityE8s' : IDL.Nat,
+    'requiredDeposit' : IDL.Nat,
+    'auctionId' : AuctionId,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'createdAt' : Timestamp,
+    'priceB' : IDL.Nat,
+    'block' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'bidder' : IDL.Principal,
+  });
+  const MyBtcDeposits = IDL.Record({
+    'wallet' : IDL.Opt(DepositTracking__1),
+    'purchase' : IDL.Opt(DepositTracking__1),
+  });
+  const MyErc20Deposits = IDL.Record({
+    'wallet' : IDL.Opt(DepositTracking),
+    'purchase' : IDL.Opt(DepositTracking),
+  });
+  const Guarantee = IDL.Record({
+    'token' : PayToken,
+    'owner' : IDL.Principal,
+    'createdAt' : Timestamp,
+    'mintId' : MintId,
+    'amount' : IDL.Nat,
+  });
+  const MintStatus = IDL.Variant({
+    'refundFailed' : IDL.Null,
+    'completed' : IDL.Null,
+    'refunded' : IDL.Null,
+    'refunding' : IDL.Null,
+    'inProgress' : IDL.Null,
+  });
+  const LiquidityMint = IDL.Record({
+    'id' : MintId,
+    'status' : MintStatus,
+    'lockedTttiAmount' : IDL.Nat,
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'lockedTokenAmount' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'createdAt' : Timestamp,
+    'refundWithdrawalN' : IDL.Opt(IDL.Nat),
+    'paymentBlock' : IDL.Opt(IDL.Nat),
+    'positionId' : IDL.Opt(PositionId),
+    'mShareE6' : IDL.Nat,
+    'refusalCause' : IDL.Opt(IDL.Text),
+    'payAmount' : IDL.Nat,
+    'tttiAmount' : IDL.Nat,
+    'payer' : IDL.Principal,
+    'choice' : RemainderChoice,
+    'lockedPositionId' : IDL.Opt(PositionId),
+    'handTttiAmount' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const LendableView = IDL.Record({
+    'lentTtti' : IDL.Nat,
+    'lendableTtti' : IDL.Nat,
+    'poolId' : IDL.Nat,
+  });
+  const LoanEventKind = IDL.Variant({
+    'repaid' : IDL.Record({
+      'collateralReturned' : IDL.Nat,
+      'usdE8' : IDL.Nat,
+    }),
+    'closed' : IDL.Record({ 'collateralReturned' : IDL.Nat }),
+    'exitQueued' : IDL.Record({ 'positionId' : IDL.Nat }),
+    'borrowed' : IDL.Record({ 'collateralAdded' : IDL.Nat, 'usdE8' : IDL.Nat }),
+    'released' : IDL.Record({ 'positionId' : IDL.Nat }),
+    'liquidated' : IDL.Record({
+      'collateralSeized' : IDL.Nat,
+      'priceUsdE8' : IDL.Nat,
+      'floorUsdE8' : IDL.Nat,
+      'ratioBps' : IDL.Nat,
+      'debtUsdE8' : IDL.Nat,
+    }),
+    'engaged' : IDL.Record({ 'positionId' : IDL.Nat }),
+  });
+  const LoanEvent = IDL.Record({
+    'n' : IDL.Nat,
+    'at' : Timestamp,
+    'owner' : IDL.Principal,
+    'kind' : LoanEventKind,
+    'loanId' : IDL.Opt(IDL.Nat),
+  });
+  const MyLoanView = IDL.Record({
+    'loan' : IDL.Opt(LoanView),
+    'lendable' : IDL.Vec(LendableView),
+    'events' : IDL.Vec(LoanEvent),
+    'market' : LoanMarketView,
+    'positions' : IDL.Vec(PositionLendingView),
+    'maxBorrowUsdE8' : IDL.Nat,
+  });
+  const PositionBonusWeight = IDL.Record({
+    'weight' : IDL.Nat,
+    'valueIcpE8s' : IDL.Nat,
+    'positionId' : IDL.Nat,
+    'remainingLockNs' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const LpBonusView = IDL.Record({
+    'claims' : IDL.Vec(BonusClaimView),
+    'claimedE8s' : IDL.Nat,
+    'positions' : IDL.Vec(PositionBonusWeight),
+    'claimableE8s' : IDL.Nat,
+  });
+  const MintFeeBalance = IDL.Record({
+    'token' : PayToken,
+    'claimed' : IDL.Nat,
+    'claimable' : IDL.Nat,
+  });
+  const MintFeeLpView = IDL.Record({
+    'claims' : IDL.Vec(MintFeeClaimView),
+    'balances' : IDL.Vec(MintFeeBalance),
+  });
+  const RequestStatus = IDL.Variant({
+    'pending' : IDL.Null,
+    'approved' : IDL.Record({ 'at' : Timestamp, 'poolId' : PoolId }),
+    'refused' : IDL.Record({ 'at' : Timestamp, 'reason' : IDL.Text }),
+  });
+  const RequestedToken = IDL.Record({
+    'fee' : IDL.Nat,
+    'decimals' : IDL.Nat8,
+    'ledgerId' : IDL.Principal,
+    'name' : IDL.Text,
+    'symbol' : IDL.Text,
+  });
+  const PairRefundStatus = IDL.Variant({
+    'none' : IDL.Null,
+    'refunded' : IDL.Nat,
+    'needsReview' : IDL.Null,
+    'inProgress' : IDL.Null,
+  });
+  const RequestChecks = IDL.Record({
+    'metadataRead' : IDL.Bool,
+    'pairUnique' : IDL.Bool,
+    'icrc1' : IDL.Bool,
+    'icrc2' : IDL.Bool,
+    'copiedSymbolOf' : IDL.Opt(IDL.Text),
+  });
+  const PairRequestView = IDL.Record({
+    'id' : RequestId,
+    'status' : RequestStatus,
+    'depositAmount' : IDL.Nat,
+    'token' : RequestedToken,
+    'requester' : IDL.Principal,
+    'counter' : PoolTokenView,
+    'refundStatus' : PairRefundStatus,
+    'feeBps' : IDL.Nat,
+    'kind' : PoolKind,
+    'createdAt' : Timestamp,
+    'feeTier' : FeeTier,
+    'depositBlock' : IDL.Nat,
+    'refundBlock' : IDL.Opt(IDL.Nat),
+    'message' : IDL.Text,
+    'checks' : RequestChecks,
+    'copiedSymbol' : IDL.Bool,
+    'depositToken' : DexToken,
+  });
+  const PoolSpreadAlert = IDL.Record({
+    'consolidatedPriceUsdE8' : IDL.Nat,
+    'computedAt' : Timestamp,
+    'thresholdBps' : IDL.Nat,
+    'poolPriceUsdE8' : IDL.Nat,
+    'spreadBps' : IDL.Int,
+    'counterSymbol' : IDL.Text,
+    'poolId' : PoolId,
+    'positionIds' : IDL.Vec(PositionId),
+  });
+  const WalletCarryView = IDL.Record({
+    'fee' : IDL.Nat,
+    'token' : DexToken,
+    'amount' : IDL.Nat,
+  });
+  const WalletPayoutSource = IDL.Variant({
+    'mintRefund' : IDL.Record({ 'mintId' : IDL.Nat }),
+    'balanceSweep' : IDL.Null,
+    'loan' : IDL.Record({ 'loanId' : IDL.Nat }),
+    'liquidity' : IDL.Record({ 'positionId' : IDL.Nat, 'poolId' : IDL.Nat }),
+    'auctionReturn' : IDL.Record({ 'bidId' : IDL.Nat }),
+  });
+  const WalletPayoutView = IDL.Record({
+    'n' : IDL.Nat,
+    'fee' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'token' : DexToken,
+    'netAmount' : IDL.Nat,
+    'attempt' : IDL.Nat,
+    'source' : WalletPayoutSource,
+    'createdAt' : IDL.Int,
+    'sends' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat,
+    'carryIncluded' : IDL.Nat,
+  });
+  const MyWalletPayouts = IDL.Record({
+    'carries' : IDL.Vec(WalletCarryView),
+    'payouts' : IDL.Vec(WalletPayoutView),
+  });
+  const MyBalance = IDL.Record({
+    'token' : PayToken,
+    'pendingSettlement' : IDL.Nat,
+    'withdrawable' : IDL.Nat,
+  });
+  const OwnerAccumulated = IDL.Record({
+    'token' : PayToken,
+    'amount' : IDL.Nat,
+  });
+  const TttiToPayArgs = IDL.Record({
+    'token' : PayToken,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'tttiAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+  });
+  const TttiToPay = IDL.Record({
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'payUsdE8' : IDL.Nat,
+    'totalPayAmount' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+    'rateValidUntil' : Timestamp,
+    'tttiAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+  });
+  const Result_32 = IDL.Variant({
+    'ok' : TttiToPay,
+    'err' : LiquidityMintError,
+  });
+  const PermanentSetAsideView = IDL.Record({
+    'token' : DexToken,
+    'valueIcpE8s' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Nat,
+    'symbol' : IDL.Text,
+  });
+  const PermanentPoolSummary = IDL.Record({
+    'lockedShares' : IDL.Nat,
+    'valueUsdE8' : IDL.Opt(IDL.Nat),
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'token0Symbol' : IDL.Text,
+    'totalShares' : IDL.Nat,
+    'token1Symbol' : IDL.Text,
+    'poolId' : PoolId,
+  });
+  const PermanentSummary = IDL.Record({
+    'maxDeviationBps' : IDL.Nat,
+    'setAside' : IDL.Vec(PermanentSetAsideView),
+    'totalLockedShares' : IDL.Nat,
+    'setAsideValueIcpE8s' : IDL.Nat,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'pools' : IDL.Vec(PermanentPoolSummary),
+    'thresholdIcpE8s' : IDL.Nat,
+  });
+  const PoolCapRatioView = IDL.Record({
+    'lockedShareScale' : IDL.Nat,
+    'capitalisationReference' : IDL.Variant({ 'targetPrice' : IDL.Null }),
+    'poolCount' : IDL.Nat,
+    'currentRatio' : IDL.Opt(IDL.Nat),
+    'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'computedAt' : Timestamp,
+    'retainedRatio' : IDL.Opt(IDL.Nat),
+    'targetRatio' : IDL.Nat,
+    'samples' : IDL.Nat,
+    'averageRatio24h' : IDL.Opt(IDL.Nat),
+    'capitalisationUsdE8' : IDL.Opt(IDL.Nat),
+    'lockedShare' : IDL.Nat,
+    'poolsValueUsdE8' : IDL.Opt(IDL.Nat),
+    'circulatingTttiT' : IDL.Nat,
+    'capitalisationReferenceUsdE8' : IDL.Nat,
+    'ratioScale' : IDL.Nat,
+  });
+  const PoolSpreadReport = IDL.Record({
+    'consolidatedPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'computedAt' : Timestamp,
+    'thresholdBps' : IDL.Nat,
+    'pools' : IDL.Vec(PoolSpread),
+  });
+  const ProtocolLiquidityView = IDL.Record({
+    'shares' : IDL.Nat,
+    'fromTreasury0' : IDL.Nat,
+    'fromTreasury1' : IDL.Nat,
+    'lastAddedAt' : IDL.Opt(Timestamp),
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'fromFees0' : IDL.Nat,
+    'fromFees1' : IDL.Nat,
+    'token0Symbol' : IDL.Text,
+    'totalShares' : IDL.Nat,
+    'token1Symbol' : IDL.Text,
+    'poolId' : PoolId,
+  });
+  const CreatorSection = IDL.Record({
+    'tokens' : IDL.Vec(CreatorTokenView),
+    'transferFeeCollectorE8s' : IDL.Nat,
+  });
+  const CyclesSection = IDL.Record({
+    'pendingFeeShareE8s' : IDL.Nat,
+    'reserveBalanceE8s' : IDL.Nat,
+    'coverage' : IDL.Opt(ReserveCoverage),
+    'cyclesBalance' : IDL.Nat,
+  });
+  const PermanentKind = IDL.Variant({
+    'injected' : IDL.Null,
+    'accrued' : IDL.Null,
+    'rebalanced' : IDL.Null,
+    'waiting' : IDL.Null,
+    'failed' : IDL.Null,
+  });
+  const PermanentRoute = IDL.Variant({
+    'native' : PoolId,
+    'icpswap' : IDL.Principal,
+  });
+  const PermanentLogEntry = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'token' : DexToken,
+    'shares' : IDL.Nat,
+    'kind' : PermanentKind,
+    'otherAmount' : IDL.Nat,
+    'amount' : IDL.Nat,
+    'otherToken' : IDL.Opt(DexToken),
+    'route' : IDL.Opt(PermanentRoute),
+    'poolId' : IDL.Opt(PoolId),
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const PermanentSection = IDL.Record({
+    'journalEntries' : IDL.Nat,
+    'summary' : PermanentSummary,
+    'latestEntries' : IDL.Vec(PermanentLogEntry),
+  });
+  const PublicBoard = IDL.Record({
+    'creator' : CreatorSection,
+    'cycles' : CyclesSection,
+    'permanentLiquidity' : PermanentSection,
+  });
+  const TokenAccountInfo = IDL.Record({
+    'token' : PayToken,
+    'account' : IDL.Opt(Account),
+  });
+  const PublicTreasuryInfo = IDL.Record({
+    'tokenAccounts' : IDL.Vec(TokenAccountInfo),
+    'icpAccount' : Account,
+  });
+  const RateUseKind = IDL.Variant({
+    'mint' : IDL.Null,
+    'auctionSettlement' : IDL.Null,
+    'redemption' : IDL.Null,
+  });
+  const FreshRate = IDL.Record({
+    'token' : PayToken,
+    'source' : PriceSource,
+    'controlUsdE8' : IDL.Nat,
+    'controlReadAt' : Timestamp,
+    'differenceBps' : IDL.Nat,
+    'usdE8' : IDL.Nat,
+    'controlSource' : PriceSource,
+    'readAt' : Timestamp,
+  });
+  const RateUse = IDL.Record({
+    'n' : IDL.Nat,
+    'ref' : IDL.Nat,
+    'usedAt' : Timestamp,
+    'kind' : RateUseKind,
+    'rate' : FreshRate,
+  });
+  const Page_1 = IDL.Record({
+    'items' : IDL.Vec(RateUse),
+    'nextCursor' : IDL.Opt(IDL.Nat),
+  });
+  const ReceivingWalletView = IDL.Record({
+    'token' : PayToken,
+    'setAt' : IDL.Opt(Timestamp),
+    'setBy' : IDL.Opt(IDL.Principal),
+    'accountText' : IDL.Opt(IDL.Text),
+    'wallet' : IDL.Opt(Account),
+  });
+  const ReceivingWalletsResult = IDL.Variant({
+    'ok' : IDL.Vec(ReceivingWalletView),
+    'err' : TreasuryError,
+  });
+  const ReferenceSourceKind = IDL.Variant({
+    'native' : IDL.Null,
+    'icpswap' : IDL.Null,
+  });
+  const ReferenceSource = IDL.Record({
+    'depthUsdE8' : IDL.Nat,
+    'weightBps' : IDL.Nat,
+    'counter' : DexToken,
+    'kind' : ReferenceSourceKind,
+    'sourceLabel' : IDL.Text,
+    'tttiPriceUsdE8' : IDL.Nat,
+    'poolId' : IDL.Opt(PoolId),
+    'readAt' : Timestamp,
+  });
+  const ReferencePrice = IDL.Record({
+    'computedAt' : Timestamp,
+    'expected' : IDL.Opt(Ratio),
+    'kind' : PoolKind,
+    'available' : IDL.Bool,
+    'toleranceBps' : IDL.Nat,
+    'ratesValid' : IDL.Bool,
+    'tttiPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'sources' : IDL.Vec(ReferenceSource),
+    'poolId' : PoolId,
+    'unavailable' : IDL.Opt(ReferenceUnavailable),
+  });
+  const ReadingMethod = IDL.Variant({ 'spot' : IDL.Null, 'quote' : IDL.Null });
+  const ReadingStep = IDL.Variant({
+    'metadata' : IDL.Null,
+    'quote' : IDL.Null,
+    'reserve' : IDL.Null,
+    'poolLookup' : IDL.Null,
+    'spotPrice' : IDL.Null,
+  });
+  const ReadingOutcome = IDL.Variant({
+    'ok' : IDL.Record({
+      'method' : ReadingMethod,
+      'counterPerTttiE8' : IDL.Nat,
+    }),
+    'failed' : IDL.Record({
+      'step' : ReadingStep,
+      'detail' : IDL.Opt(IDL.Text),
+    }),
+  });
+  const ReferenceReading = IDL.Record({
+    'counter' : DexToken,
+    'poolCanister' : IDL.Opt(IDL.Principal),
+    'outcome' : ReadingOutcome,
+    'readAt' : Timestamp,
+  });
+  const ReferenceReadingEntry = IDL.Variant({
+    'read' : ReferenceReading,
+    'notReadYet' : IDL.Record({ 'counter' : DexToken }),
+  });
+  const CoverageTokenLine = IDL.Record({
+    'decimals' : IDL.Nat,
+    'rateUsdE8' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'bookValueUsdE8' : IDL.Nat,
+    'avgEntryRateUsdE8' : IDL.Nat,
+    'units' : IDL.Nat,
+    'marketValueUsdE8' : IDL.Opt(IDL.Nat),
+    'dropUsdE8' : IDL.Opt(IDL.Nat),
+  });
+  const ReserveCoverageView = IDL.Record({
+    'redemptionValuePerTtti' : IDL.Opt(IDL.Nat),
+    'coverageE8' : IDL.Opt(IDL.Nat),
+    'requiredUsdE8' : IDL.Nat,
+    'bookValueUsdE8' : IDL.Nat,
+    'circulationOutside' : IDL.Nat,
+    'shortfallUsdE8' : IDL.Nat,
+    'redemptionGapPerTtti' : IDL.Opt(IDL.Nat),
+    'shortfall' : IDL.Bool,
+    'perToken' : IDL.Vec(CoverageTokenLine),
+    'marketValueUsdE8' : IDL.Nat,
+    'coverageBps' : IDL.Opt(IDL.Nat),
+    'dropUsdE8' : IDL.Nat,
+  });
+  const ReserveFillLine = IDL.Record({
+    'decimals' : IDL.Nat,
+    'rateUsdE8' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'coverageValueUsdE8' : IDL.Opt(IDL.Nat),
+    'valueUsdE8' : IDL.Opt(IDL.Nat),
+    'ledgerFee' : IDL.Nat,
+    'approveAmount' : IDL.Opt(IDL.Nat),
+    'coverageApproveAmount' : IDL.Opt(IDL.Nat),
+    'avgEntryRateUsdE8' : IDL.Nat,
+    'coverageAmount' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Opt(IDL.Nat),
+  });
+  const ReserveFillView = IDL.Record({
+    'coverageShortfallUsdE8' : IDL.Nat,
+    'requiredUsdE8' : IDL.Nat,
+    'bookValueUsdE8' : IDL.Nat,
+    'lines' : IDL.Vec(ReserveFillLine),
+    'coverageShortfall' : IDL.Bool,
+    'shortfallUsdE8' : IDL.Nat,
+    'coverageBps' : IDL.Opt(IDL.Nat),
+    'reserveUsdE8' : IDL.Nat,
+  });
+  const ReserveGapView = IDL.Record({
+    'coverageShortfallUsdE8' : IDL.Nat,
+    'requiredUsdE8' : IDL.Nat,
+    'bookValueUsdE8' : IDL.Nat,
+    'circulationOutside' : IDL.Nat,
+    'coverageShortfall' : IDL.Bool,
+    'shortfallUsdE8' : IDL.Nat,
+    'coverageBps' : IDL.Opt(IDL.Nat),
+    'reserveUsdE8' : IDL.Nat,
+  });
+  const ReserveTokenLine = IDL.Record({
+    'rateUsdE8' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'balance' : IDL.Nat,
+    'valueUsdE8' : IDL.Nat,
+  });
+  const LegacyGuaranteeBalance = IDL.Record({
+    'token' : PayToken,
+    'balance' : IDL.Nat,
+  });
+  const ReserveView = IDL.Record({
+    'lentUsdE8' : IDL.Nat,
+    'reservePerTtti' : IDL.Opt(IDL.Nat),
+    'lent' : IDL.Vec(ReserveTokenLine),
+    'requiredUsdE8' : IDL.Nat,
+    'circulationOutside' : IDL.Nat,
+    'shortfallUsdE8' : IDL.Nat,
+    'legacyPending' : IDL.Vec(LegacyGuaranteeBalance),
+    'perToken' : IDL.Vec(ReserveTokenLine),
+    'liquidUsdE8' : IDL.Nat,
+    'invariantHolds' : IDL.Bool,
+    'reserveUsdE8' : IDL.Nat,
+  });
+  const PayTokenStatus = IDL.Record({
+    'decimals' : IDL.Nat8,
+    'token' : PayToken,
+    'ledgerCanisterId' : IDL.Principal,
+    'minimumUsdE8' : IDL.Nat,
+    'feeBps' : IDL.Nat,
+    'priceUsdE8' : IDL.Nat,
+    'ledgerFee' : IDL.Nat,
+    'priceSource' : PriceSource,
+    'priceUsable' : IDL.Bool,
+    'fundsCycles' : IDL.Bool,
+    'priceValidUntil' : Timestamp,
+    'priceFetchedAt' : Timestamp,
+    'treasuryConfigured' : IDL.Bool,
+    'liveRate' : IDL.Opt(IDL.Nat),
+    'symbol' : IDL.Text,
+  });
+  const SaleStatus = IDL.Record({
     'minPurchase' : IDL.Nat,
     'tokenPriceUsd' : IDL.Nat,
     'salesPaused' : IDL.Bool,
-    'fallbackRate' : IDL.Nat,
     'priceUsdE8' : IDL.Nat,
-    'fallbackEnabled' : IDL.Bool,
     'sold' : IDL.Nat,
     'reserved' : IDL.Nat,
+    'cyclesFeeBps' : IDL.Nat,
+    'payTokens' : IDL.Vec(PayTokenStatus),
+    'totalSupply' : IDL.Nat,
     'priceSource' : PriceSource,
+    'available' : IDL.Nat,
     'complete' : IDL.Bool,
-    'transfersFrozen' : IDL.Bool,
+    'priceUsable' : IDL.Bool,
+    'mintEnded' : IDL.Bool,
+    'feeAccountBalance' : IDL.Nat,
+    'priceValidUntil' : Timestamp,
+    'remainderE8s' : IDL.Nat,
+    'priceFetchedAt' : Timestamp,
     'liveRate' : IDL.Opt(IDL.Nat),
-    'remaining' : IDL.Nat,
-    'allocation' : IDL.Nat,
+    'maxSupply' : IDL.Nat,
+    'mintableRemaining' : IDL.Nat,
   });
-  const TreasuryMode = IDL.Variant({ 'auto' : IDL.Null, 'manual' : IDL.Null });
-  const PublicTreasuryInfo = IDL.Record({
-    'mode' : TreasuryMode,
-    'icpAccount' : Account,
-    'marginBps' : IDL.Nat,
+  const SetAsideView = IDL.Record({
+    'token' : PayToken,
+    'totalReceived' : IDL.Nat,
+    'lastInjectionAt' : IDL.Opt(Timestamp),
+    'thresholdUsdE8' : IDL.Nat,
+    'valueUsdE8' : IDL.Opt(IDL.Nat),
+    'totalInjected' : IDL.Nat,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'amount' : IDL.Nat,
   });
-  const TokenResult = IDL.Variant({
-    'Ok' : TokenDescriptor,
-    'Err' : WalletError,
+  const SettlementStatus = IDL.Variant({
+    'toReview' : IDL.Null,
+    'sent' : IDL.Vec(IDL.Nat),
+    'sending' : IDL.Null,
+    'pendingWallet' : IDL.Null,
+    'failed' : IDL.Text,
   });
-  const TreasuryConfig = IDL.Record({
-    'mode' : TreasuryMode,
-    'rate' : IDL.Nat,
-    'icpAccount' : Account,
-    'marginBps' : IDL.Nat,
+  const OwnerSendStatus = IDL.Variant({
+    'pending' : IDL.Null,
+    'sent' : IDL.Nat,
+    'needsReview' : IDL.Null,
+    'failed' : IDL.Text,
   });
-  const TreasuryState = IDL.Record({
-    'mode' : TreasuryMode,
-    'rate' : IDL.Nat,
-    'icpBalance' : IDL.Nat,
-    'liveRate' : IDL.Opt(IDL.Nat),
+  const SettlementLegPurpose = IDL.Variant({
+    'feePending' : IDL.Null,
+    'ownerAccumulated' : IDL.Null,
+    'feeLegacy' : IDL.Null,
+    'ownerMintTreasury' : IDL.Null,
+  });
+  const SettlementLegView = IDL.Record({
+    'status' : OwnerSendStatus,
+    'destination' : Account,
+    'memoText' : IDL.Text,
+    'block' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Nat,
+    'purpose' : SettlementLegPurpose,
+  });
+  const TokenSettlementView = IDL.Record({
+    'ownerAmount' : IDL.Nat,
+    'status' : SettlementStatus,
+    'completedAt' : IDL.Opt(Timestamp),
+    'feeAmount' : IDL.Nat,
+    'startedAt' : IDL.Opt(Timestamp),
+    'destination' : IDL.Opt(Account),
+    'token' : PayToken,
+    'legs' : IDL.Vec(SettlementLegView),
+    'lastError' : IDL.Opt(IDL.Text),
+  });
+  const SettlementStatusResult = IDL.Variant({
+    'ok' : IDL.Vec(TokenSettlementView),
+    'err' : TreasuryError,
+  });
+  const TechnicalDetails = IDL.Record({
+    'decimals' : IDL.Nat8,
+    'minPurchase' : IDL.Nat,
+    'tokenPriceUsd' : IDL.Nat,
+    'excessPaymentHandling' : IDL.Text,
+    'controllers' : IDL.Opt(IDL.Vec(IDL.Principal)),
+    'ledgerCanisterId' : IDL.Principal,
+    'moduleHash' : IDL.Opt(IDL.Text),
+    'standards' : IDL.Vec(IDL.Text),
+    'cyclesFeeBps' : IDL.Nat,
+    'payTokens' : IDL.Vec(PayTokenStatus),
+    'totalSupply' : IDL.Nat,
+    'reserveFloorE8s' : IDL.Nat,
+    'transferFee' : IDL.Nat,
+    'legacyBlockBoundary' : IDL.Nat,
+    'tokenSymbol' : IDL.Text,
+    'roundingRule' : IDL.Text,
+    'feeAccountBalance' : IDL.Nat,
+    'reserveRule' : IDL.Text,
+    'tokenName' : IDL.Text,
+    'icpLedgerCanisterId' : IDL.Principal,
+    'smallestUnit' : IDL.Nat,
+    'ckbtcMinterId' : IDL.Principal,
+    'oracleSources' : IDL.Vec(IDL.Text),
+    'maxSupply' : IDL.Nat,
+    'feeAccount' : Account,
+    'deliveryOrder' : IDL.Text,
+    'maxRateAgeSeconds' : IDL.Nat,
+    'canisterInfoFetchedAt' : IDL.Opt(IDL.Int),
+    'refreshPolicy' : IDL.Text,
+    'cyclesReserveAccount' : Account,
+  });
+  const SecondSourceObservation = IDL.Record({
+    'fetchedAt' : Timestamp,
+    'source' : PriceSource,
+    'usdE8' : IDL.Nat,
+  });
+  const TokenPrice = IDL.Record({
+    'lastSuccessAt' : IDL.Opt(Timestamp),
+    'token' : PayToken,
+    'fetchedAt' : Timestamp,
+    'source' : PriceSource,
+    'usable' : IDL.Bool,
+    'pair' : IDL.Text,
+    'secondSource' : IDL.Opt(SecondSourceObservation),
+    'usdE8' : IDL.Nat,
+    'lastError' : IDL.Opt(PriceError),
+    'validUntil' : Timestamp,
+  });
+  const TreasuryConfig = IDL.Record({ 'icpAccount' : Account });
+  const SweepStatus = IDL.Variant({
+    'notStarted' : IDL.Null,
+    'completed' : IDL.Null,
+    'toppingUpReserve' : IDL.Null,
+    'sending' : IDL.Null,
+  });
+  const SweepTokenStatus = IDL.Variant({
+    'pending' : IDL.Null,
+    'sent' : IDL.Nat,
+    'nothingToSend' : IDL.Null,
+    'waitingDestination' : IDL.Null,
+    'sending' : IDL.Nat,
+  });
+  const SweepToken = IDL.Record({
+    'status' : SweepTokenStatus,
+    'token' : PayToken,
+    'balance' : IDL.Opt(IDL.Nat),
+  });
+  const TreasurySweepView = IDL.Record({
+    'status' : SweepStatus,
+    'completedAt' : IDL.Opt(Timestamp),
+    'startedAt' : IDL.Opt(Timestamp),
+    'reserveTopUpBlock' : IDL.Opt(IDL.Nat),
+    'reserveTopUpE8s' : IDL.Nat,
+    'tokens' : IDL.Vec(SweepToken),
+    'reserveTopUpMemo' : IDL.Opt(IDL.Text),
+  });
+  const PurchaseTrace = IDL.Record({
+    'n' : IDL.Nat,
+    'token' : PayToken,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'reserved' : IDL.Nat,
+    'buyer' : IDL.Principal,
+    'created_at_time' : IDL.Nat64,
+    'amount' : IDL.Nat,
+  });
+  const TopUpTransferRequest = IDL.Record({
+    'to' : Account,
+    'fee' : IDL.Nat,
+    'from_subaccount' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'amount' : IDL.Nat,
+  });
+  const TopUpOutcome = IDL.Variant({
+    'pending' : IDL.Null,
+    'unknown' : IDL.Null,
+    'failed' : IDL.Text,
+    'succeeded' : IDL.Nat,
+  });
+  const TopUpAttempt = IDL.Record({
+    'request' : TopUpTransferRequest,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'createdAt' : Timestamp,
+    'sends' : IDL.Nat,
+    'blockIndex' : IDL.Opt(IDL.Nat),
+    'needsReview' : IDL.Bool,
+    'lastError' : IDL.Opt(IDL.Text),
+    'created_at_time' : IDL.Nat64,
+    'amount' : IDL.Nat,
+    'outcome' : TopUpOutcome,
+  });
+  const ReservedReconciliation = IDL.Record({
+    'by' : IDL.Principal,
+    'reconciledAt' : IDL.Int,
+    'previousReserved' : IDL.Nat,
+  });
+  const UpgradeReadiness = IDL.Record({
+    'reserveLockBusy' : IDL.Bool,
+    'purchasesInFlightCount' : IDL.Nat,
+    'salesPaused' : IDL.Bool,
+    'dexReady' : IDL.Bool,
+    'dexPauseReason' : IDL.Opt(PauseReason),
+    'mintFeeClaimsInFlight' : IDL.Vec(IDL.Nat),
+    'openTraceCount' : IDL.Nat,
+    'dexOperationsInFlight' : IDL.Vec(IDL.Text),
+    'settlementsInFlight' : IDL.Vec(IDL.Text),
+    'reserved' : IDL.Nat,
+    'redemptionsInFlight' : IDL.Vec(IDL.Text),
+    'lastReserveCheckStatus' : IDL.Opt(ReserveStatus),
+    'ownerSendsInFlight' : IDL.Vec(IDL.Nat),
+    'purchasesInFlight' : IDL.Vec(IDL.Principal),
+    'redemptionsInFlightCount' : IDL.Nat,
+    'btcLockHeld' : IDL.Bool,
+    'sweepStatus' : SweepStatus,
+    'bonusClaimsInFlight' : IDL.Vec(IDL.Nat),
+    'openTraces' : IDL.Vec(PurchaseTrace),
+    'dexPaused' : IDL.Bool,
+    'revenueSendsInFlight' : IDL.Vec(IDL.Nat),
+    'protocolFeeLocks' : IDL.Vec(IDL.Text),
+    'unresolvedShortfallCount' : IDL.Nat,
+    'pendingTopUp' : IDL.Opt(TopUpAttempt),
+    'injectionsInFlight' : IDL.Vec(IDL.Nat),
+    'lastReconciliation' : IDL.Opt(ReservedReconciliation),
+    'dcSendsInFlight' : IDL.Vec(IDL.Nat),
+    'lastReserveCheckAt' : IDL.Opt(IDL.Int),
+  });
+  const BlockIndex = IDL.Nat;
+  const GetAccountTransactionsArgs = IDL.Record({
+    'max_results' : IDL.Nat,
+    'start' : IDL.Opt(BlockIndex),
+    'account' : Account,
+  });
+  const Tokens = IDL.Nat;
+  const IndexBurn = IDL.Record({
+    'fee' : IDL.Opt(IDL.Nat),
+    'from' : Account,
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : Tokens,
+    'spender' : IDL.Opt(Account),
+  });
+  const IndexMint = IDL.Record({
+    'to' : Account,
+    'fee' : IDL.Opt(IDL.Nat),
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : Tokens,
+  });
+  const IndexApprove = IDL.Record({
+    'fee' : IDL.Opt(Tokens),
+    'from' : Account,
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : Tokens,
+    'expected_allowance' : IDL.Opt(Tokens),
+    'expires_at' : IDL.Opt(IDL.Nat64),
+    'spender' : Account,
+  });
+  const IndexAuthorizedBurn = IDL.Record({
+    'from' : Account,
+    'mthd' : IDL.Opt(IDL.Text),
+    'caller' : IDL.Opt(IDL.Principal),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : IDL.Nat,
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const IndexAuthorizedMint = IDL.Record({
+    'to' : Account,
+    'mthd' : IDL.Opt(IDL.Text),
+    'caller' : IDL.Opt(IDL.Principal),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : IDL.Nat,
+    'reason' : IDL.Opt(IDL.Text),
+  });
+  const IndexFeeCollector = IDL.Record({
+    'ts' : IDL.Opt(IDL.Nat64),
+    'mthd' : IDL.Opt(IDL.Text),
+    'fee_collector' : IDL.Opt(Account),
+    'caller' : IDL.Opt(IDL.Principal),
+  });
+  const IndexTransfer = IDL.Record({
+    'to' : Account,
+    'fee' : IDL.Opt(Tokens),
+    'from' : Account,
+    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+    'created_at_time' : IDL.Opt(IDL.Nat64),
+    'amount' : Tokens,
+    'spender' : IDL.Opt(Account),
+  });
+  const IndexTransaction = IDL.Record({
+    'burn' : IDL.Opt(IndexBurn),
+    'kind' : IDL.Text,
+    'mint' : IDL.Opt(IndexMint),
+    'approve' : IDL.Opt(IndexApprove),
+    'authorized_burn' : IDL.Opt(IndexAuthorizedBurn),
+    'authorized_mint' : IDL.Opt(IndexAuthorizedMint),
+    'fee_collector' : IDL.Opt(IndexFeeCollector),
+    'timestamp' : IDL.Nat64,
+    'transfer' : IDL.Opt(IndexTransfer),
+  });
+  const TransactionWithId = IDL.Record({
+    'id' : BlockIndex,
+    'transaction' : IndexTransaction,
+  });
+  const GetTransactions = IDL.Record({
+    'balance' : Tokens,
+    'transactions' : IDL.Vec(TransactionWithId),
+    'oldest_tx_id' : IDL.Opt(BlockIndex),
+  });
+  const GetTransactionsErr = IDL.Record({ 'message' : IDL.Text });
+  const GetTransactionsResult = IDL.Variant({
+    'Ok' : GetTransactions,
+    'Err' : GetTransactionsErr,
   });
   const FeeBounds = IDL.Record({ 'max' : IDL.Nat, 'min' : IDL.Nat });
   const SupportedStandard = IDL.Record({ 'url' : IDL.Text, 'name' : IDL.Text });
@@ -898,29 +8005,39 @@ export const idlFactory = ({ IDL }) => {
     'fee' : IDL.Opt(IDL.Nat),
     'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
     'from_subaccount' : IDL.Opt(Subaccount),
-    'created_at_time' : IDL.Opt(Timestamp),
+    'created_at_time' : IDL.Opt(Timestamp__15),
     'amount' : IDL.Nat,
   });
-  const TransferResult__1 = IDL.Variant({
-    'Ok' : IDL.Nat,
-    'Err' : TransferError,
+  const TransferError = IDL.Variant({
+    'GenericError' : IDL.Record({
+      'message' : IDL.Text,
+      'error_code' : IDL.Nat,
+    }),
+    'TemporarilyUnavailable' : IDL.Null,
+    'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
+    'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
+    'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
+    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
+    'TooOld' : IDL.Null,
+    'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
   });
+  const TransferResult = IDL.Variant({ 'Ok' : IDL.Nat, 'Err' : TransferError });
   const AllowanceArgs = IDL.Record({
     'account' : Account,
     'spender' : Account,
   });
   const Allowance = IDL.Record({
     'allowance' : IDL.Nat,
-    'expires_at' : IDL.Opt(Timestamp),
+    'expires_at' : IDL.Opt(Timestamp__15),
   });
   const ApproveArgs = IDL.Record({
     'fee' : IDL.Opt(IDL.Nat),
     'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
     'from_subaccount' : IDL.Opt(Subaccount),
-    'created_at_time' : IDL.Opt(Timestamp),
+    'created_at_time' : IDL.Opt(Timestamp__15),
     'amount' : IDL.Nat,
     'expected_allowance' : IDL.Opt(IDL.Nat),
-    'expires_at' : IDL.Opt(Timestamp),
+    'expires_at' : IDL.Opt(Timestamp__15),
     'spender' : Account,
   });
   const ApproveError = IDL.Variant({
@@ -930,12 +8047,12 @@ export const idlFactory = ({ IDL }) => {
     }),
     'TemporarilyUnavailable' : IDL.Null,
     'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
-    'ExpiredFrom' : IDL.Record({ 'ledger_time' : Timestamp }),
+    'ExpiredFrom' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
     'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
     'AllowanceChanged' : IDL.Record({ 'current_allowance' : IDL.Nat }),
-    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
+    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
     'TooOld' : IDL.Null,
-    'Expired' : IDL.Record({ 'ledger_time' : Timestamp }),
+    'Expired' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
     'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
   });
   const ApproveResult = IDL.Variant({ 'Ok' : IDL.Nat, 'Err' : ApproveError });
@@ -945,7 +8062,7 @@ export const idlFactory = ({ IDL }) => {
     'spender_subaccount' : IDL.Opt(Subaccount),
     'from' : Account,
     'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
-    'created_at_time' : IDL.Opt(Timestamp),
+    'created_at_time' : IDL.Opt(Timestamp__15),
     'amount' : IDL.Nat,
   });
   const TransferFromError = IDL.Variant({
@@ -958,7 +8075,7 @@ export const idlFactory = ({ IDL }) => {
     'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
     'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
     'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
-    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp }),
+    'CreatedInFuture' : IDL.Record({ 'ledger_time' : Timestamp__15 }),
     'TooOld' : IDL.Null,
     'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
   });
@@ -1008,35 +8125,909 @@ export const idlFactory = ({ IDL }) => {
     'url' : IDL.Text,
     'block_type' : IDL.Text,
   });
-  const MintResult = IDL.Variant({ 'Ok' : IDL.Nat, 'Err' : TransferError });
-  const PreparedTransfer = IDL.Record({
-    'to' : Account,
-    'fee' : IDL.Nat,
-    'from' : Account,
-    'memo' : IDL.Opt(IDL.Vec(IDL.Nat8)),
+  const LendResult = IDL.Record({
+    'lentTtti' : IDL.Nat,
+    'positionIds' : IDL.Vec(IDL.Nat),
+  });
+  const Result_31 = IDL.Variant({ 'ok' : LendResult, 'err' : LoanError });
+  const Prepared = IDL.Record({
+    'q' : IDL.Nat,
+    'creator' : IDL.Nat,
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'pooledTtti' : IDL.Nat,
+    'dust' : IDL.Nat,
+    'lockedTtti' : IDL.Nat,
+    'lockedToken' : IDL.Nat,
+    'rateSource' : PriceSource,
+    'payUsdE8' : IDL.Nat,
+    'ledgerFee' : IDL.Nat,
+    'guarantee' : IDL.Nat,
+    'positionToken' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'handTtti' : IDL.Nat,
+    'validUntil' : IDL.Int,
+  });
+  const CoreArgs = IDL.Record({
+    'p' : Prepared,
+    'expectedShares' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'mintId' : MintId,
+    'deadline' : IDL.Opt(IDL.Int),
+    'paymentBlock' : IDL.Nat,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'payer' : IDL.Principal,
+    'slippage' : IDL.Nat,
+  });
+  const LiquidityMintResult = IDL.Record({
+    'zap' : IDL.Opt(ZapSwap),
+    'lockedTttiAmount' : IDL.Nat,
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'lockedTokenAmount' : IDL.Nat,
+    'shares' : IDL.Nat,
+    'owner' : IDL.Principal,
     'createdAt' : Timestamp,
-    'ledger' : IDL.Principal,
+    'mintId' : MintId,
+    'paymentBlock' : IDL.Nat,
+    'reserveToken' : PayToken,
+    'totalPaid' : IDL.Nat,
+    'positionId' : IDL.Opt(PositionId),
+    'reserveAmount' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+    'guaranteeAmount' : IDL.Nat,
+    'priceAfter' : PoolPrice,
+    'tttiAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'lockedPositionId' : IDL.Opt(PositionId),
+    'handTttiAmount' : IDL.Nat,
+    'positionTttiAmount' : IDL.Nat,
+    'freePositionId' : IDL.Opt(PositionId),
+    'positionTokenAmount' : IDL.Nat,
+    'priceBefore' : PoolPrice,
+    'creatorAmount' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const HistoryFilter = IDL.Variant({
+    'all' : IDL.Null,
+    'revenueSent' : IDL.Null,
+    'destination' : IDL.Null,
+    'swap' : IDL.Null,
+    'liquidity' : IDL.Null,
+    'reserveTopUp' : IDL.Null,
+    'mintDeposit' : IDL.Null,
+    'redemption' : IDL.Null,
+    'refund' : IDL.Null,
+  });
+  const HistoryToken = IDL.Variant({
+    'icp' : IDL.Null,
+    'tttiT' : IDL.Null,
+    'ckbtc' : IDL.Null,
+    'cketh' : IDL.Null,
+    'ckusdc' : IDL.Null,
+    'ckusdt' : IDL.Null,
+  });
+  const HistoryKind = IDL.Variant({
+    'revenueSent' : IDL.Null,
+    'destination' : IDL.Null,
+    'swap' : IDL.Null,
+    'liquidity' : IDL.Null,
+    'reserveTopUp' : IDL.Null,
+    'mintDeposit' : IDL.Null,
+    'redemption' : IDL.Null,
+    'refund' : IDL.Null,
+  });
+  const HistoryRow = IDL.Record({
+    'id' : IDL.Text,
+    'status' : IDL.Text,
+    'token' : IDL.Opt(HistoryToken),
+    'kind' : HistoryKind,
+    'memo' : IDL.Opt(IDL.Text),
+    'detail' : IDL.Text,
+    'counterparty' : IDL.Opt(IDL.Text),
+    'timestamp' : IDL.Int,
+    'block' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Opt(IDL.Nat),
+  });
+  const HistoryPage = IDL.Record({
+    'total' : IDL.Nat,
+    'offset' : IDL.Nat,
+    'limit' : IDL.Nat,
+    'items' : IDL.Vec(HistoryRow),
+  });
+  const HistoryError = IDL.Variant({ 'notAdmin' : IDL.Null });
+  const HistoryResult = IDL.Variant({
+    'ok' : HistoryPage,
+    'err' : HistoryError,
+  });
+  const CreatorSetAside = IDL.Record({
+    'token' : PayToken,
+    'mintId' : MintId,
     'amount' : IDL.Nat,
   });
-  const TransferResult = IDL.Variant({
-    'Ok' : PreparedTransfer,
-    'Err' : WalletError,
+  const CyclesFeeSettlement = IDL.Record({
+    'n' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'attempt' : DexTransferAttempt,
+    'createdAt' : Timestamp,
+    'grossE8s' : IDL.Nat,
+    'netE8s' : IDL.Nat,
   });
-  const ExactQuote = IDL.Record({
-    'priceStale' : IDL.Bool,
-    'protectionBps' : IDL.Nat,
-    'usedFallback' : IDL.Bool,
-    'priceUsdE8' : IDL.Nat,
-    'icpCostE8s' : IDL.Nat,
-    'maxIcpE8s' : IDL.Nat,
+  const FeeSplitSource = IDL.Variant({
+    'mint' : IDL.Null,
+    'buyback' : IDL.Null,
+  });
+  const FeeSplit = IDL.Record({ 'creator' : IDL.Nat, 'cyclesE8s' : IDL.Nat });
+  const FeeSplitRow = IDL.Record({
+    'id' : IDL.Nat,
+    'source' : FeeSplitSource,
+    'split' : FeeSplit,
+  });
+  const DcBatchStatus = IDL.Variant({
+    'sent' : IDL.Nat,
+    'nothingToConvert' : IDL.Null,
+    'sending' : IDL.Null,
+    'needsReview' : IDL.Null,
+    'failed' : IDL.Text,
+    'waitingPriceDeviation' : IDL.Null,
+  });
+  const DcTrigger = IDL.Variant({ 'threshold' : IDL.Null, 'daily' : IDL.Null });
+  const DcLeg = IDL.Record({
+    'deviationBps' : IDL.Nat,
+    'amountIn' : IDL.Nat,
+    'tokenSymbol' : IDL.Text,
+    'executionIcpOutE8s' : IDL.Nat,
+    'converted' : IDL.Bool,
+    'referenceIcpOutE8s' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const DcBatch = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'toBonusE8s' : IDL.Nat,
+    'status' : DcBatchStatus,
+    'trigger' : DcTrigger,
+    'legs' : IDL.Vec(DcLeg),
+    'toCyclesE8s' : IDL.Nat,
+  });
+  const SweepSource = IDL.Variant({
+    'userDeposit' : IDL.Principal,
+    'pool' : IDL.Nat,
+  });
+  const SweepTransferView = IDL.Record({
+    'n' : IDL.Nat,
+    'to' : Account__3,
+    'fee' : IDL.Nat,
+    'status' : DexTransferStatus,
+    'token' : DexToken,
+    'createdAtTimeNs' : IDL.Nat64,
+    'attempt' : IDL.Nat,
+    'source' : SweepSource,
+    'from' : Account__3,
+    'recordedAt' : IDL.Int,
+    'memoText' : IDL.Text,
+    'sends' : IDL.Nat,
+    'ledgerBalance' : IDL.Nat,
+    'lastError' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat,
+  });
+  const Page = IDL.Record({
+    'items' : IDL.Vec(SweepTransferView),
+    'nextCursor' : IDL.Opt(IDL.Nat),
+  });
+  const InjectionStatus = IDL.Variant({
+    'completed' : IDL.Null,
+    'addingLiquidity' : IDL.Null,
+    'swapping' : IDL.Null,
+    'needsReview' : IDL.Null,
+    'failed' : IDL.Text,
+  });
+  const SwapVenue = IDL.Variant({
+    'native' : PoolId,
+    'icpswap' : IDL.Principal,
+  });
+  const LiquidityInjection = IDL.Record({
+    'id' : IDL.Nat,
+    'status' : InjectionStatus,
+    'minTttiOut' : IDL.Nat,
+    'startedAt' : Timestamp,
+    'token' : PayToken,
+    'venue' : SwapVenue,
+    'amountIn' : IDL.Nat,
+    'error' : IDL.Opt(IDL.Text),
+    'updatedAt' : Timestamp,
+    'tttiReceived' : IDL.Nat,
+    'pairAmountIn' : IDL.Nat,
+    'used0' : IDL.Nat,
+    'used1' : IDL.Nat,
+    'swapAmountIn' : IDL.Nat,
+    'liquidityShares' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const InjectionPage = IDL.Record({
+    'total' : IDL.Nat,
+    'offset' : IDL.Nat,
+    'items' : IDL.Vec(LiquidityInjection),
+  });
+  const MintPoolOption = IDL.Record({
+    'depthUsdE8' : IDL.Opt(IDL.Nat),
+    'feeBps' : IDL.Nat,
+    'gapBps' : IDL.Opt(IDL.Int),
+    'recommended' : IDL.Bool,
+    'noIndependentReference' : IDL.Bool,
+    'referencePrice' : ConsolidatedMintPrice,
+    'price' : PoolPrice,
+    'poolId' : PoolId,
+  });
+  const MintPoolList = IDL.Record({
+    'consolidatedPrice' : ConsolidatedMintPrice,
+    'token' : PayToken,
+    'computedAt' : Timestamp,
+    'recommendedPoolId' : IDL.Opt(PoolId),
+    'pools' : IDL.Vec(MintPoolOption),
+  });
+  const Result_30 = IDL.Variant({
+    'ok' : IDL.Vec(Contact),
+    'err' : AddressBookError,
+  });
+  const RedemptionId = IDL.Nat;
+  const Redemption = IDL.Record({
+    'id' : RedemptionId,
+    'status' : DexTransferStatus,
+    'rateUsdE8' : IDL.Opt(IDL.Nat),
+    'token' : PayToken,
+    'netAmount' : IDL.Nat,
+    'owner' : IDL.Principal,
+    'createdAt' : Timestamp,
+    'thirdPartyFee' : IDL.Nat,
+    'account' : Account,
     'tttiAmount' : IDL.Nat,
+    'tttiPullBlock' : IDL.Opt(IDL.Nat),
+    'payout' : DexTransferAttempt,
   });
-  const ExactQuoteResult = IDL.Variant({
-    'Ok' : ExactQuote,
-    'Err' : PurchaseError,
+  const OwnerSendSource = IDL.Variant({
+    'mint' : IDL.Nat,
+    'treasurySweep' : IDL.Null,
+    'withdrawal' : IDL.Record({
+      'by' : IDL.Principal,
+      'from' : TreasurySource,
+    }),
+    'accumulated' : IDL.Null,
+    'settlement' : IDL.Record({ 'from' : TreasurySource }),
   });
+  const OwnerSendView = IDL.Record({
+    'id' : IDL.Nat,
+    'fee' : IDL.Opt(IDL.Nat),
+    'status' : OwnerSendStatus,
+    'destination' : Account,
+    'token' : PayToken,
+    'createdAtTimeNs' : IDL.Nat64,
+    'attempt' : IDL.Nat,
+    'source' : OwnerSendSource,
+    'createdAt' : Timestamp,
+    'memoText' : IDL.Text,
+    'sends' : IDL.Nat,
+    'updatedAt' : Timestamp,
+    'block' : IDL.Opt(IDL.Nat),
+    'lastError' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat,
+  });
+  const OwnerSendPage = IDL.Record({
+    'total' : IDL.Nat,
+    'offset' : IDL.Nat,
+    'items' : IDL.Vec(OwnerSendView),
+  });
+  const PermanentLogPage = IDL.Record({
+    'total' : IDL.Nat,
+    'entries' : IDL.Vec(PermanentLogEntry),
+  });
+  const CollectState = IDL.Variant({
+    'confirmed' : IDL.Null,
+    'unknown' : IDL.Null,
+  });
+  const TransferReview = IDL.Record({
+    'fee' : IDL.Opt(IDL.Nat),
+    'destination' : IDL.Opt(Account),
+    'token' : DexToken,
+    'createdAtTimeNs' : IDL.Opt(IDL.Nat64),
+    'memoHex' : IDL.Opt(IDL.Text),
+    'kind' : TransferKind,
+    'memoText' : IDL.Opt(IDL.Text),
+    'sends' : IDL.Nat,
+    'depositIndex' : IDL.Opt(IDL.Nat),
+    'block' : IDL.Opt(IDL.Nat),
+    'buyer' : IDL.Opt(IDL.Principal),
+    'lastError' : IDL.Opt(IDL.Text),
+    'purchaseId' : IDL.Nat,
+    'amount' : IDL.Nat,
+    'outcome' : IDL.Opt(AttemptOutcome),
+    'refundPurpose' : IDL.Opt(BtcRefundPurpose),
+    'collect' : IDL.Opt(CollectState),
+    'conversionId' : IDL.Opt(IDL.Nat),
+  });
+  const ReviewFilter = IDL.Record({
+    'token' : IDL.Opt(DexToken),
+    'kinds' : IDL.Vec(TransferKind),
+  });
+  const WithdrawalView = IDL.Record({
+    'id' : IDL.Nat,
+    'fee' : IDL.Nat,
+    'status' : OwnerSendStatus,
+    'destination' : Account,
+    'token' : PayToken,
+    'createdAtTimeNs' : IDL.Nat64,
+    'attempt' : IDL.Nat,
+    'source' : TreasurySource,
+    'createdAt' : Timestamp,
+    'memoText' : IDL.Text,
+    'sends' : IDL.Nat,
+    'updatedAt' : Timestamp,
+    'block' : IDL.Opt(IDL.Nat),
+    'lastError' : IDL.Opt(IDL.Text),
+    'amount' : IDL.Nat,
+    'requestedBy' : IDL.Principal,
+  });
+  const WithdrawalPage = IDL.Record({
+    'total' : IDL.Nat,
+    'offset' : IDL.Nat,
+    'items' : IDL.Vec(WithdrawalView),
+  });
+  const WithdrawalPageResult = IDL.Variant({
+    'ok' : WithdrawalPage,
+    'err' : TreasuryError,
+  });
+  const ListSubaccountsArgs = IDL.Record({
+    'owner' : IDL.Principal,
+    'start' : IDL.Opt(Subaccount),
+  });
+  const MintArgs = IDL.Record({
+    'token' : PayToken,
+    'slippageBps' : IDL.Opt(IDL.Nat),
+    'maxPayAmount' : IDL.Nat,
+    'recipient' : IDL.Opt(IDL.Principal),
+    'deadline' : Timestamp,
+    'quantity' : Quantity,
+    'targetPoolId' : IDL.Opt(PoolId),
+    'choice' : RemainderChoice,
+  });
+  const Result_29 = IDL.Variant({
+    'ok' : LiquidityMintResult,
+    'err' : LiquidityMintError,
+  });
+  const Auction = IDL.Record({
+    'id' : AuctionId,
+    'blockSale' : IDL.Bool,
+    'lotSizeE8s' : IDL.Nat,
+    'closesAt' : Timestamp,
+    'remainderE8s' : IDL.Nat,
+    'openedAt' : Timestamp,
+  });
+  const OpenAuctionError = IDL.Variant({
+    'alreadyOpen' : IDL.Null,
+    'emptyLot' : IDL.Null,
+    'paused' : IDL.Null,
+  });
+  const Result_28 = IDL.Variant({ 'ok' : Auction, 'err' : OpenAuctionError });
+  const PayoutError = IDL.Variant({
+    'nothingToPay' : IDL.Null,
+    'payoutInProgress' : IDL.Null,
+    'noWallet' : IDL.Null,
+    'belowFee' : IDL.Record({ 'fee' : IDL.Nat, 'held' : IDL.Nat }),
+    'paused' : IDL.Null,
+  });
+  const PayoutResult = IDL.Variant({
+    'ok' : CreatorPayoutView,
+    'err' : PayoutError,
+  });
+  const BidError = IDL.Variant({
+    'tooManyBids' : IDL.Record({ 'maximum' : IDL.Nat }),
+    'poolChoiceOnly' : IDL.Null,
+    'insufficientFunds' : IDL.Record({
+      'balance' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'quantityBelowMinimum' : IDL.Record({ 'minimum' : IDL.Nat }),
+    'invalidPrice' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'rateUnavailable' : IDL.Record({ 'token' : PayToken }),
+    'ledgerError' : IDL.Text,
+    'wholeLotRequired' : IDL.Record({ 'lotSizeE8s' : IDL.Nat }),
+    'depositBelowLedgerFee' : IDL.Record({
+      'fee' : IDL.Nat,
+      'deposited' : IDL.Nat,
+    }),
+    'allowanceInsufficient' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'noOpenAuction' : IDL.Null,
+    'bidInProgress' : IDL.Null,
+    'depositBelowRequired' : IDL.Record({
+      'deposited' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'paused' : IDL.Null,
+    'priceBelowMinimum' : IDL.Record({
+      'bidUsdE8' : IDL.Opt(IDL.Nat),
+      'minimumUsdE8' : IDL.Nat,
+    }),
+  });
+  const Result_27 = IDL.Variant({ 'ok' : Bid, 'err' : BidError });
+  const AddLiquidityQuoteArgs = IDL.Record({
+    'slippageBps' : IDL.Opt(IDL.Nat),
+    'side' : PoolSide,
+    'counterAmount' : IDL.Opt(IDL.Nat),
+    'amount' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const ReferenceCheck = IDL.Record({
+    'withinBand' : IDL.Bool,
+    'expected' : IDL.Opt(Ratio),
+    'deviationBps' : IDL.Opt(IDL.Nat),
+    'toleranceBps' : IDL.Nat,
+    'applicable' : IDL.Bool,
+    'unavailable' : IDL.Opt(ReferenceUnavailable),
+  });
+  const AddLiquidityQuote = IDL.Record({
+    'slippageBps' : IDL.Nat,
+    'shares' : IDL.Nat,
+    'gaugeAfter' : UsdGauge,
+    'lockedShares' : IDL.Nat,
+    'counterSide' : PoolSide,
+    'opensPool' : IDL.Bool,
+    'isFirstDeposit' : IDL.Bool,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'totalSharesAfter' : IDL.Nat,
+    'depthAfterUsdE8' : IDL.Opt(IDL.Nat),
+    'counterAmount' : IDL.Nat,
+    'poolId' : PoolId,
+    'referenceCheck' : ReferenceCheck,
+  });
+  const Result_26 = IDL.Variant({
+    'ok' : AddLiquidityQuote,
+    'err' : AddLiquidityError,
+  });
+  const DepositQuote = IDL.Record({
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'positionAmount' : IDL.Nat,
+    'choicePooledAmount' : IDL.Nat,
+    'handE8s' : IDL.Nat,
+    'choicePayment' : IDL.Nat,
+    'conversionBuffer' : IDL.Nat,
+    'reserveToken' : PayToken,
+    'conversionApplies' : IDL.Bool,
+    'reserveAmount' : IDL.Nat,
+    'mShareE6' : IDL.Nat,
+    'required' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'creatorAmount' : IDL.Nat,
+    'payment' : IDL.Nat,
+    'lockedAmount' : IDL.Nat,
+  });
+  const Result_25 = IDL.Variant({ 'ok' : DepositQuote, 'err' : BidError });
+  const ReservePayoutLine = IDL.Record({
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'netAmount' : IDL.Nat,
+    'valueUsdE8' : IDL.Nat,
+    'ledgerFee' : IDL.Nat,
+    'netValueUsdE8' : IDL.Nat,
+    'amount' : IDL.Nat,
+  });
+  const BorrowQuote = IDL.Record({
+    'liquidationDebtUsdE8' : IDL.Nat,
+    'debtAfterUsdE8' : IDL.Nat,
+    'netPayoutUsdE8' : IDL.Nat,
+    'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+    'tttiFee' : IDL.Nat,
+    'rateBps' : IDL.Nat,
+    'walletTtti' : IDL.Nat,
+    'collateralToAdd' : IDL.Nat,
+    'liquidationPriceUsdE8' : IDL.Opt(IDL.Nat),
+    'collateralAfter' : IDL.Nat,
+    'debtBeforeUsdE8' : IDL.Nat,
+    'ratioAfterBps' : IDL.Nat,
+    'payouts' : IDL.Vec(ReservePayoutLine),
+    'maxBorrowUsdE8' : IDL.Nat,
+  });
+  const Result_24 = IDL.Variant({ 'ok' : BorrowQuote, 'err' : LoanError });
+  const ReserveRedeemRule = IDL.Variant({
+    'reserveShare' : IDL.Null,
+    'parity' : IDL.Null,
+  });
+  const RedeemQuote = IDL.Record({
+    'parityUsdE8' : IDL.Nat,
+    'tttiAllowanceRequired' : IDL.Nat,
+    'netPayoutUsdE8' : IDL.Nat,
+    'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+    'reservePerTtti' : IDL.Opt(IDL.Nat),
+    'rule' : ReserveRedeemRule,
+    'payoutUsdE8' : IDL.Nat,
+    'tttiNetAmount' : IDL.Nat,
+    'circulationOutside' : IDL.Nat,
+    'tttiTransferFee' : IDL.Nat,
+    'tttiAmount' : IDL.Nat,
+    'proportionalUsdE8' : IDL.Nat,
+    'payouts' : IDL.Vec(ReservePayoutLine),
+    'reserveUsdE8' : IDL.Nat,
+  });
+  const Result_23 = IDL.Variant({ 'ok' : RedeemQuote, 'err' : GuaranteeError });
+  const ReserveConversionQuote = IDL.Record({
+    'maxDeviationBps' : IDL.Nat,
+    'applies' : IDL.Bool,
+    'conversionInput' : IDL.Nat,
+    'reserveToken' : PayToken,
+    'reserveAmount' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'route' : IDL.Opt(Route),
+  });
+  const MintChoiceFigures = IDL.Record({
+    'lockedTttiAmount' : IDL.Nat,
+    'dustAmount' : IDL.Nat,
+    'lockedTokenAmount' : IDL.Nat,
+    'freeTttiAmount' : IDL.Nat,
+    'payUsdE8' : IDL.Nat,
+    'totalPayAmount' : IDL.Nat,
+    'pooledTttiAmount' : IDL.Nat,
+    'conversionCost' : IDL.Nat,
+    'payAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'handTttiAmount' : IDL.Nat,
+    'freeTokenAmount' : IDL.Nat,
+    'liquidityUsdE8' : IDL.Nat,
+    'pooledTokenAmount' : IDL.Nat,
+    'creatorAmount' : IDL.Nat,
+  });
+  const LiquidityMintQuote = IDL.Record({
+    'zap' : IDL.Opt(ZapSwap),
+    'lockedTttiAmount' : IDL.Nat,
+    'rateUsdE8' : IDL.Nat,
+    'token' : PayToken,
+    'dustAmount' : IDL.Nat,
+    'lockedTokenAmount' : IDL.Nat,
+    'shares' : IDL.Nat,
+    'noIndependentReference' : IDL.Bool,
+    'reserve' : ReserveConversionQuote,
+    'payUsdE8' : IDL.Nat,
+    'ledgerFee' : IDL.Nat,
+    'totalPayAmount' : IDL.Nat,
+    'firstDeposit' : IDL.Bool,
+    'mShareE6' : IDL.Nat,
+    'consolidatedPriceBefore' : ConsolidatedMintPrice,
+    'consolidatedPriceAfter' : ConsolidatedMintPrice,
+    'payAmount' : IDL.Nat,
+    'guaranteeAmount' : IDL.Nat,
+    'priceAfter' : PoolPrice,
+    'rateValidUntil' : Timestamp,
+    'quotedAt' : Timestamp,
+    'tttiAmount' : IDL.Nat,
+    'choice' : RemainderChoice,
+    'handTttiAmount' : IDL.Nat,
+    'positionTttiAmount' : IDL.Nat,
+    'choices' : IDL.Record({
+      'pool' : MintChoiceFigures,
+      'wallet' : MintChoiceFigures,
+    }),
+    'positionTokenAmount' : IDL.Nat,
+    'priceBefore' : PoolPrice,
+    'creatorAmount' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const Result_22 = IDL.Variant({
+    'ok' : LiquidityMintQuote,
+    'err' : LiquidityMintError,
+  });
+  const RepayQuote = IDL.Record({
+    'closes' : IDL.Bool,
+    'collateralReturned' : IDL.Nat,
+    'valueUsdE8' : IDL.Nat,
+    'lines' : IDL.Vec(TokenAmount),
+  });
+  const Result_21 = IDL.Variant({ 'ok' : RepayQuote, 'err' : LoanError });
+  const RoutedQuoteArgs = IDL.Record({
+    'tokenIn' : DexToken,
+    'slippageBps' : IDL.Nat,
+    'tokenOut' : DexToken,
+    'amountIn' : IDL.Nat,
+  });
+  const RouteAlternative = IDL.Record({
+    'fees' : RouteFees,
+    'amountOut' : IDL.Nat,
+    'route' : Route,
+  });
+  const RouteReason = IDL.Variant({
+    'nativeUnavailable' : IDL.Null,
+    'bestAmount' : IDL.Null,
+    'icpswapUnavailable' : IDL.Null,
+  });
+  const RoutedQuote = IDL.Record({
+    'tokenIn' : DexToken,
+    'slippageBps' : IDL.Nat,
+    'tokenOut' : DexToken,
+    'fees' : RouteFees,
+    'amountIn' : IDL.Nat,
+    'minimumReceived' : IDL.Nat,
+    'quotedAt' : Timestamp,
+    'nativePoolId' : IDL.Opt(PoolId),
+    'amountOut' : IDL.Nat,
+    'alternative' : IDL.Opt(RouteAlternative),
+    'maxDeadline' : Timestamp,
+    'route' : Route,
+    'reason' : RouteReason,
+  });
+  const RouteError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({
+      'token' : DexToken,
+      'available' : IDL.Nat,
+      'required' : IDL.Nat,
+    }),
+    'routeMismatch' : IDL.Record({ 'expected' : Route }),
+    'sameToken' : IDL.Null,
+    'noRouteAvailable' : IDL.Null,
+    'deadlineTooFar' : IDL.Record({ 'maximum' : Timestamp }),
+    'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+    'outcomeUnknown' : IDL.Record({ 'id' : IDL.Nat }),
+    'zeroAmount' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'slippageExceeded' : IDL.Record({
+      'amountOut' : IDL.Nat,
+      'minAmountOut' : IDL.Nat,
+    }),
+    'icpswapFailed' : IDL.Record({
+      'id' : IDL.Nat,
+      'message' : IDL.Text,
+      'fundsReturned' : IDL.Bool,
+    }),
+    'pairNotFound' : IDL.Null,
+    'deadlineExceeded' : IDL.Record({
+      'now' : Timestamp,
+      'deadline' : Timestamp,
+    }),
+    'pairRemoved' : IDL.Null,
+  });
+  const SwapQuote = IDL.Record({
+    'fee' : IDL.Nat,
+    'tokenIn' : DexToken,
+    'slippageBps' : IDL.Nat,
+    'maxDeadlineNs' : IDL.Nat,
+    'tokenOut' : DexToken,
+    'protocolFee' : IDL.Nat,
+    'feeBps' : IDL.Nat,
+    'amountIn' : IDL.Nat,
+    'lpFee' : IDL.Nat,
+    'minimumReceived' : IDL.Nat,
+    'priceImpactBps' : IDL.Nat,
+    'amountOut' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const SwapError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({ 'available' : IDL.Nat }),
+    'removalInProgress' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'tokenNotInPool' : IDL.Null,
+    'poolRemoved' : IDL.Null,
+    'poolFilling' : IDL.Record({ 'gauge' : UsdGauge }),
+    'deadlineTooFar' : IDL.Record({ 'maximum' : Timestamp }),
+    'invalidSlippage' : IDL.Record({ 'maximumBps' : IDL.Nat }),
+    'poolNotOpen' : IDL.Null,
+    'zeroAmount' : IDL.Null,
+    'poolNotFound' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'rateUnavailable' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'slippageExceeded' : IDL.Record({
+      'amountOut' : IDL.Nat,
+      'minAmountOut' : IDL.Nat,
+    }),
+    'unsupportedToken' : IDL.Null,
+    'depthBelowThreshold' : IDL.Record({
+      'depthUsdE8' : IDL.Nat,
+      'thresholdUsdE8' : IDL.Nat,
+    }),
+    'deadlineExceeded' : IDL.Record({
+      'now' : Timestamp,
+      'deadline' : Timestamp,
+    }),
+    'insufficientLiquidity' : IDL.Null,
+  });
+  const Result_20 = IDL.Variant({ 'ok' : SwapQuote, 'err' : SwapError });
+  const ReconcileError = IDL.Variant({
+    'notPaused' : IDL.Null,
+    'openTraces' : IDL.Null,
+    'purchaseInFlight' : IDL.Null,
+    'notAdmin' : IDL.Null,
+  });
+  const Result_19 = IDL.Variant({
+    'ok' : ReservedReconciliation,
+    'err' : ReconcileError,
+  });
+  const RedeemResult = IDL.Record({
+    'leftAside' : IDL.Vec(ReserveLeftAsideLine),
+    'redemptions' : IDL.Vec(Redemption),
+  });
+  const Result_18 = IDL.Variant({
+    'ok' : RedeemResult,
+    'err' : GuaranteeError,
+  });
+  const Result_17 = IDL.Variant({ 'ok' : FxRatesView, 'err' : IDL.Text });
   const PriceResult = IDL.Variant({ 'Ok' : IcpPrice, 'Err' : IDL.Text });
-  const ForwardRetryResult = IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text });
+  const TokenPriceResult = IDL.Variant({ 'Ok' : TokenPrice, 'Err' : IDL.Text });
+  const RefusePairError = IDL.Variant({
+    'notAuthorized' : IDL.Null,
+    'requestNotFound' : IDL.Null,
+    'reasonTooLong' : IDL.Record({ 'max' : IDL.Nat }),
+    'reasonRequired' : IDL.Null,
+    'notPending' : IDL.Null,
+  });
+  const Result_16 = IDL.Variant({
+    'ok' : PairRequestView,
+    'err' : RefusePairError,
+  });
+  const RemoveLiquidityResult = IDL.Record({
+    'shares' : IDL.Nat,
+    'pool' : PoolView,
+    'positionId' : PositionId,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const RemoveLiquidityError = IDL.Variant({
+    'awaitingRelay' : IDL.Record({ 'rank' : IDL.Nat }),
+    'notPositionOwner' : IDL.Null,
+    'poolNotFound' : IDL.Null,
+    'anonymous' : IDL.Null,
+    'operationInProgress' : IDL.Null,
+    'positionLocked' : IDL.Record({ 'unlockAt' : Timestamp }),
+    'positionNotFound' : IDL.Null,
+  });
+  const Result_15 = IDL.Variant({
+    'ok' : RemoveLiquidityResult,
+    'err' : RemoveLiquidityError,
+  });
+  const RemoveLiquidityToWalletResult = IDL.Record({
+    'shares' : IDL.Nat,
+    'pool' : PoolView,
+    'positionId' : PositionId,
+    'send0' : WalletSendOutcome,
+    'send1' : WalletSendOutcome,
+    'amount0' : IDL.Nat,
+    'amount1' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const Result_14 = IDL.Variant({
+    'ok' : RemoveLiquidityToWalletResult,
+    'err' : RemoveLiquidityError,
+  });
+  const RemovePairError = IDL.Variant({
+    'notAuthorized' : IDL.Null,
+    'alreadyRemoved' : IDL.Null,
+    'reasonTooLong' : IDL.Record({ 'maximumChars' : IDL.Nat }),
+    'poolNotFound' : IDL.Null,
+    'alreadyAnnounced' : IDL.Record({ 'effectiveAt' : Timestamp }),
+    'reasonEmpty' : IDL.Null,
+  });
+  const Result_13 = IDL.Variant({ 'ok' : PoolView, 'err' : RemovePairError });
+  const RepayLineOutcome = IDL.Record({
+    'token' : PayToken,
+    'amount' : IDL.Nat,
+    'outcome' : IDL.Variant({
+      'ok' : IDL.Record({ 'block' : IDL.Nat }),
+      'failed' : IDL.Text,
+    }),
+  });
+  const RepayResult = IDL.Record({
+    'closed' : IDL.Bool,
+    'collateralBlock' : IDL.Opt(IDL.Nat),
+    'collateralReturned' : IDL.Nat,
+    'loan' : IDL.Opt(LoanView),
+    'lines' : IDL.Vec(RepayLineOutcome),
+    'repaidUsdE8' : IDL.Nat,
+  });
+  const Result_12 = IDL.Variant({ 'ok' : RepayResult, 'err' : LoanError });
+  const CounterToken = IDL.Variant({
+    'icp' : IDL.Null,
+    'tttiT' : IDL.Null,
+    'ckbtc' : IDL.Null,
+    'ckusdc' : IDL.Null,
+    'ckusdt' : IDL.Null,
+    'poolToken' : IDL.Principal,
+  });
+  const RequestPairArgs = IDL.Record({
+    'ledgerId' : IDL.Principal,
+    'counter' : CounterToken,
+    'feeTier' : FeeTier,
+    'message' : IDL.Text,
+    'payToken' : DexToken,
+  });
+  const RequestPairError = IDL.Variant({
+    'payTokenNotAccepted' : IDL.Text,
+    'depositFailed' : IDL.Text,
+    'tooManyPending' : IDL.Record({ 'max' : IDL.Nat }),
+    'messageTooLong' : IDL.Record({ 'max' : IDL.Nat }),
+    'missingStandards' : IDL.Record({ 'icrc1' : IDL.Bool, 'icrc2' : IDL.Bool }),
+    'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+    'insufficientAllowance' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'anonymous' : IDL.Null,
+    'rateUnavailable' : IDL.Text,
+    'ledgerUnreachable' : IDL.Text,
+    'metadataUnavailable' : IDL.Text,
+    'invalidToken' : IDL.Text,
+    'unknownCounterToken' : IDL.Null,
+    'requestInProgress' : IDL.Null,
+    'cooldown' : IDL.Record({ 'until' : Timestamp }),
+    'pairExists' : IDL.Record({
+      'requestId' : IDL.Opt(RequestId),
+      'poolId' : IDL.Opt(PoolId),
+    }),
+  });
+  const Result_11 = IDL.Variant({
+    'ok' : PairRequestView,
+    'err' : RequestPairError,
+  });
+  const Result_10 = IDL.Variant({
+    'ok' : IDL.Vec(TokenState),
+    'err' : IDL.Variant({ 'notAdmin' : IDL.Null }),
+  });
+  const Result_9 = IDL.Variant({
+    'ok' : DexPauseView,
+    'err' : DexReserveError,
+  });
+  const RoutedSwapArgs = IDL.Record({
+    'tokenIn' : DexToken,
+    'tokenOut' : DexToken,
+    'deadline' : Timestamp,
+    'amountIn' : IDL.Nat,
+    'minAmountOut' : IDL.Nat,
+    'route' : Route,
+  });
+  const RoutedSwapResult = IDL.Record({
+    'id' : IDL.Nat,
+    'tokenIn' : DexToken,
+    'tokenOut' : DexToken,
+    'fees' : RouteFees,
+    'amountIn' : IDL.Nat,
+    'amountOut' : IDL.Nat,
+    'route' : Route,
+  });
+  const SharingPhase = IDL.Variant({
+    'idle' : IDL.Null,
+    'summing' : IDL.Null,
+    'paying' : IDL.Null,
+  });
+  const PotSliceReport = IDL.Record({
+    'more' : IDL.Bool,
+    'paid0' : IDL.Nat,
+    'paid1' : IDL.Nat,
+    'phase' : SharingPhase,
+    'processed' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const ReserveCheckView = IDL.Record({
+    'lastSuccessAt' : IDL.Opt(Timestamp),
+    'results' : IDL.Vec(TokenReserveResult),
+    'error' : IDL.Opt(LastError),
+    'progress' : ReserveProgress,
+    'accounts' : IDL.Vec(AccountResult),
+    'checkedAt' : Timestamp,
+  });
+  const Result_8 = IDL.Variant({
+    'ok' : ReserveCheckView,
+    'err' : DexReserveError,
+  });
+  const Result_7 = IDL.Variant({
+    'ok' : IDL.Vec(TokenState),
+    'err' : IDL.Variant({ 'alreadyRunning' : IDL.Null, 'notAdmin' : IDL.Null }),
+  });
   const DeliveryAddressErrorCode = IDL.Variant({
     'invalidPrincipal' : IDL.Null,
     'empty' : IDL.Null,
@@ -1052,11 +9043,96 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : Account,
     'Err' : DeliveryAddressError,
   });
-  const TreasuryConfigResult = IDL.Variant({
-    'Ok' : TreasuryConfig,
-    'Err' : IDL.Text,
+  const ReceivingWalletResult = IDL.Variant({
+    'ok' : ReceivingWalletView,
+    'err' : TreasuryError,
   });
-  const SetFeeResult = IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text });
+  const SetMinimumsError = IDL.Variant({
+    'poolRemoved' : IDL.Null,
+    'notAuthorized' : IDL.Null,
+    'liquidityAlreadyAdded' : IDL.Null,
+    'invalidMinimums' : IDL.Null,
+    'poolNotFound' : IDL.Null,
+    'notUtilityPair' : IDL.Null,
+  });
+  const Result_6 = IDL.Variant({ 'ok' : PoolView, 'err' : SetMinimumsError });
+  const SettleReport = IDL.Record({
+    'attempted' : IDL.Nat,
+    'settled' : IDL.Nat,
+    'auctionId' : AuctionId,
+    'carriedE8s' : IDL.Nat,
+    'remaining' : IDL.Nat,
+    'failed' : IDL.Nat,
+    'settledE8s' : IDL.Nat,
+  });
+  const SettleError = IDL.Variant({
+    'unknownAuction' : IDL.Null,
+    'nothingToSettle' : IDL.Null,
+    'inProgress' : IDL.Null,
+    'paused' : IDL.Null,
+  });
+  const Result_5 = IDL.Variant({ 'ok' : SettleReport, 'err' : SettleError });
+  const DayRollReport = IDL.Record({
+    'nextSharingAt' : Timestamp,
+    'dayStart' : Timestamp,
+    'poolsStarted' : IDL.Nat,
+    'rolled' : IDL.Bool,
+  });
+  const IndexStatus = IDL.Record({ 'num_blocks_synced' : BlockIndex });
+  const StopLendingResult = IDL.Variant({
+    'stopped' : IDL.Null,
+    'queued' : IDL.Nat,
+  });
+  const Result_4 = IDL.Variant({ 'ok' : StopLendingResult, 'err' : LoanError });
+  const SwapResult = IDL.Record({
+    'fee' : IDL.Nat,
+    'tokenIn' : DexToken,
+    'tokenOut' : DexToken,
+    'protocolFee' : IDL.Nat,
+    'pool' : PoolView,
+    'amountIn' : IDL.Nat,
+    'lpFee' : IDL.Nat,
+    'amountOut' : IDL.Nat,
+    'poolId' : PoolId,
+  });
+  const Result_3 = IDL.Variant({ 'ok' : SwapResult, 'err' : SwapError });
+  const TopUpResult = IDL.Variant({
+    'ran' : IDL.Record({
+      'lastTopUp' : IDL.Opt(TopUpRecord),
+      'reserveBalanceE8s' : IDL.Nat,
+      'attemptOpen' : IDL.Bool,
+      'cyclesBalance' : IDL.Nat,
+    }),
+    'busy' : IDL.Null,
+    'notNeeded' : IDL.Record({
+      'threshold' : IDL.Nat,
+      'cyclesBalance' : IDL.Nat,
+    }),
+  });
+  const ReserveTopUp = IDL.Record({
+    'at' : Timestamp,
+    'id' : IDL.Nat,
+    'token' : PayToken,
+    'admin' : IDL.Principal,
+    'block' : IDL.Nat,
+    'amount' : IDL.Nat,
+  });
+  const ReserveTopUpError = IDL.Variant({
+    'callFailed' : IDL.Text,
+    'amountTooSmall' : IDL.Null,
+    'insufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+    'insufficientAllowance' : IDL.Record({
+      'required' : IDL.Nat,
+      'allowance' : IDL.Nat,
+    }),
+    'transferInProgress' : IDL.Null,
+    'ledgerError' : IDL.Text,
+    'notAdmin' : IDL.Null,
+  });
+  const Result_2 = IDL.Variant({
+    'ok' : ReserveTopUp,
+    'err' : ReserveTopUpError,
+  });
   const HttpHeader = IDL.Record({ 'value' : IDL.Text, 'name' : IDL.Text });
   const HttpRequestResult = IDL.Record({
     'status' : IDL.Nat,
@@ -1072,90 +9148,347 @@ export const idlFactory = ({ IDL }) => {
     'body' : IDL.Vec(IDL.Nat8),
     'headers' : IDL.Vec(HttpHeader),
   });
+  const DexWithdrawError = IDL.Variant({
+    'insufficientBalance' : IDL.Record({ 'available' : IDL.Nat }),
+    'amountTooSmall' : IDL.Record({ 'minimum' : IDL.Nat }),
+    'anonymous' : IDL.Null,
+    'transferInProgress' : IDL.Null,
+    'ledgerError' : IDL.Text,
+    'payoutNotCovered' : IDL.Record({
+      'accountBalance' : IDL.Nat,
+      'amount' : IDL.Nat,
+    }),
+  });
+  const Result = IDL.Variant({
+    'ok' : DexTransferView,
+    'err' : DexWithdrawError,
+  });
   
   return IDL.Service({
-    '_immutableObjectStorageBlobsAreLive' : IDL.Func(
-        [IDL.Vec(IDL.Vec(IDL.Nat8))],
-        [IDL.Vec(IDL.Bool)],
-        ['query'],
-      ),
-    '_immutableObjectStorageBlobsToDelete' : IDL.Func(
-        [],
-        [IDL.Vec(IDL.Vec(IDL.Nat8))],
-        ['query'],
-      ),
-    '_immutableObjectStorageConfirmBlobDeletion' : IDL.Func(
-        [IDL.Vec(IDL.Vec(IDL.Nat8))],
-        [],
-        [],
-      ),
-    '_immutableObjectStorageCreateCertificate' : IDL.Func(
-        [IDL.Text],
-        [_ImmutableObjectStorageCreateCertificateResult],
-        [],
-      ),
-    '_immutableObjectStorageRefillCashier' : IDL.Func(
-        [IDL.Opt(_ImmutableObjectStorageRefillInformation)],
-        [_ImmutableObjectStorageRefillResult],
-        [],
-      ),
-    '_immutableObjectStorageUpdateGatewayPrincipals' : IDL.Func([], [], []),
     '_initialize_access_control' : IDL.Func([], [], []),
-    '_internet_identity_sign_in_finish' : IDL.Func([], [Result__1], []),
+    '_internet_identity_sign_in_finish' : IDL.Func([], [Result_47], []),
     '_internet_identity_sign_in_start' : IDL.Func([], [IDL.Vec(IDL.Nat8)], []),
-    'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-    'burn' : IDL.Func([Account, IDL.Nat], [BurnResult], []),
-    'buyExactTtti' : IDL.Func(
-        [IDL.Opt(Account), IDL.Nat, IDL.Nat],
-        [PurchaseResult],
+    'acceptPurchaseAcknowledgements' : IDL.Func(
+        [],
+        [
+          IDL.Variant({
+            'ok' : PurchaseAcknowledgement,
+            'err' : AcknowledgementError,
+          }),
+        ],
         [],
       ),
+    'addContact' : IDL.Func([ContactInput], [Result_1], []),
+    'addLiquidity' : IDL.Func([AddLiquidityArgs], [Result_46], []),
+    'addLiquidityAndLend' : IDL.Func(
+        [IDL.Opt(IDL.Nat), AddLiquidityArgs],
+        [Result_46],
+        [],
+      ),
+    'addLiquidityToPosition' : IDL.Func(
+        [IDL.Nat, AddLiquidityArgs],
+        [Result_46],
+        [],
+      ),
+    'adminGetRouterFees' : IDL.Func(
+        [],
+        [
+          IDL.Variant({
+            'ok' : IDL.Vec(RouterFeeView),
+            'err' : RouterAdminError,
+          }),
+        ],
+        ['query'],
+      ),
+    'adminListRoutedSwaps' : IDL.Func(
+        [IDL.Opt(IDL.Nat), IDL.Nat],
+        [IDL.Variant({ 'ok' : Page_2, 'err' : RouterAdminError })],
+        ['query'],
+      ),
+    'approvePair' : IDL.Func(
+        [IDL.Nat, IDL.Opt(TokenMinimums)],
+        [Result_45],
+        [],
+      ),
+    'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+    'auctionSettleCore' : IDL.Func([SettleCoreArgs], [SettleCoreResult], []),
+    'borrow' : IDL.Func([BorrowArgs], [Result_44], []),
+    'cancelPairRemoval' : IDL.Func([IDL.Nat], [Result_43], []),
+    'checkBtcPurchaseDeposit' : IDL.Func([], [BtcDepositResult], []),
+    'checkBtcWalletDeposit' : IDL.Func([], [BtcDepositResult], []),
+    'checkBtcWalletDepositFor' : IDL.Func(
+        [IDL.Principal],
+        [BtcDepositResult],
+        [],
+      ),
+    'checkErc20Deposit' : IDL.Func([Erc20Token], [Erc20DepositResult], []),
+    'checkErc20DepositFor' : IDL.Func(
+        [IDL.Principal, Erc20Token],
+        [Erc20DepositResult],
+        [],
+      ),
+    'checkTransferUnderReview' : IDL.Func(
+        [TransferKind, IDL.Nat],
+        [Result_42],
+        [],
+      ),
+    'claimLpBonus' : IDL.Func([], [ClaimBonusResult], []),
+    'claimMintFee' : IDL.Func([PayToken], [ClaimMintFeeResult], []),
     'clearDeliveryAddress' : IDL.Func([], [IDL.Bool], []),
     'convertDeposit' : IDL.Func(
         [IDL.Opt(Account), IDL.Nat],
         [PurchaseResult],
         [],
       ),
-    'execute' : IDL.Func([IDL.Text], [Result], ['query']),
-    'exportBalanceSnapshot' : IDL.Func([], [BalanceSnapshot], ['query']),
-    'getAdminSwitches' : IDL.Func([], [AdminSwitches], ['query']),
-    'getApiDoc' : IDL.Func([], [IDL.Text], ['query']),
-    'getBalance' : IDL.Func([IDL.Principal, Account], [BalanceResult], []),
-    'getBurnAccount' : IDL.Func([], [Account], ['query']),
-    'getCallerIcpBalance' : IDL.Func([], [IDL.Nat], []),
-    'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
-    'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-    'getCanisterPrincipal' : IDL.Func([], [IDL.Principal], ['query']),
-    'getConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
-    'getDeliveryAddress' : IDL.Func([], [IDL.Opt(Account)], ['query']),
-    'getFailedForwards' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
-    'getFeeCollector' : IDL.Func([], [FeeCollectorInfo], ['query']),
-    'getIcpPrice' : IDL.Func([], [IcpPrice], ['query']),
-    'getLegacyBlockInfo' : IDL.Func([], [LegacyBlockInfo], ['query']),
-    'getOnRampLinks' : IDL.Func([], [IDL.Vec(OnRampLink)], ['query']),
-    'getOriginalWhitePaper' : IDL.Func(
+    'convertDepositWith' : IDL.Func(
+        [PayToken, IDL.Opt(Account), IDL.Nat, IDL.Opt(IDL.Nat)],
+        [PurchaseResult],
         [],
-        [IDL.Opt(OriginalDocument)],
+      ),
+    'convertLegacyGuarantees' : IDL.Func([], [Result_41], []),
+    'convertMyHeldBtc' : IDL.Func([DepositMintParams], [BtcDepositResult], []),
+    'convertMyHeldErc20' : IDL.Func(
+        [Erc20Token, DepositMintParams],
+        [Erc20DepositResult],
+        [],
+      ),
+    'deleteContact' : IDL.Func([ContactId], [Result_40], []),
+    'depositToDex' : IDL.Func([DexAmountArgs], [Result_39], []),
+    'diagnoseBtcMint' : IDL.Func([IDL.Text], [BtcMintDiagnosis], []),
+    'engageLendingPosition' : IDL.Func([IDL.Nat], [Result_38], []),
+    'execute' : IDL.Func([IDL.Text], [Result__1], ['query']),
+    'exportBalanceSnapshot' : IDL.Func([], [BalanceSnapshot], ['query']),
+    'extendLock' : IDL.Func([IDL.Nat, IDL.Int], [Result_37], []),
+    'finishBtcMint' : IDL.Func([IDL.Text, IDL.Bool], [FinishMintResult], []),
+    'getApiDoc' : IDL.Func([], [IDL.Text], ['query']),
+    'getAuctionResult' : IDL.Func(
+        [AuctionId],
+        [IDL.Opt(AuctionResultView)],
         ['query'],
       ),
-    'getPresaleStatus' : IDL.Func([], [PresaleStatus], ['query']),
+    'getAuctionView' : IDL.Func([], [AuctionView], ['query']),
+    'getBtcDepositInfo' : IDL.Func([], [BtcDepositInfo], ['query']),
+    'getBtcPurchaseAddress' : IDL.Func([], [BtcDepositResult], []),
+    'getBtcUsdRate' : IDL.Func([], [IDL.Opt(BtcUsdRate)], ['query']),
+    'getBtcWalletAddress' : IDL.Func([], [BtcDepositResult], []),
+    'getBtcWalletAddressFor' : IDL.Func(
+        [IDL.Principal],
+        [BtcDepositResult],
+        [],
+      ),
+    'getBtcWalletDepositsFor' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Opt(DepositTracking__1)],
+        ['query'],
+      ),
+    'getBurnAccount' : IDL.Func([], [Account], ['query']),
+    'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+    'getCanisterPrincipal' : IDL.Func([], [IDL.Principal], ['query']),
+    'getClosedAuctions' : IDL.Func([], [IDL.Vec(ClosedAuctionView)], ['query']),
+    'getConsolidatedTttiPrice' : IDL.Func([], [ConsolidatedPrice], ['query']),
+    'getConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
+    'getCreatorHoldings' : IDL.Func([], [CreatorHoldingsView], ['query']),
+    'getCyclesAutonomy' : IDL.Func([], [AutonomyView], ['query']),
+    'getCyclesShare' : IDL.Func([], [CyclesShareView], ['query']),
+    'getCyclesShareHistory' : IDL.Func([], [IDL.Vec(ShareChange)], ['query']),
+    'getCyclesStatus' : IDL.Func([], [CyclesStatus], ['query']),
+    'getDeliveryAddress' : IDL.Func([], [IDL.Opt(Account)], ['query']),
+    'getDexBalanceBreakdown' : IDL.Func(
+        [],
+        [DexBalanceBreakdownSnapshot],
+        ['query'],
+      ),
+    'getDexBalances' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Vec(DexBalanceView)],
+        ['query'],
+      ),
+    'getDexConfig' : IDL.Func([], [DexConfig], ['query']),
+    'getDexCustodyAccounts' : IDL.Func(
+        [],
+        [IDL.Vec(IDL.Record({ 'token' : DexToken, 'account' : Account__3 }))],
+        ['query'],
+      ),
+    'getDexCustodyComparison' : IDL.Func(
+        [],
+        [
+          IDL.Vec(
+            IDL.Record({
+              'comparison' : IDL.Opt(Comparison),
+              'token' : DexToken,
+            })
+          ),
+        ],
+        ['query'],
+      ),
+    'getDexDepositAccount' : IDL.Func([IDL.Principal], [DexAccount], ['query']),
+    'getDexEstimatedShare' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Opt(EstimatedShareView)],
+        ['query'],
+      ),
+    'getDexIndicators' : IDL.Func(
+        [],
+        [IDL.Opt(DexIndicatorsSnapshot)],
+        ['query'],
+      ),
+    'getDexIndicatorsStatus' : IDL.Func([], [Result_36], ['query']),
+    'getDexPauseStatus' : IDL.Func([], [PublicDexPause], ['query']),
+    'getDexPendingPot' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Opt(PendingPotView)],
+        ['query'],
+      ),
+    'getDexPendingPots' : IDL.Func([], [IDL.Vec(PendingPotView)], ['query']),
+    'getDexPool' : IDL.Func([IDL.Nat], [IDL.Opt(PoolView)], ['query']),
+    'getDexPoolAccount' : IDL.Func([IDL.Nat], [IDL.Opt(DexAccount)], ['query']),
+    'getDexPosition' : IDL.Func([IDL.Nat], [IDL.Opt(PositionView)], ['query']),
+    'getDexReserveStatus' : IDL.Func([], [Result_35], ['query']),
+    'getDexSweepProgress' : IDL.Func([], [SweepProgress], ['query']),
+    'getDexSweepState' : IDL.Func([], [IDL.Vec(TokenState)], ['query']),
+    'getDexTokens' : IDL.Func([], [IDL.Vec(DexTokenInfo)], ['query']),
+    'getDexTransfers' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Vec(DexTransferView)],
+        ['query'],
+      ),
+    'getDexTransfersPage' : IDL.Func(
+        [IDL.Principal, IDL.Opt(IDL.Nat), IDL.Nat],
+        [Page_3],
+        ['query'],
+      ),
+    'getErc20DepositInfo' : IDL.Func(
+        [Erc20Token],
+        [Erc20DepositInfoResult],
+        [],
+      ),
+    'getErc20DepositInfoFor' : IDL.Func(
+        [IDL.Principal, Erc20Token],
+        [Erc20DepositInfoResult],
+        [],
+      ),
+    'getEthUsdRate' : IDL.Func([], [IDL.Opt(EthUsdRate)], ['query']),
+    'getFeeCollector' : IDL.Func([], [FeeCollectorInfo], ['query']),
+    'getFxRates' : IDL.Func([], [FxRatesView], ['query']),
+    'getGuaranteeAccounts' : IDL.Func(
+        [],
+        [IDL.Vec(GuaranteeAccountView)],
+        ['query'],
+      ),
+    'getIcpPrice' : IDL.Func([], [IcpPrice], ['query']),
+    'getLastWeeklyAllocation' : IDL.Func(
+        [],
+        [IDL.Opt(WeeklyAllocation)],
+        ['query'],
+      ),
+    'getLegacyBlockInfo' : IDL.Func([], [LegacyBlockInfo], ['query']),
+    'getLoanMarket' : IDL.Func([], [LoanMarketView], ['query']),
+    'getMintAmountForPayment' : IDL.Func(
+        [PaymentToMintArgs],
+        [Result_34],
+        ['query'],
+      ),
+    'getMintFeeAccount' : IDL.Func([], [FeeAccountResult], []),
+    'getMintPoolPreview' : IDL.Func([QuoteArgs], [Result_33], ['query']),
+    'getMintPricePreview' : IDL.Func([], [MintPricePreview], ['query']),
+    'getMintTreasuryAccounts' : IDL.Func(
+        [],
+        [IDL.Vec(MintTreasuryAccount)],
+        ['query'],
+      ),
+    'getMyAuctionBids' : IDL.Func([], [IDL.Vec(Bid)], ['query']),
+    'getMyBtcDeposits' : IDL.Func([], [MyBtcDeposits], ['query']),
+    'getMyConversions' : IDL.Func([], [IDL.Vec(Conversion)], ['query']),
+    'getMyDexEstimatedShares' : IDL.Func(
+        [],
+        [IDL.Vec(EstimatedShareView)],
+        ['query'],
+      ),
+    'getMyErc20Deposits' : IDL.Func([Erc20Token], [MyErc20Deposits], ['query']),
+    'getMyErc20DepositsFor' : IDL.Func(
+        [IDL.Principal, Erc20Token],
+        [IDL.Opt(DepositTracking)],
+        ['query'],
+      ),
+    'getMyGuarantees' : IDL.Func([], [IDL.Vec(Guarantee)], ['query']),
+    'getMyLiquidityMints' : IDL.Func([], [IDL.Vec(LiquidityMint)], ['query']),
+    'getMyLoan' : IDL.Func([], [MyLoanView], ['query']),
+    'getMyLpBonus' : IDL.Func([], [LpBonusView], ['query']),
+    'getMyMintFees' : IDL.Func([], [MintFeeLpView], ['query']),
+    'getMyPairRequests' : IDL.Func([], [IDL.Vec(PairRequestView)], ['query']),
+    'getMyPoolSpreadAlerts' : IDL.Func(
+        [],
+        [IDL.Vec(PoolSpreadAlert)],
+        ['query'],
+      ),
+    'getMyPurchaseAcknowledgement' : IDL.Func(
+        [],
+        [PurchaseAcknowledgement],
+        ['query'],
+      ),
+    'getMyRoutedSwaps' : IDL.Func(
+        [IDL.Opt(IDL.Nat), IDL.Nat],
+        [Page_2],
+        ['query'],
+      ),
+    'getMyWalletPayouts' : IDL.Func([], [MyWalletPayouts], ['query']),
+    'getMyWithdrawable' : IDL.Func([], [IDL.Vec(MyBalance)], ['query']),
+    'getOwnerAccumulated' : IDL.Func(
+        [],
+        [IDL.Vec(OwnerAccumulated)],
+        ['query'],
+      ),
+    'getPayAmountForTtti' : IDL.Func([TttiToPayArgs], [Result_32], ['query']),
+    'getPermanentLiquiditySummary' : IDL.Func(
+        [],
+        [PermanentSummary],
+        ['query'],
+      ),
+    'getPoolCapRatio' : IDL.Func([], [PoolCapRatioView], ['query']),
+    'getPoolSpreads' : IDL.Func([], [PoolSpreadReport], ['query']),
+    'getProtocolLiquidity' : IDL.Func(
+        [],
+        [IDL.Vec(ProtocolLiquidityView)],
+        ['query'],
+      ),
+    'getPublicBoard' : IDL.Func([], [PublicBoard], ['query']),
     'getPublicTreasuryInfo' : IDL.Func(
         [],
         [IDL.Opt(PublicTreasuryInfo)],
         ['query'],
       ),
-    'getTokenMetadata' : IDL.Func([IDL.Principal], [TokenResult], []),
+    'getRateUses' : IDL.Func([IDL.Opt(IDL.Nat), IDL.Nat], [Page_1], ['query']),
+    'getReceivingWallets' : IDL.Func([], [ReceivingWalletsResult], ['query']),
+    'getReferencePrice' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Opt(ReferencePrice)],
+        ['query'],
+      ),
+    'getReferenceReadings' : IDL.Func(
+        [],
+        [IDL.Vec(ReferenceReadingEntry)],
+        ['query'],
+      ),
+    'getReserveCoverage' : IDL.Func([], [ReserveCoverageView], ['query']),
+    'getReserveFillAmounts' : IDL.Func([], [ReserveFillView], ['query']),
+    'getReserveGap' : IDL.Func([], [ReserveGapView], ['query']),
+    'getReserveView' : IDL.Func([], [ReserveView], ['query']),
+    'getSaleStatus' : IDL.Func([], [SaleStatus], ['query']),
+    'getSetAsideAmounts' : IDL.Func([], [IDL.Vec(SetAsideView)], ['query']),
+    'getSettlementStatus' : IDL.Func([], [SettlementStatusResult], ['query']),
+    'getTechnicalDetails' : IDL.Func([], [TechnicalDetails], ['query']),
+    'getTokenPrices' : IDL.Func([], [IDL.Vec(TokenPrice)], ['query']),
     'getTreasuryConfig' : IDL.Func([], [IDL.Opt(TreasuryConfig)], ['query']),
-    'getTreasuryState' : IDL.Func([], [TreasuryState], []),
-    'getUserProfile' : IDL.Func(
-        [IDL.Principal],
-        [IDL.Opt(UserProfile)],
+    'getTreasurySweepStatus' : IDL.Func([], [TreasurySweepView], ['query']),
+    'getUpgradeReadiness' : IDL.Func([], [UpgradeReadiness], ['query']),
+    'get_account_transactions' : IDL.Func(
+        [GetAccountTransactionsArgs],
+        [GetTransactionsResult],
         ['query'],
       ),
     'get_fee' : IDL.Func([], [IDL.Nat], ['query']),
     'get_fee_bounds' : IDL.Func([], [FeeBounds], ['query']),
     'get_max_supply' : IDL.Func([], [IDL.Nat], ['query']),
-    'handleDeposit' : IDL.Func([IDL.Nat], [PurchaseResult], []),
     'icrc10_supported_standards' : IDL.Func(
         [],
         [IDL.Vec(SupportedStandard)],
@@ -1178,7 +9511,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'icrc1_symbol' : IDL.Func([], [IDL.Text], ['query']),
     'icrc1_total_supply' : IDL.Func([], [IDL.Nat], ['query']),
-    'icrc1_transfer' : IDL.Func([TransferArgs], [TransferResult__1], []),
+    'icrc1_transfer' : IDL.Func([TransferArgs], [TransferResult], []),
     'icrc2_allowance' : IDL.Func([AllowanceArgs], [Allowance], ['query']),
     'icrc2_approve' : IDL.Func([ApproveArgs], [ApproveResult], []),
     'icrc2_transfer_from' : IDL.Func(
@@ -1206,37 +9539,223 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(SupportedBlockType)],
         ['query'],
       ),
-    'initializeAccessControl' : IDL.Func([], [], []),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-    'listTokens' : IDL.Func([], [IDL.Vec(TokenDescriptor)], []),
-    'mint' : IDL.Func([Account, IDL.Nat], [MintResult], []),
-    'prepareTransfer' : IDL.Func(
-        [IDL.Principal, Account, Account, IDL.Nat, IDL.Opt(IDL.Vec(IDL.Nat8))],
-        [TransferResult],
+    'ledger_id' : IDL.Func([], [IDL.Principal], ['query']),
+    'lendLiquidity' : IDL.Func([IDL.Opt(IDL.Nat), IDL.Nat], [Result_31], []),
+    'liquidityMintCore' : IDL.Func([CoreArgs], [LiquidityMintResult], []),
+    'listAdminHistory' : IDL.Func(
+        [HistoryFilter, IDL.Opt(HistoryToken), IDL.Nat, IDL.Nat],
+        [HistoryResult],
+        ['query'],
+      ),
+    'listCreatorPayoutsToReview' : IDL.Func(
+        [],
+        [IDL.Vec(CreatorPayoutView)],
+        ['query'],
+      ),
+    'listCreatorSetAsides' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [IDL.Vec(CreatorSetAside)],
+        ['query'],
+      ),
+    'listCyclesFeeSettlements' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [IDL.Vec(CyclesFeeSettlement)],
+        ['query'],
+      ),
+    'listCyclesFeeSettlementsToReview' : IDL.Func(
+        [],
+        [IDL.Vec(CyclesFeeSettlement)],
+        ['query'],
+      ),
+    'listCyclesFeeSplits' : IDL.Func(
+        [FeeSplitSource, IDL.Nat, IDL.Nat],
+        [IDL.Vec(FeeSplitRow)],
+        ['query'],
+      ),
+    'listDcBatches' : IDL.Func([], [IDL.Vec(DcBatch)], ['query']),
+    'listDexPools' : IDL.Func([], [IDL.Vec(PoolView)], ['query']),
+    'listDexPositionsOf' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Vec(PositionView)],
+        ['query'],
+      ),
+    'listDexSweepTransfers' : IDL.Func(
+        [IDL.Opt(IDL.Nat), IDL.Nat],
+        [Page],
+        ['query'],
+      ),
+    'listGuarantees' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [IDL.Vec(Guarantee)],
+        ['query'],
+      ),
+    'listLiquidityInjections' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [InjectionPage],
+        ['query'],
+      ),
+    'listMintPools' : IDL.Func([PayToken], [MintPoolList], ['query']),
+    'listMyContacts' : IDL.Func([], [Result_30], ['query']),
+    'listMyRedemptions' : IDL.Func([], [IDL.Vec(Redemption)], ['query']),
+    'listOwnerSends' : IDL.Func([IDL.Nat, IDL.Nat], [OwnerSendPage], ['query']),
+    'listPairRequests' : IDL.Func([], [IDL.Vec(PairRequestView)], ['query']),
+    'listPermanentLiquidityLog' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [PermanentLogPage],
+        ['query'],
+      ),
+    'listPoolPositions' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Vec(PositionView)],
+        ['query'],
+      ),
+    'listReviewChecks' : IDL.Func([], [IDL.Vec(Check)], ['query']),
+    'listTransfersToReview' : IDL.Func(
+        [],
+        [IDL.Vec(TransferReview)],
+        ['query'],
+      ),
+    'listTransfersToReviewFiltered' : IDL.Func(
+        [ReviewFilter],
+        [IDL.Vec(TransferReview)],
+        ['query'],
+      ),
+    'listTreasuryWithdrawals' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [WithdrawalPageResult],
+        ['query'],
+      ),
+    'listWeeklyAllocations' : IDL.Func(
+        [],
+        [IDL.Vec(WeeklyAllocation)],
+        ['query'],
+      ),
+    'list_subaccounts' : IDL.Func(
+        [ListSubaccountsArgs],
+        [IDL.Vec(Subaccount)],
+        ['query'],
+      ),
+    'markCreatorPayoutArrived' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
         [],
       ),
-    'publishOriginalWhitePaper' : IDL.Func([OriginalDocument], [], []),
-    'quoteExactTtti' : IDL.Func([IDL.Nat], [ExactQuoteResult], ['query']),
+    'markCreatorPayoutNotArrived' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+        [],
+      ),
+    'markCyclesFeeSettlementArrived' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+        [],
+      ),
+    'markCyclesFeeSettlementNotArrived' : IDL.Func(
+        [IDL.Nat],
+        [IDL.Variant({ 'ok' : IDL.Null, 'err' : IDL.Text })],
+        [],
+      ),
+    'markRefundedManually' : IDL.Func(
+        [TransferKind, IDL.Nat, IDL.Nat],
+        [ReviewResult],
+        [],
+      ),
+    'markTransferArrived' : IDL.Func(
+        [TransferKind, IDL.Nat, IDL.Nat],
+        [ReviewResult],
+        [],
+      ),
+    'markTransferNotArrived' : IDL.Func(
+        [TransferKind, IDL.Nat],
+        [ReviewResult],
+        [],
+      ),
+    'mintLiquidity' : IDL.Func([MintArgs], [Result_29], []),
+    'openAuction' : IDL.Func([], [Result_28], []),
+    'payCreatorFees' : IDL.Func([DexToken], [PayoutResult], []),
+    'placeAuctionBid' : IDL.Func(
+        [PayToken, IDL.Nat, IDL.Nat, IDL.Nat, RemainderChoice],
+        [Result_27],
+        [],
+      ),
+    'quoteAddLiquidity' : IDL.Func(
+        [AddLiquidityQuoteArgs],
+        [Result_26],
+        ['query'],
+      ),
+    'quoteAuctionDeposit' : IDL.Func(
+        [PayToken, IDL.Nat, IDL.Nat, RemainderChoice],
+        [Result_25],
+        ['query'],
+      ),
+    'quoteBorrow' : IDL.Func([IDL.Nat], [Result_24], ['query']),
+    'quoteGuaranteeRedeem' : IDL.Func([IDL.Nat], [Result_23], ['query']),
+    'quoteLiquidityMint' : IDL.Func([QuoteArgs], [Result_22], ['query']),
+    'quoteRepay' : IDL.Func([IDL.Nat], [Result_21], ['query']),
+    'quoteRoutedSwap' : IDL.Func(
+        [RoutedQuoteArgs],
+        [IDL.Variant({ 'ok' : RoutedQuote, 'err' : RouteError })],
+        [],
+      ),
+    'quoteSwap' : IDL.Func(
+        [IDL.Nat, DexToken, IDL.Nat, IDL.Nat],
+        [Result_20],
+        ['query'],
+      ),
+    'reconcileReserved' : IDL.Func([], [Result_19], []),
+    'redeemGuarantee' : IDL.Func([IDL.Nat, IDL.Nat], [Result_18], []),
+    'refreshFxRates' : IDL.Func([], [Result_17], []),
     'refreshIcpPrice' : IDL.Func([], [PriceResult], []),
-    'retryTreasuryForward' : IDL.Func([IDL.Nat], [ForwardRetryResult], []),
-    'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'refreshReferenceSources' : IDL.Func([], [IDL.Nat], []),
+    'refreshTokenPrice' : IDL.Func([PayToken], [TokenPriceResult], []),
+    'refusePair' : IDL.Func([IDL.Nat, IDL.Text], [Result_16], []),
+    'removeLiquidity' : IDL.Func([IDL.Nat], [Result_15], []),
+    'removeLiquidityToWallet' : IDL.Func([IDL.Nat], [Result_14], []),
+    'removePair' : IDL.Func([IDL.Nat, IDL.Text], [Result_13], []),
+    'repayLoan' : IDL.Func([IDL.Nat], [Result_12], []),
+    'requestPair' : IDL.Func([RequestPairArgs], [Result_11], []),
+    'resendDexSweepTransfers' : IDL.Func([], [Result_10], []),
+    'resumeDex' : IDL.Func([], [Result_9], []),
+    'routedSwap' : IDL.Func(
+        [RoutedSwapArgs],
+        [IDL.Variant({ 'ok' : RoutedSwapResult, 'err' : RouteError })],
+        [],
+      ),
+    'runDexPotSlice' : IDL.Func([IDL.Nat], [PotSliceReport], []),
+    'runDexReserveCheck' : IDL.Func([], [Result_8], []),
+    'runDexSweep' : IDL.Func([], [Result_7], []),
     'schema' : IDL.Func([], [IDL.Text], ['query']),
     'setDeliveryAddress' : IDL.Func([IDL.Text], [DeliveryAddressResult], []),
-    'setFallbackEnabled' : IDL.Func([IDL.Bool], [], []),
-    'setOnRampLinks' : IDL.Func([IDL.Vec(OnRampLink)], [], []),
-    'setSalesPaused' : IDL.Func([IDL.Bool], [], []),
-    'setTransfersFrozen' : IDL.Func([IDL.Bool], [], []),
-    'setTreasuryConfig' : IDL.Func(
-        [TreasuryConfig],
-        [TreasuryConfigResult],
+    'setReceivingWallet' : IDL.Func(
+        [PayToken, Account],
+        [ReceivingWalletResult],
         [],
       ),
-    'set_fee' : IDL.Func([IDL.Nat], [SetFeeResult], []),
+    'setSalesPaused' : IDL.Func([IDL.Bool], [], []),
+    'setUtilityPairMinimums' : IDL.Func(
+        [IDL.Nat, TokenMinimums],
+        [Result_6],
+        [],
+      ),
+    'settleAuctionWinners' : IDL.Func([AuctionId], [Result_5], []),
+    'startDexDayRoll' : IDL.Func([], [DayRollReport], []),
+    'status' : IDL.Func([], [IndexStatus], ['query']),
+    'stopLending' : IDL.Func([IDL.Nat], [Result_4], []),
+    'swap' : IDL.Func(
+        [IDL.Nat, DexToken, IDL.Nat, IDL.Nat, IDL.Int],
+        [Result_3],
+        [],
+      ),
+    'topUpCycles' : IDL.Func([], [TopUpResult], []),
+    'topUpGuaranteeReserve' : IDL.Func([PayToken, IDL.Nat], [Result_2], []),
     'transform' : IDL.Func(
         [TransformationInput],
         [TransformationOutput],
         ['query'],
       ),
+    'updateContact' : IDL.Func([ContactId, ContactInput], [Result_1], []),
+    'withdrawFromDex' : IDL.Func([DexAmountArgs], [Result], []),
   });
 };
 

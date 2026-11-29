@@ -1,16 +1,15 @@
-import { Check, Copy, Download } from "lucide-react";
+import { Check, Copy, Landmark } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Account, TokenDescriptor } from "../../backend";
+import type { Account } from "../../backend";
+import { PayToken } from "../../backend";
+import { pickDict, useDict } from "../../i18n/core";
+import { BUY_ERC20_TEXT } from "../../i18n/pages/buy";
+import { WALLET_TEXT } from "../../i18n/pages/wallet";
 import { encodeAccountText } from "../../lib/token";
+import type { TokenDescriptor } from "../../lib/tokenRegistry";
+import { FlatTokenIcon } from "../FlatTokenIcon";
 import { Button } from "../ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
 import { Label } from "../ui/label";
 import {
   Select,
@@ -19,17 +18,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { payTokenForLedger } from "./valuation";
 
 interface ReceivePanelProps {
   tokens: Array<TokenDescriptor>;
   account: Account | undefined;
+  /** Ledger canister ID preselected in the token selector. */
+  initialTokenId?: string;
+  /** Opens the Ethereum deposit panel (ETH arriving as ckETH). */
+  onOpenEthDeposit?: () => void;
 }
 
-export function ReceivePanel({ tokens, account }: ReceivePanelProps) {
-  const [tokenId, setTokenId] = useState<string>("");
+/** Receive account (shown in the wallet's Receive dialog); same for every ICRC token. */
+export function ReceivePanel({
+  tokens,
+  account,
+  initialTokenId = "",
+  onOpenEthDeposit,
+}: ReceivePanelProps) {
+  const t = useDict(WALLET_TEXT);
+  const te = useDict(BUY_ERC20_TEXT);
+  const [tokenId, setTokenId] = useState<string>(initialTokenId);
   const [copied, setCopied] = useState(false);
 
-  const selected = tokens.find((t) => t.canisterId.toText() === tokenId);
+  const selected = tokens.find((tk) => tk.canisterId.toText() === tokenId);
+  const isCkEth =
+    !!selected &&
+    payTokenForLedger(selected.canisterId.toText()) === PayToken.cketh;
   const identifier = account ? encodeAccountText(account) : "";
 
   const handleCopy = async () => {
@@ -37,83 +52,107 @@ export function ReceivePanel({ tokens, account }: ReceivePanelProps) {
     try {
       await navigator.clipboard.writeText(identifier);
       setCopied(true);
-      toast.success("Account copied");
+      toast.success(pickDict(WALLET_TEXT).toastAccountCopied);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Unable to copy the account");
+      toast.error(pickDict(WALLET_TEXT).toastCopyFailed);
     }
   };
 
   return (
-    <Card
-      className="rounded-lg border-gold bg-card shadow-elevated"
-      data-ocid="wallet.receive_panel"
-    >
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-display">
-          <Download className="h-4 w-4 text-primary" />
-          Receive
-        </CardTitle>
-        <CardDescription>Share your account to receive tokens.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receive-token">Token</Label>
-          <Select value={tokenId} onValueChange={setTokenId}>
-            <SelectTrigger
-              id="receive-token"
-              className="w-full"
-              data-ocid="wallet.receive_token_select"
-            >
-              <SelectValue placeholder="Select a token" />
-            </SelectTrigger>
-            <SelectContent>
-              {tokens.map((token) => (
-                <SelectItem
-                  key={token.canisterId.toText()}
-                  value={token.canisterId.toText()}
-                >
-                  {token.symbol} — {token.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label>Account</Label>
-          <div
-            className="rounded-lg border border-gold bg-muted p-3"
-            data-ocid="wallet.receive_identifier"
+    <div className="flex flex-col gap-4" data-ocid="wallet.receive_panel">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receive-token">{t.token}</Label>
+        <Select value={tokenId} onValueChange={setTokenId}>
+          <SelectTrigger
+            id="receive-token"
+            className="w-full"
+            data-ocid="wallet.receive_token_select"
           >
-            <p className="break-all font-mono text-xs text-foreground">
-              {identifier || "Connect a wallet to view your account."}
-            </p>
-          </div>
-        </div>
+            <SelectValue placeholder={t.selectToken} />
+          </SelectTrigger>
+          <SelectContent>
+            {tokens.map((token) => (
+              <SelectItem
+                key={token.canisterId.toText()}
+                value={token.canisterId.toText()}
+              >
+                {token.symbol.startsWith("TTTI") ? (
+                  <span className="inline-flex items-center gap-2">
+                    <FlatTokenIcon className="h-4 w-4" alt="" />
+                    {token.symbol} — {token.name}
+                  </span>
+                ) : (
+                  <>
+                    {token.symbol} — {token.name}
+                  </>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-        <Button
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receive-identifier">{t.account}</Label>
+        <button
+          id="receive-identifier"
           type="button"
-          variant="outline"
-          className="w-full rounded-lg border-gold transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-foreground"
           onClick={handleCopy}
           disabled={!identifier}
-          data-ocid="wallet.receive_copy_button"
+          title={identifier ? t.copyAccount : undefined}
+          className="rounded-lg border border-gold bg-muted p-3 text-left transition-smooth hover:border-gold-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+          data-ocid="wallet.receive_identifier"
         >
-          {copied ? (
-            <Check className="h-4 w-4 text-success" />
-          ) : (
-            <Copy className="h-4 w-4" />
-          )}
-          {copied ? "Copied" : "Copy account"}
-        </Button>
+          <span className="block break-all font-mono text-xs text-foreground">
+            {identifier || t.receiveConnectHint}
+          </span>
+        </button>
+      </div>
 
-        {selected && (
-          <p className="text-xs text-muted-foreground">
-            Receiving {selected.symbol} to this account.
-          </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full rounded-lg border-gold transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-foreground"
+        onClick={handleCopy}
+        disabled={!identifier}
+        data-ocid="wallet.receive_copy_button"
+      >
+        {copied ? (
+          <Check className="h-4 w-4 text-success" />
+        ) : (
+          <Copy className="h-4 w-4" />
         )}
-      </CardContent>
-    </Card>
+        {copied ? t.copied : t.copyAccount}
+      </Button>
+
+      {selected && (
+        <p className="text-xs text-muted-foreground">
+          {t.receivingTo(selected.symbol)}
+        </p>
+      )}
+
+      {isCkEth && (
+        <div
+          className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3"
+          data-ocid="wallet.receive_cketh_note"
+        >
+          <p className="text-xs text-muted-foreground">{te.ckEthReceiveNote}</p>
+          {onOpenEthDeposit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start rounded-lg border-gold transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-foreground"
+              onClick={onOpenEthDeposit}
+              data-ocid="wallet.receive_cketh_deposit_button"
+            >
+              <Landmark className="h-4 w-4" />
+              {te.ckEthOpenDeposit}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

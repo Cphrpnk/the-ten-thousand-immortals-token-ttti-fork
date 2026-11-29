@@ -1,34 +1,74 @@
 <!DOCTYPE html>
-<html lang="en" class="dark" style="color-scheme: dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f0d0a" />
     <meta name="color-scheme" content="dark light" />
-    <title>The Ten Thousand Immortals — TTTI Presale</title>
+    <script>
+      /* First paint: apply the stored (ttti.theme) or browser color scheme before CSS renders. */
+      (function () {
+        try {
+          var stored = localStorage.getItem("ttti.theme");
+          var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var mode =
+            stored === "light" || stored === "dark"
+              ? stored
+              : dark
+                ? "dark"
+                : "light";
+          var root = document.documentElement;
+          root.classList.remove("light", "dark");
+          root.classList.add(mode);
+          root.style.colorScheme = mode;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", mode === "light" ? "#f6f1e6" : "#0f0d0a");
+        } catch (e) {}
+      })();
+    </script>
+    <title>The Ten Thousand Immortals — TTTI-T</title>
     <meta
       name="description"
-      content="The legend of the Ten Thousand, minted on the Internet Computer. Take your place in the ranks with TTTI — a digital token sold in a transparent on-chain presale."
+      content="The ten thousand: a fixed mass of identical units that exists to be bought and does nothing else. A meme coin on the Internet Computer."
     />
-    <meta property="og:title" content="The Ten Thousand Immortals — TTTI Presale" />
+    <meta property="og:title" content="The Ten Thousand Immortals — TTTI-T" />
     <meta
       property="og:description"
-      content="Join the Ten Thousand. A legend of discipline and honor, minted on the Internet Computer."
+      content="The ten thousand: a fixed mass of identical units that exists to be bought and does nothing else. A meme coin on the Internet Computer."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="The Ten Thousand Immortals" />
     <meta property="og:image" content="/assets/generated/ttti-emblem.dim_1024x1024.png" />
     <meta property="og:image:alt" content="The Ten Thousand Immortals emblem: an antique-gold embossed medallion bearing a stylized face above the TTTI lettering on a black field" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="The Ten Thousand Immortals — TTTI Presale" />
+    <meta name="twitter:title" content="The Ten Thousand Immortals — TTTI-T" />
     <meta
       name="twitter:description"
-      content="Join the Ten Thousand. A legend of discipline and honor, minted on the Internet Computer."
+      content="The ten thousand: a fixed mass of identical units that exists to be bought and does nothing else. A meme coin on the Internet Computer."
     />
     <meta name="twitter:image" content="/assets/generated/ttti-emblem.dim_1024x1024.png" />
     <meta name="twitter:image:alt" content="The Ten Thousand Immortals emblem: an antique-gold embossed medallion bearing a stylized face above the TTTI lettering on a black field" />
-    <script type="module" crossorigin src="/assets/index-RtH6BxUK.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-6WZzYG_Q.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@300..900&amp;family=Noto+Sans+KR:wght@300..900&amp;family=Noto+Serif+Gurmukhi:wght@300..900&amp;family=Noto+Serif+KR:wght@300..900&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@300..900&amp;family=Noto+Sans+KR:wght@300..900&amp;family=Noto+Serif+Gurmukhi:wght@300..900&amp;family=Noto+Serif+KR:wght@300..900&amp;display=swap" />
+    </noscript>
+    <script type="module" crossorigin src="/assets/index-BmvVKk2q.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BWaJ3C7D.js">
+    <link rel="modulepreload" crossorigin href="/assets/token-DLrIH1Rl.js">
+    <link rel="modulepreload" crossorigin href="/assets/useInternetIdentity-TiGeWp3O.js">
+    <link rel="modulepreload" crossorigin href="/assets/useQueries-CK8npGCF.js">
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-Z0iXNHg2.js">
+    <link rel="modulepreload" crossorigin href="/assets/link-vNH1Du5o.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-kB0gmVXT.js">
+    <link rel="modulepreload" crossorigin href="/assets/explorer-BkL46RXh.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DGx5NyPR.css">
   </head>
   <body>
     <div id="root"></div>

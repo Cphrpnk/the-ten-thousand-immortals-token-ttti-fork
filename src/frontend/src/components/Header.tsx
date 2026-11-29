@@ -1,25 +1,42 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowRightLeft,
   BookOpen,
+  ChevronDown,
   Coins,
+  Droplets,
+  Gavel,
   History,
-  Home,
+  Landmark,
   LogIn,
   LogOut,
   Menu,
+  Scale,
+  ScrollText,
   ShieldCheck,
-  Swords,
   Wallet,
+  WalletCards,
 } from "lucide-react";
 import { useState } from "react";
+import { useBuyFunnel } from "../hooks/useBuyFunnel";
+import { useConnectedWallet } from "../hooks/useConnectedWallet";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import { usePlug } from "../hooks/usePlug";
-import { useIsCallerAdmin } from "../hooks/useQueries";
-import { CrestLogo } from "./Footer";
+import { useGetSaleStatus, useIsCallerAdmin } from "../hooks/useQueries";
+import { LAYOUT_TEXT } from "../i18n/common/layout";
+import { useDict } from "../i18n/core";
+import { SETUP_TEXT } from "../i18n/pages/setup";
+import { CurrencyPicker } from "./CurrencyPicker";
+import { FlatTokenIcon } from "./FlatTokenIcon";
+import { LanguagePicker } from "./LanguagePicker";
+import { ThemeToggle } from "./ThemeToggle";
+import { useWalletTerms } from "./acceptance";
 import { BuyTttiButton } from "./funnel/BuyTttiButton";
 import { Button } from "./ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
 import {
   Sheet,
   SheetClose,
@@ -29,44 +46,36 @@ import {
   SheetTrigger,
 } from "./ui/sheet";
 
+type LayoutText = (typeof LAYOUT_TEXT)["en"];
+
+type LayoutLabelKey = {
+  [K in keyof LayoutText]: LayoutText[K] extends string ? K : never;
+}[keyof LayoutText];
+
 interface NavItem {
   to: string;
-  label: string;
+  labelKey: LayoutLabelKey;
   icon: React.ComponentType<{ className?: string }>;
   ocid: string;
   exact?: boolean;
 }
 
-const BASE_NAV: Array<NavItem> = [
-  { to: "/", label: "Home", icon: Home, ocid: "header.home_link", exact: true },
+const SECONDARY_NAV: Array<NavItem> = [
   {
-    to: "/white-paper",
-    label: "White Paper",
-    icon: BookOpen,
-    ocid: "header.white_paper_link",
+    to: "/pools",
+    labelKey: "navPools",
+    icon: Droplets,
+    ocid: "header.pools_link",
   },
   {
-    to: "/exchange",
-    label: "Exchange",
-    icon: Swords,
-    ocid: "header.exchange_link",
-  },
-  {
-    to: "/buy-icp",
-    label: "Get ICP",
-    icon: Coins,
-    ocid: "header.buy_icp_link",
-  },
-  { to: "/wallet", label: "Wallet", icon: Wallet, ocid: "header.wallet_link" },
-  {
-    to: "/transfer",
-    label: "Transfer",
-    icon: ArrowRightLeft,
-    ocid: "header.transfer_link",
+    to: "/loans",
+    labelKey: "navLoans",
+    icon: Landmark,
+    ocid: "header.loans_link",
   },
   {
     to: "/history",
-    label: "History",
+    labelKey: "navHistory",
     icon: History,
     ocid: "header.history_link",
   },
@@ -74,13 +83,10 @@ const BASE_NAV: Array<NavItem> = [
 
 const ADMIN_NAV: NavItem = {
   to: "/admin",
-  label: "Admin",
+  labelKey: "navAdmin",
   icon: ShieldCheck,
   ocid: "header.admin_link",
 };
-
-const desktopLinkClass =
-  "relative rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-smooth hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:inset-x-3 after:-bottom-px after:h-px after:origin-center after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 data-[status=active]:text-primary data-[status=active]:after:scale-x-100";
 
 const mobileLinkClass =
   "flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-smooth hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[status=active]:bg-secondary data-[status=active]:text-primary";
@@ -90,20 +96,28 @@ const authButtonClass =
 
 export function Header() {
   const { login, clear, loginStatus, identity } = useInternetIdentity();
-  const { principal: plugPrincipal, disconnect: disconnectPlug } = usePlug();
+  const { principal: walletPrincipal, disconnect: disconnectWallet } =
+    useConnectedWallet();
   const { data: isAdmin } = useIsCallerAdmin();
   const queryClient = useQueryClient();
+  const { openSetup, startBuy } = useBuyFunnel();
+  const { data: saleStatus } = useGetSaleStatus();
+  const { status: termsStatus, open: openWalletTerms } = useWalletTerms();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
+  const t = useDict(LAYOUT_TEXT);
+  const setupText = useDict(SETUP_TEXT);
 
-  const isAuthenticated = !!identity || !!plugPrincipal;
+  const isAuthenticated = !!identity || !!walletPrincipal;
   const isLoggingIn = loginStatus === "logging-in";
-  const navItems = isAdmin ? [...BASE_NAV, ADMIN_NAV] : BASE_NAV;
+  const mintEnded = saleStatus?.mintEnded === true;
+  const navItems = isAdmin ? [...SECONDARY_NAV, ADMIN_NAV] : SECONDARY_NAV;
 
   const handleAuth = async () => {
     if (isAuthenticated) {
       await clear();
-      if (plugPrincipal) {
-        await disconnectPlug();
+      if (walletPrincipal) {
+        await disconnectWallet();
       }
       queryClient.clear();
     } else {
@@ -123,23 +137,23 @@ export function Header() {
   };
 
   const authLabel = isLoggingIn
-    ? "Signing in…"
+    ? t.signingIn
     : isAuthenticated
-      ? "Sign out"
-      : "Sign in";
+      ? t.signOut
+      : t.signIn;
   const AuthIcon = isAuthenticated ? LogOut : LogIn;
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 shadow-subtle backdrop-blur-md supports-[backdrop-filter]:bg-card/85">
-      <div className="container mx-auto flex h-[4.5rem] items-center justify-between gap-4 px-4 md:h-20">
+      <div className="container mx-auto flex h-[4.5rem] items-center justify-between gap-2 px-4 sm:gap-4 md:h-20">
         <Link
           to="/"
-          className="group flex min-w-0 items-center gap-3 rounded-md transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group flex shrink-0 items-center gap-2 rounded-md sm:gap-3 transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-ocid="header.link"
         >
-          <CrestLogo
-            alt="The Ten Thousand Immortals crest"
-            className="h-10 w-10 transition-transform duration-300 group-hover:scale-105 md:h-11 md:w-11"
+          <FlatTokenIcon
+            alt={t.tokenAlt}
+            className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 md:h-11 md:w-11"
           />
           <span className="min-w-0">
             <span className="text-imperial block truncate text-lg leading-none text-gradient-gold 2xl:hidden">
@@ -151,24 +165,10 @@ export function Header() {
           </span>
         </Link>
 
-        <nav
-          className="hidden items-center gap-1 xl:flex"
-          aria-label="Main navigation"
-        >
-          {navItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.exact ?? false }}
-              className={desktopLinkClass}
-              data-ocid={item.ocid}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <LanguagePicker className="hidden xl:flex" ocid="header.language" />
+          <CurrencyPicker className="hidden xl:flex" ocid="header.currency" />
+          <ThemeToggle className="hidden xl:flex" ocid="header.theme" />
           <Button
             type="button"
             onClick={handleAuth}
@@ -181,15 +181,21 @@ export function Header() {
             <AuthIcon className="h-4 w-4" />
             <span>{authLabel}</span>
           </Button>
-          <BuyTttiButton size="sm" ocid="header.buy_ttti_button" />
+          <BuyTttiButton
+            size="sm"
+            className="px-3 sm:px-4"
+            ocid="header.buy_ttti_button"
+            auctionWhenMintEnded
+            auctionOcid="header.auction_button"
+          />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Open navigation menu"
-                className="h-11 w-11 text-foreground transition-smooth hover:bg-secondary hover:text-primary xl:hidden"
+                aria-label={t.openMenu}
+                className="h-11 w-11 text-foreground transition-smooth hover:bg-secondary hover:text-primary"
                 data-ocid="header.menu_button"
               >
                 <Menu className="h-5 w-5" />
@@ -202,7 +208,7 @@ export function Header() {
             >
               <SheetHeader className="border-b border-border pb-4">
                 <SheetTitle className="flex items-center gap-3">
-                  <CrestLogo className="h-9 w-9" />
+                  <FlatTokenIcon className="h-9 w-9" />
                   <span className="text-imperial text-sm leading-tight text-gradient-gold">
                     The Ten Thousand Immortals
                   </span>
@@ -210,8 +216,86 @@ export function Header() {
               </SheetHeader>
               <nav
                 className="flex flex-col gap-1 px-4 pt-5"
-                aria-label="Mobile navigation"
+                aria-label={t.mobileNav}
               >
+                <Collapsible
+                  open={walletMenuOpen}
+                  onOpenChange={setWalletMenuOpen}
+                >
+                  <CollapsibleTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t.toggleWalletMenu}
+                      className={`${mobileLinkClass} w-full text-left`}
+                      data-ocid="header.mobile_wallet_menu_toggle"
+                    >
+                      <Wallet className="h-4 w-4" />
+                      <span className="flex-1">{t.navWallet}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${walletMenuOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="ml-4 mt-1 flex flex-col gap-1 border-l border-border pl-2">
+                    <SheetClose asChild>
+                      <Link
+                        to="/wallet"
+                        className={mobileLinkClass}
+                        data-ocid="mobile_header.wallet_link"
+                      >
+                        <Wallet className="h-4 w-4" />
+                        {t.navMyWallet}
+                      </Link>
+                    </SheetClose>
+                    <SheetClose asChild>
+                      <Link
+                        to="/guarantee"
+                        className={mobileLinkClass}
+                        data-ocid="mobile_header.manage_reserve_link"
+                      >
+                        <Scale className="h-4 w-4" />
+                        {t.navManageReserve}
+                      </Link>
+                    </SheetClose>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        openSetup();
+                      }}
+                      className={`${mobileLinkClass} w-full text-left`}
+                      data-ocid="header.mobile_setup_wallet_button"
+                    >
+                      <WalletCards className="h-4 w-4" />
+                      {t.setupWallet}
+                    </button>
+                  </CollapsibleContent>
+                </Collapsible>
+                {mintEnded ? (
+                  <SheetClose asChild>
+                    <Link
+                      to="/auction"
+                      className={mobileLinkClass}
+                      data-ocid="mobile_header.auction_link"
+                    >
+                      <Gavel className="h-4 w-4" />
+                      {t.navAuction}
+                    </Link>
+                  </SheetClose>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      startBuy();
+                    }}
+                    className={`${mobileLinkClass} w-full text-left`}
+                    data-ocid="header.mobile_buy_ttti_button"
+                  >
+                    <Coins className="h-4 w-4" />
+                    {setupText.buyTtti}
+                  </button>
+                )}
                 {navItems.map((item) => (
                   <SheetClose asChild key={item.to}>
                     <Link
@@ -221,18 +305,40 @@ export function Header() {
                       data-ocid={`mobile_${item.ocid}`}
                     >
                       <item.icon className="h-4 w-4" />
-                      {item.label}
+                      {t[item.labelKey]}
                     </Link>
                   </SheetClose>
                 ))}
+                {!termsStatus.accepted && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openWalletTerms();
+                    }}
+                    className={`${mobileLinkClass} w-full text-left`}
+                    data-ocid="header.mobile_wallet_terms_button"
+                  >
+                    <ScrollText className="h-4 w-4" />
+                    {t.navWalletTerms}
+                  </button>
+                )}
               </nav>
               <div className="mt-auto flex flex-col gap-3 border-t border-border p-4">
-                <BuyTttiButton
-                  className="w-full"
-                  showIcon
-                  ocid="header.mobile_buy_ttti_button"
-                  onClick={() => setMenuOpen(false)}
-                />
+                <div className="flex items-center gap-1 self-start">
+                  <LanguagePicker
+                    buttonClassName="h-11 min-w-11 px-3"
+                    ocid="header.mobile_language"
+                  />
+                  <CurrencyPicker
+                    buttonClassName="h-11 min-w-11 px-3"
+                    ocid="header.mobile_currency"
+                  />
+                  <ThemeToggle
+                    buttonClassName="h-11 min-w-11 px-3"
+                    ocid="header.mobile_theme"
+                  />
+                </div>
                 <Button
                   type="button"
                   onClick={() => {
@@ -247,6 +353,16 @@ export function Header() {
                   <AuthIcon className="h-4 w-4" />
                   <span>{authLabel}</span>
                 </Button>
+                <SheetClose asChild>
+                  <Link
+                    to="/white-paper"
+                    className={mobileLinkClass}
+                    data-ocid="mobile_header.white_paper_link"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    {t.navWhitePaper}
+                  </Link>
+                </SheetClose>
               </div>
             </SheetContent>
           </Sheet>

@@ -1,3 +1,13 @@
+/*
+ * Script companions for Korean (Hangul) and Punjabi (Gurmukhi).
+ * Google Fonts serves these as many small @font-face slices, each with a
+ * unicode-range, so a browser downloads only the slices a page's glyphs need.
+ * They sit AFTER Fraunces / Satoshi in the stacks, so Latin text never
+ * changes: the companions are fetched only for Hangul or Gurmukhi characters.
+ *   Fraunces  → Noto Serif KR   / Noto Serif Gurmukhi  (display, serif)
+ *   Satoshi   → Noto Sans KR    / Noto Sans Gurmukhi   (body, sans)
+ * The stylesheet is loaded non-blocking from index.html (not an @import here).
+ */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -27,8 +37,11 @@
   :root,
   .dark {
     --radius: 0.5rem;
-    --font-display: "Fraunces";
-    --font-body: "Satoshi";
+    /* Latin first (unchanged look); script companions only fill Hangul/Gurmukhi. */
+    --font-display: "Fraunces", "Noto Serif KR", "Noto Serif Gurmukhi",
+      "AppleMyungjo", "Batang", "Raavi";
+    --font-body: "Satoshi", "Noto Sans KR", "Noto Sans Gurmukhi",
+      "Apple SD Gothic Neo", "Malgun Gothic", "Mukta Mahee", "Raavi";
     --font-mono: "JetBrains Mono";
 
     --background: 0.13 0.008 60;
@@ -104,6 +117,34 @@
     --reading-muted: 0.43 0.03 60;
     --reading-rule: 0.85 0.025 80;
     --reading-link: 0.43 0.1 70;
+
+    /* Setup flow — Plug wallet signature accent (violet→magenta), never gold. */
+    --plug: 0.68 0.19 330;
+    --plug-foreground: 0.15 0.03 330;
+    --plug-soft: 0.24 0.06 320;
+    --gradient-plug: linear-gradient(
+      120deg,
+      oklch(0.62 0.2 295),
+      oklch(0.68 0.21 335) 55%,
+      oklch(0.75 0.16 10)
+    );
+    --step-inactive: 0.3 0.02 65;
+    --choice-surface: 0.17 0.012 60;
+    --choice-surface-hover: 0.2 0.018 65;
+    --choice-primary-from: 0.22 0.035 75;
+    --choice-inset-highlight: oklch(0.88 0.1 90 / 0.18);
+
+    /* Elevation tokens (tailwind boxShadow reads these). */
+    --shadow-subtle: 0 1px 3px 0 oklch(0.1 0.01 60 / 0.25), 0 1px 2px -1px
+      oklch(0.1 0.01 60 / 0.3);
+    --shadow-elevated: 0 16px 40px -12px oklch(0.08 0.01 60 / 0.6), 0 4px 12px
+      -4px oklch(0.08 0.01 60 / 0.4);
+    --shadow-gold: 0 0 0 1px oklch(0.79 0.13 82 / 0.35), 0 10px 32px -10px
+      oklch(0.79 0.13 82 / 0.45);
+    --shadow-gold-lg: 0 0 0 1px oklch(0.79 0.13 82 / 0.5), 0 18px 48px -12px
+      oklch(0.79 0.13 82 / 0.55);
+    --shadow-inset-gold: inset 0 1px 0 0 oklch(0.88 0.1 90 / 0.18);
+    color-scheme: dark;
   }
 
   /* Optional parchment variant — warm ivory with antique gold & bronze. */
@@ -171,6 +212,30 @@
       transparent 100%
     );
     --pattern-opacity: 0.09;
+
+    color-scheme: light;
+
+    /* Tokens that are otherwise only defined for dark. */
+    --reading-surface: 0.995 0.008 85;
+    --reading-rule: 0.86 0.03 80;
+    --plug: 0.52 0.2 330;
+    --plug-foreground: 0.98 0.01 330;
+    --plug-soft: 0.94 0.04 320;
+    --step-inactive: 0.88 0.022 78;
+    --choice-surface: 0.985 0.01 85;
+    --choice-surface-hover: 0.95 0.025 85;
+    --choice-primary-from: 0.95 0.045 85;
+    --choice-inset-highlight: oklch(1 0 0 / 0.7);
+
+    --shadow-subtle: 0 1px 3px 0 oklch(0.4 0.03 70 / 0.12), 0 1px 2px -1px
+      oklch(0.4 0.03 70 / 0.14);
+    --shadow-elevated: 0 16px 40px -12px oklch(0.35 0.03 70 / 0.25), 0 4px 12px
+      -4px oklch(0.35 0.03 70 / 0.15);
+    --shadow-gold: 0 0 0 1px oklch(0.54 0.115 70 / 0.35), 0 10px 32px -10px
+      oklch(0.54 0.115 70 / 0.3);
+    --shadow-gold-lg: 0 0 0 1px oklch(0.54 0.115 70 / 0.5), 0 18px 48px -12px
+      oklch(0.54 0.115 70 / 0.38);
+    --shadow-inset-gold: inset 0 1px 0 0 oklch(1 0 0 / 0.7);
   }
 
   * {
@@ -188,6 +253,21 @@
     font-family: var(--font-display), serif;
     font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
     letter-spacing: 0.01em;
+  }
+  /* Korean: keep words whole when wrapping (inherited from body only). */
+  html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :where(:lang(ko)) :is(h1, h2, h3, h4) {
+    letter-spacing: 0;
+  }
+  /* Gurmukhi: headline bar and vowel signs need slightly more line room. */
+  html:lang(pa-Guru) body {
+    line-height: 1.7;
+  }
+  :where(:lang(pa-Guru)) :is(h1, h2, h3, h4) {
+    letter-spacing: 0;
   }
   ::selection {
     background: oklch(var(--primary) / 0.35);
@@ -349,5 +429,375 @@
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+  /* The white on-chain badge turns dark on the ivory light theme. */
+  .light img[src$="on-chain-100-white.svg"] {
+    filter: brightness(0) opacity(0.78);
+  }
+
+  /* ── Guided setup flow ─────────────────────────────────────────── */
+  /* Big answer tile: one question per screen, full-width, 88px+ tall. */
+  .choice-tile {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 5.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.875rem;
+    border: 1px solid oklch(var(--border));
+    background: oklch(var(--choice-surface));
+    color: oklch(var(--foreground));
+    text-align: start;
+    transition: var(--transition-smooth);
+  }
+  .choice-tile:hover {
+    background: oklch(var(--choice-surface-hover));
+    border-color: oklch(var(--primary) / 0.45);
+  }
+  .choice-tile:focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 3px;
+  }
+  /* Primary recommended answer (built-in wallet): gold hairline + inner light. */
+  .choice-tile-primary {
+    border-color: oklch(var(--primary) / 0.7);
+    background: linear-gradient(
+      160deg,
+      oklch(var(--choice-primary-from)),
+      oklch(var(--choice-surface)) 70%
+    );
+    box-shadow: inset 0 1px 0 0 var(--choice-inset-highlight), 0 10px 32px -14px
+      oklch(var(--primary) / 0.5);
+  }
+  /* Plug: distinctive violet→magenta frame, deliberately off-palette. */
+  .choice-tile-plug {
+    border: 1px solid transparent;
+    background: linear-gradient(
+        oklch(var(--choice-surface)),
+        oklch(var(--choice-surface))
+      )
+      padding-box, var(--gradient-plug) border-box;
+  }
+  .choice-tile-plug:hover {
+    background: linear-gradient(
+        oklch(var(--plug-soft)),
+        oklch(var(--plug-soft))
+      )
+      padding-box, var(--gradient-plug) border-box;
+  }
+  .bg-gradient-plug {
+    background-image: var(--gradient-plug);
+  }
+  .text-gradient-plug {
+    background-image: var(--gradient-plug);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-plug {
+    color: oklch(var(--plug));
+  }
+  .bg-plug-soft {
+    background-color: oklch(var(--plug-soft));
+  }
+  /* Step indicator: segmented bars; active = gold, done = gold/50, todo = quiet. */
+  .step-segment {
+    height: 3px;
+    flex: 1 1 0;
+    border-radius: 9999px;
+    background: oklch(var(--step-inactive));
+    transition: var(--transition-smooth);
+  }
+  .step-segment[data-state="active"] {
+    background: var(--gradient-primary);
+  }
+  .step-segment[data-state="done"] {
+    background: oklch(var(--primary) / 0.5);
+  }
+  /* Copy-on-click shortened address chip. */
+  .address-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1.125rem;
+    border-radius: 9999px;
+    border: 1px dashed oklch(var(--primary) / 0.45);
+    background: oklch(var(--muted));
+    font-family: var(--font-mono), monospace;
+    letter-spacing: 0.04em;
+    transition: var(--transition-smooth);
+  }
+  .address-chip:hover {
+    border-style: solid;
+    border-color: oklch(var(--primary) / 0.8);
+  }
+  .address-chip[data-copied="true"] {
+    border-style: solid;
+    border-color: oklch(var(--success));
+    color: oklch(var(--success));
+  }
+
+  /* ── Address book & ICRC-2 approvals (existing tokens only) ────── */
+  /* Recipient suggestion row: keyboard/hover highlight = gold hairline at start. */
+  .suggestion-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: calc(var(--radius) - 2px);
+    border-inline-start: 2px solid transparent;
+    transition: var(--transition-smooth);
+  }
+  .suggestion-row:hover,
+  .suggestion-row[data-highlighted],
+  .suggestion-row[aria-selected="true"] {
+    background: oklch(var(--muted));
+    border-inline-start-color: oklch(var(--primary));
+  }
+  /* Approval caution: factual note before any approval action. */
+  .callout-warning {
+    border: 1px solid oklch(var(--warning) / 0.4);
+    border-inline-start: 3px solid oklch(var(--warning));
+    background: oklch(var(--warning) / 0.08);
+    color: oklch(var(--foreground));
+    border-radius: calc(var(--radius) - 2px);
+  }
+  /* Irreversible/high-risk note (revoke, unlimited amount, unknown spender). */
+  .callout-danger {
+    border: 1px solid oklch(var(--destructive) / 0.4);
+    border-inline-start: 3px solid oklch(var(--destructive));
+    background: oklch(var(--destructive) / 0.08);
+    color: oklch(var(--foreground));
+    border-radius: calc(var(--radius) - 2px);
+  }
+  /* Neutral numbered instruction steps. */
+  .callout-info {
+    border-inline-start: 2px solid oklch(var(--border));
+    background: oklch(var(--muted) / 0.5);
+    color: oklch(var(--muted-foreground));
+    border-radius: calc(var(--radius) - 2px);
+  }
+
+  /* ── Admin layout (existing tokens only) ───────────────────────── */
+  /* Section header: mono index + imperial title, gold hairline below. */
+  .admin-section {
+    scroll-margin-top: 6rem;
+  }
+  .admin-section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+    padding-bottom: 0.875rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid oklch(var(--primary) / 0.22);
+  }
+  .admin-section-index {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: oklch(var(--primary) / 0.8);
+  }
+  /* Sticky section index (jump links). */
+  .admin-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    color: oklch(var(--muted-foreground));
+    transition: var(--transition-smooth);
+  }
+  .admin-nav-link:hover,
+  .admin-nav-link[aria-current="true"] {
+    color: oklch(var(--foreground));
+    background: oklch(var(--muted));
+  }
+  /* Accordion for transaction / long lists — closed by default. */
+  .admin-accordion {
+    border: 1px solid oklch(var(--border));
+    border-radius: var(--radius);
+    background: oklch(var(--background) / 0.4);
+  }
+  .admin-accordion-trigger {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: oklch(var(--foreground));
+    transition: var(--transition-smooth);
+  }
+  .admin-accordion-trigger:hover {
+    background: oklch(var(--muted) / 0.6);
+  }
+  .admin-accordion-trigger:focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: -2px;
+  }
+  .admin-accordion-count {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.75rem;
+    color: oklch(var(--muted-foreground));
+  }
+  /* Filter chip (History / To review type filters). */
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    border: 1px solid oklch(var(--border));
+    background: transparent;
+    font-size: 0.8125rem;
+    color: oklch(var(--muted-foreground));
+    white-space: nowrap;
+    transition: var(--transition-smooth);
+  }
+  .filter-chip:hover {
+    color: oklch(var(--foreground));
+    border-color: oklch(var(--primary) / 0.4);
+  }
+  .filter-chip:focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 2px;
+  }
+  .filter-chip[data-active="true"],
+  .filter-chip[aria-pressed="true"] {
+    color: oklch(var(--primary));
+    border-color: oklch(var(--primary) / 0.7);
+    background: oklch(var(--primary) / 0.08);
+  }
+  /* Token selector trigger: icon + symbol, mono, gold hairline. */
+  .token-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    min-width: 9rem;
+    padding: 0 0.75rem;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid oklch(var(--primary) / 0.3);
+    background: oklch(var(--muted));
+    font-family: var(--font-mono), monospace;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    transition: var(--transition-smooth);
+  }
+  .token-select:hover {
+    border-color: oklch(var(--primary) / 0.6);
+  }
+  /* Key figure in Overview / per-token widget. */
+  .admin-stat-label {
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: oklch(var(--muted-foreground));
+  }
+  .admin-stat-value {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.125rem;
+    color: oklch(var(--foreground));
+  }
+
+  /* ── Public Pools page (existing tokens only) ──────────────────── */
+  /* Sticky section nav under the site header; links reuse .admin-nav-link. */
+  .pools-nav {
+    position: sticky;
+    top: 4rem;
+    z-index: 30;
+    background: oklch(var(--background) / 0.9);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid oklch(var(--border));
+  }
+  .pools-section {
+    scroll-margin-top: 8rem;
+  }
+  /* Compact pool row: pair · status · gauge · fee · actions. */
+  .pool-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    min-height: 4rem;
+    padding: 0.875rem 0;
+    border-top: 1px solid oklch(var(--border));
+  }
+  @media (min-width: 768px) {
+    .pool-row {
+      grid-template-columns: minmax(10rem, 1.4fr) 7rem minmax(9rem, 1.6fr) 4rem auto;
+    }
+  }
+  .pool-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    color: oklch(var(--foreground));
+  }
+  /* Status dot: open = success, filling = primary, paused/removed = muted. */
+  .pool-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: oklch(var(--muted-foreground));
+  }
+  .pool-status::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: oklch(var(--muted-foreground) / 0.6);
+  }
+  .pool-status[data-status="open"]::before {
+    background: oklch(var(--success));
+  }
+  .pool-status[data-status="filling"]::before {
+    background: oklch(var(--primary));
+  }
+  .pool-status[data-status="paused"]::before,
+  .pool-status[data-status="removed"]::before {
+    background: oklch(var(--warning));
+  }
+  /* 100 USD gauge: hairline track, thin gold fill. */
+  .pool-gauge {
+    height: 3px;
+    width: 100%;
+    border-radius: 9999px;
+    background: oklch(var(--step-inactive));
+    overflow: hidden;
+  }
+  .pool-gauge-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--gradient-primary);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pool-gauge[data-unavailable="true"] .pool-gauge-fill {
+    background: oklch(var(--muted-foreground) / 0.4);
+  }
+  .pool-fee {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.75rem;
+    color: oklch(var(--muted-foreground));
+  }
+  /* Inline "Détails" disclosure inside a pool row, spans full width. */
+  .pool-details {
+    grid-column: 1 / -1;
+    padding: 0.75rem 1rem;
+    border-inline-start: 2px solid oklch(var(--primary) / 0.35);
+    background: oklch(var(--muted) / 0.4);
+    border-radius: calc(var(--radius) - 2px);
   }
 }

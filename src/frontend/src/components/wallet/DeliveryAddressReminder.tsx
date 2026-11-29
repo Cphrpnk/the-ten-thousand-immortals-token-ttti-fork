@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin } from "lucide-react";
-import { usePlug } from "../../hooks/usePlug";
-import { usePlugDeliveryAddress } from "../../hooks/usePlugPurchase";
+import { useConnectedWallet } from "../../hooks/useConnectedWallet";
+import { useWalletDeliveryAddress } from "../../hooks/usePlugPurchase";
 import { useGetDeliveryAddress } from "../../hooks/useQueries";
+import { useDict } from "../../i18n/core";
+import { WALLET_TEXT } from "../../i18n/pages/wallet";
 import { TTTI_SYMBOL } from "../../lib/token";
 
 interface DeliveryAddressReminderProps {
@@ -13,17 +15,19 @@ interface DeliveryAddressReminderProps {
 /**
  * Small notice shown while the caller has no saved delivery address.
  * Hidden while loading, on error and once an address is set.
- * When Plug is the active wallet the lookup is signed by Plug, otherwise by
- * Internet Identity, so it always reflects the connected caller.
+ * When an external wallet is active the lookup is signed by it (Plug only;
+ * OISY/NFID would need their window, so the notice stays hidden for them),
+ * otherwise by Internet Identity, so it always reflects the connected caller.
  */
 export function DeliveryAddressReminder({
   enabled,
 }: DeliveryAddressReminderProps) {
-  const { principal: plugPrincipal } = usePlug();
-  const isPlug = !!plugPrincipal;
+  const t = useDict(WALLET_TEXT);
+  const { principal: walletPrincipal } = useConnectedWallet();
+  const isExternal = !!walletPrincipal;
   const iiQuery = useGetDeliveryAddress();
-  const plugQuery = usePlugDeliveryAddress(enabled && isPlug);
-  const { data, isSuccess } = isPlug ? plugQuery : iiQuery;
+  const walletQuery = useWalletDeliveryAddress(enabled && isExternal);
+  const { data, isSuccess } = isExternal ? walletQuery : iiQuery;
 
   if (!enabled || !isSuccess || data !== null) return null;
 
@@ -37,12 +41,9 @@ export function DeliveryAddressReminder({
           <MapPin className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="font-display text-sm font-medium">
-            No delivery address saved
-          </p>
+          <p className="font-display text-sm font-medium">{t.deliveryTitle}</p>
           <p className="text-xs text-muted-foreground">
-            Optionally add the Principal ID that should receive your{" "}
-            {TTTI_SYMBOL} tokens later. You can change it any time.
+            {t.deliveryBody(TTTI_SYMBOL)}
           </p>
         </div>
       </div>
@@ -52,7 +53,7 @@ export function DeliveryAddressReminder({
         className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-gold px-3 py-2 text-sm font-medium text-primary transition-smooth hover:border-gold-strong hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
         data-ocid="wallet.delivery_reminder.link"
       >
-        Add delivery address
+        {t.deliveryAdd}
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </aside>

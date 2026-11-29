@@ -1,19 +1,28 @@
 import type { Principal } from "@icp-sdk/core/principal";
 import { CheckCircle2, Loader2, MapPin, RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import type { DeliveryAddressErrorCode } from "../../backend";
 import {
-  usePlugClearDeliveryAddress,
-  usePlugDeliveryAddress,
-  usePlugSetDeliveryAddress,
+  type ConnectedWalletKind,
+  isSignerKind,
+  useConnectedWallet,
+} from "../../hooks/useConnectedWallet";
+import { useInternetIdentity } from "../../hooks/useInternetIdentity";
+import {
+  useWalletClearDeliveryAddress,
+  useWalletDeliveryAddress,
+  useWalletSetDeliveryAddress,
 } from "../../hooks/usePlugPurchase";
 import {
   useClearDeliveryAddress,
   useGetDeliveryAddress,
   useSetDeliveryAddress,
 } from "../../hooks/useQueries";
+import { useDict, useLanguage } from "../../i18n/core/dict";
+import { BUY_DELIVERY_TEXT } from "../../i18n/pages/buy";
 import {
-  DELIVERY_ADDRESS_MESSAGES,
   TTTI_SYMBOL,
+  deliveryAddressMessages,
   validateDeliveryAddress,
 } from "../../lib/token";
 import { Badge } from "../ui/badge";
@@ -29,58 +38,81 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Skeleton } from "../ui/skeleton";
 
+/** Error to show; turned into text in the active language at render. */
+type AddressError =
+  | { kind: "code"; code: DeliveryAddressErrorCode; fallback: string }
+  | { kind: "saveFailed"; message: string }
+  | { kind: "removeFailed"; message: string };
+
 interface DeliveryAddressCardProps {
-  /** Wallet that signs the calls; Plug users save as the Plug principal. */
-  wallet: "plug" | "internetIdentity";
-  plugPrincipal: Principal | null;
+  /** Wallet that signs the calls; external wallets save as their principal. */
+  wallet: ConnectedWalletKind | "internetIdentity";
+  walletPrincipal: Principal | null;
 }
+
+const noop = () => {};
 
 export function DeliveryAddressCard({
   wallet,
-  plugPrincipal,
+  walletPrincipal,
 }: DeliveryAddressCardProps) {
+  const t = useDict(BUY_DELIVERY_TEXT);
+  const { lang } = useLanguage();
+  const isExternal = wallet !== "internetIdentity";
   const isPlug = wallet === "plug";
+  // OISY/NFID approve each call in their window, so nothing runs unprompted.
+  const isSigner = isSignerKind(isExternal ? wallet : null);
+  const { beginSession } = useConnectedWallet();
   const iiQuery = useGetDeliveryAddress();
-  const plugQuery = usePlugDeliveryAddress(isPlug);
+  const walletQuery = useWalletDeliveryAddress(isExternal);
   const iiSet = useSetDeliveryAddress();
-  const plugSet = usePlugSetDeliveryAddress();
+  const walletSet = useWalletSetDeliveryAddress();
   const iiClear = useClearDeliveryAddress();
-  const plugClear = usePlugClearDeliveryAddress();
+  const walletClear = useWalletClearDeliveryAddress();
 
-  const query = isPlug ? plugQuery : iiQuery;
-  const save = isPlug ? plugSet : iiSet;
-  const clear = isPlug ? plugClear : iiClear;
+  const query = isExternal ? walletQuery : iiQuery;
+  const save = isExternal ? walletSet : iiSet;
+  const clear = isExternal ? walletClear : iiClear;
   const savedText = query.data?.owner.toText() ?? null;
-  const plugText = plugPrincipal?.toText() ?? null;
+  const externalText = walletPrincipal?.toText() ?? null;
+  const { identity } = useInternetIdentity();
+  const iiPrincipal = identity?.getPrincipal();
+  const iiText =
+    iiPrincipal && !iiPrincipal.isAnonymous() ? iiPrincipal.toText() : null;
+  // Principal of the active wallet, used to prefill and auto-save.
+  const walletText = isExternal ? externalText : iiText;
+  const openSession = () => (isSigner ? beginSession() : noop);
 
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [errorSource, setError] = useState<AddressError | null>(null);
+  const [noticeKind, setNotice] = useState<"saved" | "removed" | null>(null);
   const initialized = useRef(false);
   const autoSaved = useRef(false);
 
   // One-time initialization of the editable field once the saved value loads.
   useEffect(() => {
-    if (initialized.current || query.data === undefined) return;
+    if (initialized.current) return;
+    if (query.data === undefined && !(isSigner && walletText)) return;
     initialized.current = true;
-    setDraft(savedText ?? (isPlug && plugText ? plugText : ""));
-  }, [query.data, savedText, isPlug, plugText]);
+    setDraft(savedText ?? walletText ?? "");
+  }, [query.data, savedText, walletText, isSigner]);
 
-  // If loading the saved address fails, still offer the Plug principal.
+  // If loading the saved address fails, still offer the wallet principal.
   const loadFailed = query.isError && query.data === undefined;
   useEffect(() => {
-    if (!loadFailed || !isPlug || !plugText) return;
-    setDraft((current) => (current === "" ? plugText : current));
-  }, [loadFailed, isPlug, plugText]);
+    if (!loadFailed || !walletText) return;
+    setDraft((current) => (current === "" ? walletText : current));
+  }, [loadFailed, walletText]);
 
-  // Plug users: save the connected Plug principal automatically, once.
-  const plugSaveMutate = plugSet.mutate;
+  // Save the active wallet's principal automatically, once, when none is saved.
+  const saveMutate = save.mutate;
   useEffect(() => {
-    if (!isPlug || !plugText || autoSaved.current) return;
-    if (plugQuery.data !== null) return;
+    if (!walletText || autoSaved.current || isSigner) return;
+    if (query.data !== null) return;
     autoSaved.current = true;
-    plugSaveMutate(plugText);
-  }, [isPlug, plugText, plugQuery.data, plugSaveMutate]);
+    setDraft((current) => (current === "" ? walletText : current));
+    saveMutate(walletText);
+  }, [walletText, query.data, saveMutate, isSigner]);
 
   const handleSave = (event: FormEvent) => {
     event.preventDefault();
@@ -88,21 +120,28 @@ export function DeliveryAddressCard({
     setNotice(null);
     const validation = validateDeliveryAddress(draft);
     if (!validation.ok) {
-      setError(validation.message);
+      setError({
+        kind: "code",
+        code: validation.code,
+        fallback: validation.message,
+      });
       return;
     }
+    const release = openSession();
     save.mutate(validation.principal.toText(), {
       onSuccess: (result) => {
         if (result.__kind__ === "Ok") {
-          setNotice("Delivery address saved.");
+          setNotice("saved");
         } else {
-          setError(
-            DELIVERY_ADDRESS_MESSAGES[result.Err.code] ?? result.Err.message,
-          );
+          setError({
+            kind: "code",
+            code: result.Err.code,
+            fallback: result.Err.message,
+          });
         }
       },
-      onError: (err) =>
-        setError(err.message || "Saving the address failed. Try again."),
+      onError: (err) => setError({ kind: "saveFailed", message: err.message }),
+      onSettled: release,
     });
   };
 
@@ -110,14 +149,34 @@ export function DeliveryAddressCard({
     setError(null);
     setNotice(null);
     if (draft.trim() === savedText) setDraft("");
+    const release = openSession();
     clear.mutate(undefined, {
-      onSuccess: () => setNotice("Delivery address removed."),
+      onSuccess: () => setNotice("removed"),
       onError: (err) =>
-        setError(err.message || "Removing the address failed. Try again."),
+        setError({ kind: "removeFailed", message: err.message }),
+      onSettled: release,
     });
   };
 
+  const handleLoad = () => {
+    const release = openSession();
+    void query.refetch().finally(release);
+  };
+
   const busy = save.isPending || clear.isPending;
+  const error = !errorSource
+    ? null
+    : errorSource.kind === "code"
+      ? (deliveryAddressMessages(lang)[errorSource.code] ??
+        errorSource.fallback)
+      : errorSource.message ||
+        (errorSource.kind === "saveFailed" ? t.saveFailed : t.removeFailed);
+  const notice =
+    noticeKind === "saved"
+      ? t.saved
+      : noticeKind === "removed"
+        ? t.removed
+        : null;
 
   return (
     <Card
@@ -129,31 +188,33 @@ export function DeliveryAddressCard({
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="flex items-center gap-2 font-display text-lg">
             <MapPin className="h-4 w-4 text-primary" />
-            Delivery wallet address
+            {t.title}
           </CardTitle>
           <Badge
             variant="outline"
             className="rounded-full border-border text-muted-foreground"
           >
-            Optional
+            {t.optional}
           </Badge>
           <Badge
             variant="outline"
             className="rounded-full border-gold bg-primary/10 text-primary"
           >
-            Recommended
+            {t.recommended}
           </Badge>
         </div>
         <CardDescription>
           {isPlug
-            ? `Auto-filled with your connected Plug principal. Your ${TTTI_SYMBOL} is credited here.`
-            : `Not required to buy. Add the Principal ID of a wallet you control so your ${TTTI_SYMBOL} reaches it automatically at launch.`}
+            ? t.descPlug(TTTI_SYMBOL)
+            : iiText
+              ? t.descIi(TTTI_SYMBOL)
+              : t.descNone(TTTI_SYMBOL)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={handleSave} className="space-y-3" noValidate>
           <div className="space-y-1.5">
-            <Label htmlFor="delivery-address-input">Principal ID</Label>
+            <Label htmlFor="delivery-address-input">{t.principalId}</Label>
             <Input
               id="delivery-address-input"
               value={draft}
@@ -162,7 +223,7 @@ export function DeliveryAddressCard({
                 setError(null);
                 setNotice(null);
               }}
-              placeholder="e.g. abcde-fghij-…-cai"
+              placeholder={t.placeholder}
               autoComplete="off"
               spellCheck={false}
               className="border-gold bg-background/60 font-mono text-sm transition-smooth focus-visible:border-gold-strong focus-visible:ring-2 focus-visible:ring-ring"
@@ -198,7 +259,7 @@ export function DeliveryAddressCard({
               data-ocid="delivery.save_button"
             >
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save address
+              {t.save}
             </Button>
             <Button
               type="button"
@@ -213,7 +274,7 @@ export function DeliveryAddressCard({
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Clear
+              {t.clear}
             </Button>
           </div>
         </form>
@@ -223,24 +284,24 @@ export function DeliveryAddressCard({
           data-ocid="delivery.saved"
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Saved address
+            {t.savedAddress}
           </p>
           {query.isLoading ? (
             <Skeleton className="mt-1 h-5 w-48" />
-          ) : loadFailed ? (
+          ) : loadFailed || (isSigner && query.data === undefined) ? (
             <div
               className="mt-1 flex flex-wrap items-center gap-2"
               data-ocid="delivery.load_error_state"
             >
-              <p className="text-sm text-destructive">
-                Couldn't load your saved address. You can still enter one above.
-              </p>
+              {loadFailed && (
+                <p className="text-sm text-destructive">{t.loadFailed}</p>
+              )}
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 className="h-7 rounded-lg border-gold bg-transparent px-2 text-xs transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-primary"
-                onClick={() => void query.refetch()}
+                onClick={handleLoad}
                 disabled={query.isFetching}
                 data-ocid="delivery.retry_button"
               >
@@ -249,15 +310,13 @@ export function DeliveryAddressCard({
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                Retry
+                {t.retry}
               </Button>
             </div>
           ) : savedText ? (
             <p className="break-all font-mono text-sm">{savedText}</p>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              None saved — purchases are credited to the principal you buy with.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.noneSaved}</p>
           )}
         </div>
       </CardContent>

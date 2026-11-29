@@ -1,377 +1,289 @@
-import { Principal } from "@icp-sdk/core/principal";
-import { Link, useLocation } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import {
   AlertCircle,
-  ArrowRightLeft,
-  Check,
-  CheckCircle2,
-  Coins,
-  Copy,
+  ArrowRight,
+  ChevronDown,
+  Clock,
   Loader2,
-  LogIn,
   RefreshCw,
-  ShieldCheck,
-  Target,
-  TrendingUp,
-  Undo2,
-  Wallet,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
-import type { Conversion, PurchaseError, PurchaseResult } from "../backend";
-import { ConversionStatus, PriceSource, TreasuryMode } from "../backend";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  Erc20Token,
+  type MintArgs,
+  PayToken,
+  PriceSource,
+  RemainderChoice,
+} from "../backend";
+import { FiatAmount } from "../components/FiatAmount";
+import { FlatTokenIcon } from "../components/FlatTokenIcon";
+import {
+  WalletTermsBlock,
+  WalletTermsOpenButton,
+} from "../components/acceptance";
+import {
+  SlippageField,
+  defaultSlippageText,
+} from "../components/dex/SlippageField";
+import { DEFAULT_SLIPPAGE_BPS } from "../components/dex/liquidityFormat";
+import { Erc20ConvertNotice } from "../components/erc20/Erc20ConvertNotice";
+import { Erc20PendingStatus } from "../components/erc20/Erc20PendingStatus";
+import { Erc20PurchasePanel } from "../components/erc20/Erc20PurchasePanel";
+import {
+  useErc20Conversion,
+  useErc20MintSources,
+} from "../components/erc20/erc20Mint";
+import { BtcPurchasePanel } from "../components/exchange/BtcPurchasePanel";
 import { DeliveryAddressCard } from "../components/exchange/DeliveryAddressCard";
+import {
+  ConvertNotice,
+  FinalMintButton,
+} from "../components/exchange/FinalMintButton";
 import { GetIcpFirstPanel } from "../components/exchange/GetIcpFirstPanel";
 import { MigrationNotice } from "../components/exchange/MigrationNotice";
+import {
+  MintOutcomeAlerts,
+  type MintOutcomeSource,
+} from "../components/exchange/MintOutcomeAlerts";
+import { MintPaymentBreakdown } from "../components/exchange/MintPaymentBreakdown";
+import { MintPoolSelector } from "../components/exchange/MintPoolSelector";
+import {
+  type OrderMode,
+  OrderModeToggle,
+} from "../components/exchange/OrderModeToggle";
+import { PayTokenSelector } from "../components/exchange/PayTokenSelector";
+import { PoolCapRatio } from "../components/exchange/PoolCapRatio";
 import { PresaleProgress } from "../components/exchange/PresaleProgress";
+import {
+  type TokenRate,
+  TokenRateCard,
+} from "../components/exchange/TokenRateCard";
+import { WalletPercentBar } from "../components/exchange/WalletPercentBar";
+import { ZeroBalanceTransferOffer } from "../components/exchange/ZeroBalanceTransferOffer";
+import {
+  MINT_QUOTE_DEBOUNCE_MS,
+  describeMintError,
+  formatMinimumUsd,
+  formatMintTtti,
+  isTermsRequiredError,
+  maxPayWithTolerance,
+  mintDeadline,
+  mintInputKey,
+  parseMintInput,
+} from "../components/exchange/liquidityMint";
+import { MINT_RESERVE_TEXT } from "../components/exchange/mintReserveText";
+import {
+  type MintSourceKind,
+  dexTokenOf,
+  planHeldConversion,
+  useHeldBtcConversion,
+  useMintSources,
+} from "../components/exchange/mintSources";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { Separator } from "../components/ui/separator";
 import { Skeleton } from "../components/ui/skeleton";
-import { useIcpApprove } from "../hooks/useIcpApprove";
-import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import { usePlug } from "../hooks/usePlug";
+import { useBuyFunnel } from "../hooks/useBuyFunnel";
 import {
-  usePlugBuyExact,
-  usePlugDeliveryAddress,
-  usePlugPurchase,
+  type ConnectedWalletKind,
+  useConnectedWallet,
+} from "../hooks/useConnectedWallet";
+import { usePayTokenApprove } from "../hooks/useIcpApprove";
+import { useInternetIdentity } from "../hooks/useInternetIdentity";
+import {
+  useMintAmountForPayment,
+  useMintPoolSelection,
+  useMintPricePreview,
+} from "../hooks/useMintPreview";
+import { useNativeWalletSwap } from "../hooks/useNativeSwap";
+import {
+  useWalletAcceptPurchaseAcknowledgements,
+  useWalletApprove,
+  useWalletMintLiquidity,
+  useWalletPurchaseAcknowledgement,
 } from "../hooks/usePlugPurchase";
 import {
-  useBuyExactTtti,
-  useConvertDeposit,
+  findPayTokenStatus,
+  formatTokenRateLine,
+  isDepositInProgress,
+  useAcceptPurchaseAcknowledgements,
   useGetDeliveryAddress,
-  useGetPresaleStatus,
-  useHandleDeposit,
-  usePublicTreasuryInfo,
-  useQuoteExactTtti,
-  useTreasuryState,
-  useWalletBalance,
+  useGetMyPurchaseAcknowledgement,
+  useGetSaleStatus,
+  useLiquidityMintQuote,
+  useMintLiquidity,
+  useMintPoolPreview,
+  useMyBtcDeposits,
+  useRefreshOnDepositProgress,
+  useWalletBtcDeposits,
 } from "../hooks/useQueries";
-import { ICP_LEDGER_CANISTER_ID, requiredIcpBalance } from "../lib/icpLedger";
+import { walletFailureMessage } from "../hooks/useSignerWallet";
+import { usePayTokenBalance } from "../hooks/useWallet";
+import { useDict, useLanguage } from "../i18n/core/dict";
 import {
-  ICP_DECIMALS,
-  ICP_DIVISOR,
-  MIN_PURCHASE,
-  TOKEN_PRICE_USD,
-  TRANSFERS_FROZEN_PURCHASE_MESSAGE,
+  BUY_BTC_TEXT,
+  BUY_LIQUIDITY_TEXT,
+  BUY_MINT_POOL_TEXT,
+  BUY_PAGE_TEXT,
+} from "../i18n/pages/buy";
+import { DEX_TEXT, PLAIN_RULES_TEXT } from "../i18n/pages/dex";
+import { erc20Descriptor, erc20TokenOfPay } from "../lib/erc20";
+import { requiredTokenBalance } from "../lib/icpLedger";
+import {
+  BTC_PAY_OPTION,
+  PAY_TOKENS,
+  type SetupPayChoice,
   TTTI_DECIMALS,
   TTTI_SYMBOL,
-  ceilDiv,
   encodeAccountText,
-  formatBps,
-  formatIcp,
-  formatTtti,
-  formatUsdE8,
-  parseIcp,
-  parseTtti,
-  priceMovedMessage,
-  truncateAccountText,
-  tttiToUsdE8,
+  formatPayAmount,
+  tokenForWalletPercent,
   unitsInputValue,
 } from "../lib/token";
 import { cn } from "../lib/utils";
 
-const ICP_LEDGER = Principal.fromText(ICP_LEDGER_CANISTER_ID);
-const PRICE_UNAVAILABLE = "Price unavailable — please try again in a moment";
-const PRICE_MOVED =
-  "Price moved beyond your price protection — no ICP was taken";
-const QUOTE_DEBOUNCE_MS = 400;
-const DISPLAY_SYMBOL = "TTTI-T (Test)";
-
-type BuyMode = "icp" | "exact";
-const BUY_MODES: Array<{
-  value: BuyMode;
-  label: string;
-  hint: string;
-  icon: typeof Coins;
-}> = [
-  {
-    value: "icp",
-    label: "Spend ICP",
-    hint: `Enter how much ICP to spend; you receive the ${DISPLAY_SYMBOL} it buys at purchase time.`,
-    icon: Coins,
-  },
-  {
-    value: "exact",
-    label: `Buy exact ${DISPLAY_SYMBOL}`,
-    hint: `Enter the exact ${DISPLAY_SYMBOL} you want; the ICP cost is rounded up so you receive the full amount.`,
-    icon: Target,
-  },
-];
-const INSUFFICIENT_ICP = "Insufficient ICP (amount + 0.0001 fee)";
-const REFUNDED =
-  "Delivery failed — your ICP was refunded minus the 0.0001 ICP fee";
-const REFUND_FAILED = "Delivery failed and the automatic refund also failed";
+const DISPLAY_SYMBOL = "TTTI-T";
+const BALANCE_POLL_MS = 5_000;
+/** The backend never uses a rate beyond validUntil + 5 minutes. */
+const RATE_GRACE_MS = 5 * 60_000;
 
 /** Gold & Obsidian surface and action styles shared across this page. */
 const CARD_CLASS =
   "rounded-xl border border-gold bg-gradient-surface shadow-elevated transition-smooth";
 const GOLD_BUTTON =
-  "min-h-11 gap-2 rounded-lg border border-gold-strong bg-gradient-primary font-semibold tracking-wide text-primary-foreground shadow-gold transition-smooth hover:shadow-gold-lg hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99] disabled:shadow-none";
+  "min-h-12 gap-2 rounded-lg border border-gold-strong bg-gradient-primary text-base font-semibold tracking-wide text-primary-foreground shadow-gold transition-smooth hover:shadow-gold-lg hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99] disabled:shadow-none";
 const OUTLINE_BUTTON =
   "rounded-lg border-gold bg-transparent text-foreground transition-smooth hover:border-gold-strong hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring";
-const PREVIEW_CLASS =
-  "space-y-2 rounded-lg border border-gold bg-background/60 p-4 text-sm";
 const AMOUNT_INPUT =
-  "h-12 border-gold bg-background/60 font-mono text-lg tabular-nums transition-smooth focus-visible:border-gold-strong focus-visible:ring-2 focus-visible:ring-ring";
+  "h-14 border-gold bg-background/60 pr-20 font-mono text-xl tabular-nums transition-smooth focus-visible:border-gold-strong focus-visible:ring-2 focus-visible:ring-ring";
 
-const SOURCE_LABELS: Record<PriceSource, string> = {
-  [PriceSource.coinbase]: "Coinbase",
-  [PriceSource.coingecko]: "CoinGecko",
-  [PriceSource.none]: "No live source",
-};
-
-type ActiveWallet = "plug" | "internetIdentity";
-type Notice = { title: string; message: string; refunded?: boolean };
-/** `useMax` is the input text that fills the remaining allocation. */
-type Validation = Notice & { useMax?: string };
-type Outcome =
-  | { kind: "success"; conversion: Conversion; exact: boolean }
-  | ({ kind: "error" } & Notice);
-
-function timestampToDate(timestamp: bigint): Date | null {
-  if (timestamp <= 0n) return null;
-  const date = new Date(Number(timestamp / 1_000_000n));
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-const BPS = 10_000n;
-/** 10^24 / (10_000 bps * 10^8 TTTI base) collapses to 10^16. */
-const LIVE_DIVISOR = 10n ** 16n;
-
-function marginFactor(marginBps: bigint): bigint {
-  return marginBps < BPS ? BPS - marginBps : 0n;
-}
-
-/** Backend live formula: icpE8s * usdE8 * (10_000 - marginBps) * 10^8 / 10^24, single floor. */
-function liveTtti(icpE8s: bigint, usdE8: bigint, marginBps: bigint): bigint {
-  return (icpE8s * usdE8 * marginFactor(marginBps)) / LIVE_DIVISOR;
-}
-
-/** ICP e8s that buy `tttiBase` at the live price after the margin. */
-function liveIcpFor(
-  tttiBase: bigint,
-  usdE8: bigint,
-  marginBps: bigint,
-  roundUp: boolean,
-): bigint {
-  const denominator = usdE8 * marginFactor(marginBps);
-  if (denominator <= 0n) return 0n;
-  const numerator = tttiBase * LIVE_DIVISOR;
-  return roundUp ? ceilDiv(numerator, denominator) : numerator / denominator;
-}
-
-/** Backend fallback formula: icpE8s * rate / 10^8 (rate = base units per ICP). */
-function fallbackTtti(icpE8s: bigint, rate: bigint): bigint {
-  return (icpE8s * rate) / ICP_DIVISOR;
-}
-
-function fallbackIcpFor(
-  tttiBase: bigint,
-  rate: bigint,
-  roundUp: boolean,
-): bigint {
-  if (rate <= 0n) return 0n;
-  const numerator = tttiBase * ICP_DIVISOR;
-  return roundUp ? ceilDiv(numerator, rate) : numerator / rate;
-}
-
-function safePurchaseMessage(message: string | undefined): string {
-  if (!message || /burn/i.test(message)) {
-    return "The purchase could not be completed for this destination. Check the recipient and try again.";
-  }
-  return message;
-}
-
-function describePurchaseError(err: PurchaseError): Notice {
-  const ref = err.conversion
-    ? ` Reference: purchase #${err.conversion.id}.`
-    : "";
-  const code = err.code;
-  switch (code.__kind__) {
-    case "salesPaused":
-      return {
-        title: "Sales are paused",
-        message: safePurchaseMessage(err.message),
-      };
-    case "presaleComplete":
-      return {
-        title: "Presale complete",
-        message: safePurchaseMessage(err.message),
-      };
-    case "belowMinimum":
-      return {
-        title: "Below the minimum purchase",
-        message: `The minimum is ${formatTtti(code.belowMinimum.minimumTtti)} ${DISPLAY_SYMBOL} (1 USD); you requested ${formatTtti(code.belowMinimum.requestedTtti)} ${DISPLAY_SYMBOL}.`,
-      };
-    case "aboveRemaining":
-      return {
-        title: "Above the remaining presale amount",
-        message: `The maximum available is ${formatTtti(code.aboveRemaining.maximumTtti)} ${DISPLAY_SYMBOL} (${formatIcp(code.aboveRemaining.maximumIcpE8s)} ICP); you requested ${formatTtti(code.aboveRemaining.requestedTtti)} ${DISPLAY_SYMBOL}.`,
-      };
-    case "priceUnavailable":
-      return {
-        title: PRICE_UNAVAILABLE,
-        message: safePurchaseMessage(err.message),
-      };
-    case "priceMoved":
-      return {
-        title: PRICE_MOVED,
-        message: priceMovedMessage(
-          code.priceMoved.requiredIcpE8s,
-          code.priceMoved.maxIcpE8s,
-        ),
-      };
-    case "transfersFrozen":
-      return {
-        title: "Purchases paused — transfers frozen",
-        message: TRANSFERS_FROZEN_PURCHASE_MESSAGE,
-      };
-    case "invalidAmount":
-      return {
-        title: "Invalid amount",
-        message: safePurchaseMessage(err.message),
-      };
-    case "insufficientIcp":
-      return {
-        title: INSUFFICIENT_ICP,
-        message: `${safePurchaseMessage(err.message)} Balance: ${formatIcp(code.insufficientIcp.balance)} ICP.`,
-      };
-    case "approvalMissing":
-      return {
-        title: "ICP approval missing",
-        message: `${safePurchaseMessage(err.message)} Current allowance: ${formatIcp(code.approvalMissing.allowance)} ICP.`,
-      };
-    case "deliveryFailedRefunded":
-      return {
-        title: REFUNDED,
-        message: safePurchaseMessage(err.message) + ref,
-        refunded: true,
-      };
-    case "deliveryFailedRefundFailed":
-      return {
-        title: REFUND_FAILED,
-        message: `${safePurchaseMessage(err.message)}${ref} Contact the team with this reference.`,
-      };
-    case "icpLedgerError":
-      return {
-        title: "ICP ledger error",
-        message: safePurchaseMessage(err.message),
-      };
-    case "anonymousCaller":
-      return {
-        title: "Sign in to buy",
-        message: safePurchaseMessage(err.message),
-      };
-    default:
-      return {
-        title: "Purchase not completed",
-        message: safePurchaseMessage(err.message),
-      };
-  }
-}
-
-function outcomeFromResult(result: PurchaseResult, exact: boolean): Outcome {
-  if (result.__kind__ === "Err") {
-    return { kind: "error", ...describePurchaseError(result.Err) };
-  }
-  const c = result.Ok;
-  const ref = ` Reference: purchase #${c.id}.`;
-  if (c.status === ConversionStatus.completed) {
-    return { kind: "success", conversion: c, exact };
-  }
-  if (c.status === ConversionStatus.refunded) {
-    return {
-      kind: "error",
-      title: REFUNDED,
-      message: safePurchaseMessage(c.message) + ref,
-      refunded: true,
-    };
-  }
-  if (c.status === ConversionStatus.refundFailed) {
-    return {
-      kind: "error",
-      title: REFUND_FAILED,
-      message: `${safePurchaseMessage(c.message)}${ref} Contact the team with this reference.`,
-    };
-  }
-  return {
-    kind: "error",
-    title: "Purchase failed",
-    message: safePurchaseMessage(c.message) + ref,
-  };
-}
+type ActiveWallet = ConnectedWalletKind | "internetIdentity";
+/** A refused input shown as an alert, in the active language. */
+type Validation = { title: string; message: string };
 
 export function ExchangePage() {
-  const { identity, login, loginStatus } = useInternetIdentity();
-  const {
-    principal: plugPrincipal,
-    connect: connectPlug,
-    isConnecting: plugConnecting,
-    isAvailable: plugAvailable,
-  } = usePlug();
+  const t = useDict(BUY_PAGE_TEXT);
+  const tl = useDict(BUY_LIQUIDITY_TEXT);
+  const plain = useDict(PLAIN_RULES_TEXT);
+  const reserve = useDict(MINT_RESERVE_TEXT);
+  const tb = useDict(BUY_BTC_TEXT);
+  const tpool = useDict(BUY_MINT_POOL_TEXT);
+  const tdex = useDict(DEX_TEXT);
+  const { lang } = useLanguage();
+  const { identity } = useInternetIdentity();
+  const connected = useConnectedWallet();
+  const externalPrincipal = connected.principal;
+  const { openSetup, consumePreselectedPayChoice, payChoiceVersion } =
+    useBuyFunnel();
   const iiPrincipal =
     identity && !identity.getPrincipal().isAnonymous()
       ? identity.getPrincipal()
       : null;
-  const wallet: ActiveWallet | null = plugPrincipal
-    ? "plug"
-    : iiPrincipal
-      ? "internetIdentity"
-      : null;
-  const activePrincipal = plugPrincipal ?? iiPrincipal;
+  const wallet: ActiveWallet | null =
+    connected.kind && externalPrincipal
+      ? connected.kind
+      : iiPrincipal
+        ? "internetIdentity"
+        : null;
+  const isExternal = !!wallet && wallet !== "internetIdentity";
+  const activePrincipal = externalPrincipal ?? iiPrincipal;
+  const activePrincipalText = activePrincipal?.toText() ?? null;
 
-  const statusQuery = useGetPresaleStatus();
+  const [token, setToken] = useState<PayToken>(PayToken.icp);
+  // BTC settles as ckBTC; the token value is set to ckBTC while BTC is chosen.
+  const [btcSelected, setBtcSelected] = useState(false);
+  // USDT or USDC from Ethereum settles as ckUSDT or ckUSDC.
+  const [ethSelected, setEthSelected] = useState(false);
+  const [erc20Pick, setErc20Pick] = useState<Erc20Token>(Erc20Token.usdt);
+  const descriptor = PAY_TOKENS[token];
+  const symbol = descriptor.symbol;
+  const decimals = descriptor.decimals;
+
+  const statusQuery = useGetSaleStatus();
   const status = statusQuery.data;
-  const { data: publicTreasury, isLoading: publicTreasuryLoading } =
-    usePublicTreasuryInfo();
-  const { data: treasury } = useTreasuryState();
-  const balanceQuery = useWalletBalance(
-    ICP_LEDGER,
+  const balanceQuery = usePayTokenBalance(
+    token,
     activePrincipal ? { owner: activePrincipal } : undefined,
   );
+  const { refetch: refetchBalance } = balanceQuery;
   const iiAddress = useGetDeliveryAddress();
-  const plugAddress = usePlugDeliveryAddress(wallet === "plug");
-  const approve = useIcpApprove();
-  const convert = useConvertDeposit();
-  const deposit = useHandleDeposit();
-  const plugBuy = usePlugPurchase();
-  const buyExact = useBuyExactTtti();
-  const plugBuyExact = usePlugBuyExact();
+  const approve = usePayTokenApprove();
+  const walletApprove = useWalletApprove();
+  const mintLiquidity = useMintLiquidity();
+  const walletMintLiquidity = useWalletMintLiquidity();
+  // Acknowledgements are read and recorded by the same principal that buys.
+  const iiAckQuery = useGetMyPurchaseAcknowledgement(
+    wallet === "internetIdentity",
+  );
+  const walletAckQuery = useWalletPurchaseAcknowledgement(isExternal);
+  const iiAcceptAck = useAcceptPurchaseAcknowledgements();
+  const walletAcceptAck = useWalletAcceptPurchaseAcknowledgements();
+  const ackQuery = isExternal ? walletAckQuery : iiAckQuery;
+  const acceptAck = isExternal ? walletAcceptAck : iiAcceptAck;
 
-  const [buyMode, setBuyMode] = useState<BuyMode>("icp");
-  const [hasReadWhitePaper, setHasReadWhitePaper] = useState(false);
+  // The single checkbox of the wallet terms block.
+  const [termsChecked, setTermsChecked] = useState(false);
   const [amount, setAmount] = useState("");
-  const [exactText, setExactText] = useState("");
-  const [debouncedExact, setDebouncedExact] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [step, setStep] = useState<"idle" | "approving" | "buying">("idle");
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [connectError, setConnectError] = useState<string | null>(null);
-  const [treasuryCopied, setTreasuryCopied] = useState(false);
+  const [tttiAmount, setTttiAmount] = useState("");
+  const [mode, setMode] = useState<OrderMode>("ttti");
+  const [slippageText, setSlippageText] = useState(defaultSlippageText);
+  const [slippageBps, setSlippageBps] = useState<bigint | null>(
+    DEFAULT_SLIPPAGE_BPS,
+  );
+  // A chosen wallet percentage drives the TTTI-T amount from the live balance.
+  const [percent, setPercent] = useState<number | null>(null);
+  const [step, setStep] = useState<
+    "idle" | "accepting" | "approving" | "buying" | "moving"
+  >("idle");
+  const [outcomeSource, setOutcome] = useState<MintOutcomeSource | null>(null);
+  // The last mint came from the final button: its result shows under that button.
+  const [outcomeFromFinal, setOutcomeFromFinal] = useState(false);
+  const [finalNotice, setFinalNotice] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  // One-click mint from the DEX balance: withdrawal first, then the wallet mint.
+  const [dexPhase, setDexPhase] = useState<"withdraw" | "mint" | null>(null);
+  const dexChainRunning = useRef(false);
+  // ckUSDT, ckUSDC and ckETH held by the contract come from the Ethereum
+  // deposits; ckBTC held by the contract from the Bitcoin deposits.
+  const heldErc20 = erc20TokenOfPay(token);
+  const baseSources = useMintSources(token);
+  const erc20Sources = useErc20MintSources(heldErc20 ?? erc20Pick);
+  const mintSources = heldErc20 !== null ? erc20Sources : baseSources;
+  const heldConversion = useHeldBtcConversion();
+  const erc20Conversion = useErc20Conversion(heldErc20 ?? erc20Pick);
+  const nativeSwap = useNativeWalletSwap(activePrincipal);
+  const [now, setNow] = useState(() => Date.now());
+  const [mintInfoOpen, setMintInfoOpen] = useState(false);
+  // Remainder choice: A keeps it in the pool position, B keeps it in the wallet.
+  const [remainderChoice, setRemainderChoice] = useState<RemainderChoice>(
+    RemainderChoice.pool,
+  );
+  const busy = step !== "idle";
 
+  // Re-evaluate rate expiry without waiting for the next status poll.
   useEffect(() => {
-    if (!treasuryCopied) return;
-    const timer = window.setTimeout(() => setTreasuryCopied(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [treasuryCopied]);
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
+  // Poll the balance so the form appears as soon as funds arrive.
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => setDebouncedExact(exactText),
-      QUOTE_DEBOUNCE_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [exactText]);
+    if (!activePrincipalText || busy) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refetchBalance();
+    }, BALANCE_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [activePrincipalText, busy, refetchBalance]);
 
   const locationHash = useLocation({ select: (loc) => loc.hash });
   useEffect(() => {
@@ -387,985 +299,1014 @@ export function ExchangePage() {
     return () => window.clearTimeout(timer);
   }, [wallet, locationHash]);
 
-  const autoMode =
-    (publicTreasury?.mode ?? treasury?.mode) === TreasuryMode.auto;
-  const price = status?.priceUsdE8 ?? 0n;
-  const livePriceAvailable = price > 0n;
-  const updatedAt = status ? timestampToDate(status.priceUpdatedAt) : null;
-  const fallbackRate = status?.fallbackRate ?? 0n;
-  const fallbackUsable = !!status?.fallbackEnabled && fallbackRate > 0n;
-  // Mirrors the backend: the admin fallback rate applies only when it is
-  // enabled and the live price is stale or unavailable.
-  const usingFallback =
-    fallbackUsable &&
-    (!livePriceAvailable ||
-      !!status?.priceStale ||
-      status?.priceSource === PriceSource.none);
-  const priceAvailable = usingFallback || livePriceAvailable;
-  const marginBps = publicTreasury?.marginBps ?? 0n;
-  const treasuryAccountText = publicTreasury
-    ? encodeAccountText(publicTreasury.icpAccount)
-    : "";
-  const quote = (icpE8s: bigint) =>
-    usingFallback
-      ? fallbackTtti(icpE8s, fallbackRate)
-      : liveTtti(icpE8s, price, marginBps);
-  const icpFor = (tttiBase: bigint, roundUp: boolean) =>
-    usingFallback
-      ? fallbackIcpFor(tttiBase, fallbackRate, roundUp)
-      : liveIcpFor(tttiBase, price, marginBps, roundUp);
-  const minPurchase = status?.minPurchase ?? MIN_PURCHASE;
-  const remaining = status?.remaining ?? 0n;
-  const transfersFrozen = !!status?.transfersFrozen;
-  const closed = !!status?.complete || !!status?.salesPaused || transfersFrozen;
-  const icpBalance =
-    balanceQuery.data?.__kind__ === "Ok"
-      ? balanceQuery.data.Ok.balance
-      : undefined;
+  const tokenAvailable = (t: PayToken) =>
+    t === PayToken.icp ||
+    findPayTokenStatus(status, t)?.treasuryConfigured === true;
+  const selectedAvailable = tokenAvailable(token);
+  // BTC deposits: any signed-in wallet, once the ckBTC treasury is configured.
+  const btcAvailable = !!wallet && tokenAvailable(PayToken.ckbtc);
+  const btcActive = btcSelected && btcAvailable;
+  const ethAvailable =
+    !!wallet &&
+    (tokenAvailable(PayToken.ckusdt) ||
+      tokenAvailable(PayToken.ckusdc) ||
+      tokenAvailable(PayToken.cketh));
+  const ethActive = ethSelected && ethAvailable;
+  // Pool of the mint: the backend recommendation, preselected on arrival and
+  // on every pay token change; a manual pick holds until the token changes.
+  const poolSelection = useMintPoolSelection(token, selectedAvailable);
+  const poolId = poolSelection.selectedPoolId;
 
-  const parsed = parseIcp(amount);
-  const hasAmount = parsed !== null && parsed > 0n;
-  const tttiOut = hasAmount && priceAvailable ? quote(parsed) : 0n;
-  const required = hasAmount ? requiredIcpBalance(parsed) : 0n;
-  const maxIcp = priceAvailable ? icpFor(remaining, false) : 0n;
-  const busy = step !== "idle";
+  // ICP stays selected on arrival; a BTC purchase address with deposits is
+  // signalled by a status line (in progress or waiting) that opens its tracking.
+  // External wallets read it through their signed backend (Plug only polls).
+  const iiBtcDeposits = useMyBtcDeposits(!isExternal);
+  const walletBtcDeposits = useWalletBtcDeposits(isExternal);
+  const myBtcDeposits = isExternal ? walletBtcDeposits : iiBtcDeposits;
+  const btcPurchaseTracking = myBtcDeposits.data?.purchase;
+  const btcPending = btcAvailable && isDepositInProgress(btcPurchaseTracking);
+  const btcWaiting =
+    btcAvailable &&
+    !btcPending &&
+    btcPurchaseTracking !== undefined &&
+    btcPurchaseTracking.deposits.length > 0;
+  useRefreshOnDepositProgress(btcPurchaseTracking);
+
+  const tokenStatus = findPayTokenStatus(status, token);
+  const rate: TokenRate | null = tokenStatus
+    ? {
+        usdE8: tokenStatus.priceUsdE8,
+        source: tokenStatus.priceSource,
+        fetchedAt: tokenStatus.priceFetchedAt,
+        validUntil: tokenStatus.priceValidUntil,
+        usable: tokenStatus.priceUsable,
+      }
+    : token === PayToken.icp && status
+      ? {
+          usdE8: status.priceUsdE8,
+          source: status.priceSource,
+          fetchedAt: status.priceFetchedAt,
+          validUntil: status.priceValidUntil,
+          usable: status.priceUsable,
+        }
+      : null;
+  const price = rate?.usdE8 ?? 0n;
+  const rateExpired =
+    !rate ||
+    rate.validUntil <= 0n ||
+    Number(rate.validUntil / 1_000_000n) + RATE_GRACE_MS < now;
+  // Quotes use the hourly rate, the same value the backend uses for the
+  // purchase; without a valid rate the purchase is refused and nothing is taken.
+  const priceAvailable =
+    !!rate &&
+    rate.usable &&
+    price > 0n &&
+    rate.source !== PriceSource.none &&
+    !rateExpired;
+  const rateLine = priceAvailable ? formatTokenRateLine(token, rate) : "";
+
+  const closed = !!status?.salesPaused;
+  const balance = balanceQuery.data;
+  // DEX balance that one Mint click withdraws to the wallet (ledger fee kept
+  // out); it counts toward the amount cap and the percentage bar.
+  const dexHeld = mintSources.dex ?? 0n;
+  const dexUsable = dexHeld > descriptor.fee ? dexHeld - descriptor.fee : 0n;
+  const spendableBalance =
+    balance !== undefined ? balance + dexUsable : undefined;
+  // Anything held for this token (DEX, or ckBTC kept by the contract) keeps
+  // the amount form available.
+  const heldElsewhere = dexHeld > 0n || mintSources.held > 0n;
+
+  // Every mint figure on this screen comes from the backend queries.
+  const mintPreview = useMintPricePreview().data;
+  const minimumTtti = mintPreview?.minimumTtti;
+
+  // A wallet percentage turns the spendable token amount into TTTI-T; the
+  // backend answers with the quantity that amount pays for.
+  const percentPay =
+    percent !== null && spendableBalance !== undefined
+      ? tokenForWalletPercent(spendableBalance, token, percent)
+      : null;
+  const percentQuery = useMintAmountForPayment(
+    token,
+    percentPay,
+    remainderChoice,
+    poolId,
+  );
+  const percentResult =
+    percentQuery.data?.__kind__ === "ok" ? percentQuery.data.ok : null;
+  const percentTtti = percentResult?.tttiAmount ?? null;
+  // TTTI-T that one whole unit of the selected token pays for.
+  const oneTokenQuery = useMintAmountForPayment(
+    token,
+    10n ** BigInt(decimals),
+    remainderChoice,
+    poolId,
+  );
+  const oneTokenBuys =
+    oneTokenQuery.data?.__kind__ === "ok"
+      ? oneTokenQuery.data.ok.tttiAmount
+      : null;
+  const typedText =
+    mode === "usd"
+      ? amount
+      : percentTtti !== null
+        ? unitsInputValue(percentTtti, TTTI_DECIMALS)
+        : tttiAmount;
+  const mintInput = parseMintInput(mode, typedText, minimumTtti);
+  const inputKey = mintInputKey(token, mintInput);
+
+  // The preview is requested once typing pauses; both modes share one quote.
+  const [settledKey, setSettledKey] = useState(inputKey);
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setSettledKey(inputKey),
+      MINT_QUOTE_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [inputKey]);
+  const settled = settledKey === inputKey;
+  const settledAmount =
+    mintInput.kind === "ready" && settled ? mintInput.amount : null;
+  const quoteQuery = useLiquidityMintQuote(
+    token,
+    settledAmount,
+    remainderChoice,
+    poolId,
+  );
+  const poolPreviewQuery = useMintPoolPreview(
+    token,
+    settledAmount,
+    remainderChoice,
+    poolId,
+  );
+  const poolPreviewData =
+    settled && mintInput.kind === "ready" ? poolPreviewQuery.data : undefined;
+  const poolPreview =
+    poolPreviewData?.__kind__ === "ok" ? poolPreviewData.ok : null;
+  const quoteData =
+    settled && mintInput.kind === "ready" ? quoteQuery.data : undefined;
+  const previewQuote = quoteData?.__kind__ === "ok" ? quoteData.ok : null;
+  const previewError =
+    quoteData?.__kind__ === "err"
+      ? describeMintError(quoteData.err, token, "preview", lang, mintPreview)
+      : mintInput.kind === "ready" && settled && quoteQuery.isError
+        ? { title: tl.previewFailedTitle, message: t.purchaseNotSubmitted }
+        : null;
+  const previewLoading =
+    mintInput.kind === "ready" &&
+    (!settled || quoteQuery.isFetching) &&
+    previewQuote === null;
+  const orderPay = previewQuote?.totalPayAmount ?? 0n;
+  const hasAmount = previewQuote !== null;
+  const required = hasAmount ? requiredTokenBalance(token, orderPay) : 0n;
 
   let validation: Validation | null = null;
-  if (amount.trim() !== "" && !hasAmount) {
+  let insufficient = false;
+  if (typedText.trim() !== "" && mintInput.kind === "invalid") {
     validation = {
-      title: "Invalid amount",
-      message: "Enter an ICP amount greater than 0 with up to 8 decimals.",
+      title: t.invalidAmountTitle,
+      message: mode === "usd" ? tl.invalidUsd : tl.invalidTtti,
     };
-  } else if (hasAmount && priceAvailable && tttiOut < minPurchase) {
+  } else if (typedText.trim() !== "" && mintInput.kind === "belowMinimum") {
     validation = {
-      title: "Below the minimum purchase",
-      message: `The minimum purchase is ${formatTtti(minPurchase)} ${DISPLAY_SYMBOL} (1 USD), about ${formatIcp(icpFor(minPurchase, true))} ICP.`,
+      title: t.belowMinimumTitle,
+      message: tl.errBelowMinimum(
+        minimumTtti !== undefined ? formatMintTtti(minimumTtti) : "—",
+        formatMinimumUsd(mintPreview),
+      ),
     };
-  } else if (hasAmount && priceAvailable && tttiOut > remaining) {
+  } else if (hasAmount && balance !== undefined && balance < required) {
+    insufficient = true;
     validation = {
-      title: "Above the remaining presale amount",
-      message: `Only ${formatTtti(remaining)} ${DISPLAY_SYMBOL} remain. The maximum you can buy is ${formatTtti(remaining)} ${DISPLAY_SYMBOL} (${formatIcp(maxIcp)} ICP).`,
-      useMax:
-        remaining >= minPurchase
-          ? unitsInputValue(maxIcp, ICP_DECIMALS)
-          : undefined,
-    };
-  } else if (hasAmount && icpBalance !== undefined && icpBalance < required) {
-    validation = {
-      title: INSUFFICIENT_ICP,
-      message: `You need ${formatIcp(required)} ICP (purchase + 0.0001 ICP transfer fee + 0.0001 ICP approval fee) but your balance is ${formatIcp(icpBalance)} ICP.`,
+      title: t.insufficientTitle(
+        symbol,
+        formatPayAmount(descriptor.fee, token),
+      ),
+      message: t.insufficientMessage(formatPayAmount(required, token)),
     };
   }
 
-  // --- Exact token mode ----------------------------------------------------
-  const exactParsed = parseTtti(exactText);
-  const exactValid = exactParsed !== null && exactParsed > 0n;
-  const debouncedParsed = parseTtti(debouncedExact);
-  const quoteQuery = useQuoteExactTtti(
-    buyMode === "exact" && debouncedParsed !== null && debouncedParsed > 0n
-      ? debouncedParsed
-      : null,
-  );
-  const quoteData = quoteQuery.data;
-  const inputSettled = debouncedExact === exactText;
-  // Only trust a quote that matches what is currently typed.
-  const exactQuote =
-    quoteData?.__kind__ === "Ok" &&
-    exactValid &&
-    quoteData.Ok.tttiAmount === exactParsed
-      ? quoteData.Ok
-      : null;
-  const quoteError =
-    quoteData?.__kind__ === "Err" && inputSettled && exactValid
-      ? quoteData.Err
-      : null;
-  const exactRequired = exactQuote
-    ? requiredIcpBalance(exactQuote.maxIcpE8s)
-    : 0n;
-
-  let exactValidation: Validation | null = null;
-  if (exactText.trim() !== "" && !exactValid) {
-    exactValidation = {
-      title: "Invalid amount",
-      message: `Enter a ${DISPLAY_SYMBOL} amount greater than 0 with up to 8 decimals, for example 0.03.`,
-    };
-  } else if (exactValid && status?.complete) {
-    exactValidation = {
-      title: "Presale complete",
-      message: `The full presale allocation has been sold. No more ${DISPLAY_SYMBOL} can be bought.`,
-    };
-  } else if (exactValid && exactParsed < minPurchase) {
-    exactValidation = {
-      title: "Below the minimum purchase",
-      message: `The minimum purchase is ${formatTtti(minPurchase)} ${DISPLAY_SYMBOL} (1 USD)${priceAvailable ? `, about ${formatIcp(icpFor(minPurchase, true))} ICP` : ""}.`,
-    };
-  } else if (exactValid && status && exactParsed > remaining) {
-    exactValidation = {
-      title: "Above the remaining presale amount",
-      message: `Only ${formatTtti(remaining)} ${DISPLAY_SYMBOL} remain. The maximum you can buy is ${formatTtti(remaining)} ${DISPLAY_SYMBOL}${priceAvailable ? ` (about ${formatIcp(icpFor(remaining, true))} ICP)` : ""}.`,
-      useMax:
-        remaining >= minPurchase
-          ? unitsInputValue(remaining, TTTI_DECIMALS)
-          : undefined,
-    };
-  } else if (quoteError) {
-    const code = quoteError.code;
-    exactValidation = {
-      ...describePurchaseError(quoteError),
-      useMax:
-        code.__kind__ === "aboveRemaining" &&
-        code.aboveRemaining.maximumTtti >= minPurchase
-          ? unitsInputValue(code.aboveRemaining.maximumTtti, TTTI_DECIMALS)
-          : undefined,
-    };
-  } else if (quoteQuery.isError && inputSettled && exactValid) {
-    exactValidation = {
-      title: "Quote unavailable",
-      message:
-        "The ICP cost could not be calculated right now. It retries automatically — or press Retry.",
-    };
-  } else if (
-    exactQuote &&
-    icpBalance !== undefined &&
-    icpBalance < exactRequired
-  ) {
-    exactValidation = {
-      title: INSUFFICIENT_ICP,
-      message: `You need ${formatIcp(exactRequired)} ICP (maximum ${formatIcp(exactQuote.maxIcpE8s)} ICP + 0.0001 ICP transfer fee + 0.0001 ICP approval fee) but your balance is ${formatIcp(icpBalance)} ICP.`,
-    };
-  }
-  const quoteLoading =
-    buyMode === "exact" && exactValid && !exactValidation && !exactQuote;
-
-  const isExact = buyMode === "exact";
-  const activeValidation = isExact ? exactValidation : validation;
-  const setActiveText = isExact ? setExactText : setAmount;
-  const canPurchase = isExact
-    ? !!wallet &&
-      !closed &&
-      exactValid &&
-      !!exactQuote &&
-      !exactValidation &&
-      !busy
-    : !!wallet &&
-      !closed &&
-      priceAvailable &&
-      hasAmount &&
-      !validation &&
-      !busy;
-  const canSubmit = canPurchase && hasReadWhitePaper;
-
-  // Reuses the existing insufficient-balance validation for the chosen mode.
-  const insufficientIcp = activeValidation?.title === INSUFFICIENT_ICP;
-  const showGetIcpFirst =
+  // A short wallet balance is not a problem when the DEX balance covers it.
+  const dexCovers =
+    insufficient &&
+    spendableBalance !== undefined &&
+    spendableBalance >= required;
+  const showIcpPanel = insufficient && !dexCovers && token === PayToken.icp;
+  // The transfer offer shows only when neither the wallet nor the DEX nor the
+  // contract holds this token.
+  const zeroIcp =
+    token === PayToken.icp && balance === 0n && !busy && !heldElsewhere;
+  // ckBTC, ckUSDC, ckUSDT: a loaded zero balance shows the transfer offer.
+  const zeroToken =
+    token !== PayToken.icp &&
+    balance === 0n &&
+    !busy &&
+    selectedAvailable &&
+    !heldElsewhere;
+  const walletAddress = activePrincipal
+    ? encodeAccountText({ owner: activePrincipal })
+    : "";
+  const canPurchase =
     !!wallet &&
-    !!activePrincipal &&
-    icpBalance !== undefined &&
-    (icpBalance === 0n || insufficientIcp);
-  const activeRequired = isExact
-    ? exactQuote
-      ? exactRequired
-      : undefined
-    : hasAmount
-      ? required
-      : undefined;
+    !closed &&
+    selectedAvailable &&
+    poolId !== null &&
+    previewQuote !== null &&
+    slippageBps !== null &&
+    !validation &&
+    !busy;
+  // The acknowledgement status is read for the active wallet's principal.
+  const ackKnown = !!wallet && ackQuery.data !== undefined;
+  const needsAck = !!wallet && ackQuery.data?.accepted === false;
+  const canSubmit = canPurchase && ackKnown && (!needsAck || termsChecked);
+  // Same checks without the wallet balance (a DEX balance is withdrawn first).
+  const canSubmitAfterWithdraw =
+    !!wallet &&
+    !closed &&
+    selectedAvailable &&
+    poolId !== null &&
+    previewQuote !== null &&
+    slippageBps !== null &&
+    (!validation || insufficient) &&
+    ackKnown &&
+    (!needsAck || termsChecked);
 
-  const deliveryAccount =
-    (wallet === "plug" ? plugAddress.data : iiAddress.data) ?? null;
-  const deliveryLabel = deliveryAccount
-    ? `${encodeAccountText(deliveryAccount)} (saved delivery address)`
-    : activePrincipal
-      ? `${encodeAccountText({ owner: activePrincipal })} (your connected wallet)`
-      : "Your connected wallet";
-
-  const switchMode = (mode: BuyMode) => {
-    setBuyMode(mode);
-    setHasReadWhitePaper(false);
-    setConfirming(false);
+  const resetAttempt = () => {
     setOutcome(null);
+    setFinalNotice(null);
   };
 
-  const handleConnectPlug = async () => {
-    setConnectError(null);
-    try {
-      await connectPlug();
-    } catch (error) {
-      setConnectError(
-        error instanceof Error ? error.message : "Unable to connect Plug.",
-      );
+  const handleTokenChange = (next: PayToken) => {
+    if (next === token && !btcSelected && !ethSelected) return;
+    setBtcSelected(false);
+    setEthSelected(false);
+    setToken(next);
+    setPercent(null);
+    setAmount("");
+    resetAttempt();
+  };
+
+  const handleEthSelect = (pick: Erc20Token = erc20Pick) => {
+    if (ethSelected && pick === erc20Pick) return;
+    setErc20Pick(pick);
+    setEthSelected(true);
+    setBtcSelected(false);
+    setToken(erc20Descriptor(pick).payToken);
+    setPercent(null);
+    setAmount("");
+    resetAttempt();
+  };
+
+  const handleBtcSelect = () => {
+    if (btcSelected) return;
+    setBtcSelected(true);
+    setEthSelected(false);
+    setToken(PayToken.ckbtc);
+    setPercent(null);
+    setAmount("");
+    resetAttempt();
+  };
+
+  // The setup flow's payment choice is read once on arrival (and again each
+  // time the flow finishes while this page is mounted), then applied once the
+  // wallet and token availability are known; unavailable choices keep ICP.
+  const setupChoice = useRef<SetupPayChoice | null | undefined>(undefined);
+  const setupChoiceApplied = useRef(false);
+  const seenPayChoiceVersion = useRef(payChoiceVersion);
+  const availabilityKnown =
+    !!wallet && (statusQuery.data !== undefined || statusQuery.isError);
+  useEffect(() => {
+    if (seenPayChoiceVersion.current !== payChoiceVersion) {
+      seenPayChoiceVersion.current = payChoiceVersion;
+      setupChoice.current = undefined;
+      setupChoiceApplied.current = false;
     }
-  };
-
-  const handleCopyTreasury = async () => {
-    if (!treasuryAccountText) return;
-    try {
-      await navigator.clipboard.writeText(treasuryAccountText);
-      setTreasuryCopied(true);
-    } catch {
-      setTreasuryCopied(false);
+    if (setupChoiceApplied.current) return;
+    if (setupChoice.current === undefined) {
+      setupChoice.current = consumePreselectedPayChoice();
     }
+    const choice = setupChoice.current;
+    if (choice === null) {
+      setupChoiceApplied.current = true;
+      return;
+    }
+    if (!availabilityKnown) return;
+    setupChoiceApplied.current = true;
+    if (choice === BTC_PAY_OPTION.id) {
+      if (btcAvailable) handleBtcSelect();
+    } else if (choice !== PayToken.icp && tokenAvailable(choice)) {
+      handleTokenChange(choice);
+    }
+  });
+
+  /** Switch mode, carrying the previewed equivalent into the other field. */
+  const handleModeChange = (next: OrderMode) => {
+    if (next === mode) return;
+    if (previewQuote) {
+      if (next === "usd") {
+        setAmount(unitsInputValue(previewQuote.payUsdE8, 8));
+      } else {
+        setTttiAmount(unitsInputValue(previewQuote.tttiAmount, TTTI_DECIMALS));
+      }
+    }
+    setPercent(null);
+    setMode(next);
+    resetAttempt();
   };
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const handlePercent = (value: number) => {
+    setPercent(value);
+    setMode("ttti");
+    resetAttempt();
+  };
+
+  /**
+   * Mints the amount shown in the preview. `walletBalance` is the freshly read
+   * wallet balance after a DEX withdrawal; it replaces the cached balance.
+   * Resolves true only when the mint was recorded.
+   */
+  const handleMint = async (
+    event?: FormEvent,
+    fromFinal = false,
+    walletBalance?: bigint,
+  ): Promise<boolean> => {
+    event?.preventDefault();
+    const allowed =
+      walletBalance === undefined ? canSubmit : canSubmitAfterWithdraw;
+    if (!wallet || !allowed || !previewQuote || slippageBps === null) {
+      return false;
+    }
+    const mintToken = token;
+    const targetPoolId = poolId;
+    if (targetPoolId === null) return false;
+    const frozen = previewQuote;
+    const tolerance = slippageBps;
+    const payBalance = walletBalance ?? balance;
+    // OISY/NFID: open the wallet window now, from the click, for the calls below.
+    const releaseSession = isExternal ? connected.beginSession() : () => {};
     setOutcome(null);
-    if (canSubmit) setConfirming(true);
-  };
-
-  const handleConfirm = async () => {
-    if (!confirming || !wallet || !canSubmit || busy) return;
-    let purchaseE8s: bigint;
-    let buy: () => Promise<PurchaseResult>;
-    if (isExact) {
-      if (!exactQuote) return;
-      const { tttiAmount, maxIcpE8s } = exactQuote;
-      purchaseE8s = maxIcpE8s;
-      buy = () =>
-        wallet === "plug"
-          ? plugBuyExact.mutateAsync({ tttiAmount, maxIcpE8s })
-          : buyExact.mutateAsync({ recipient: null, tttiAmount, maxIcpE8s });
-    } else {
-      if (parsed === null || parsed <= 0n) return;
-      const icpAmount = parsed;
-      purchaseE8s = icpAmount;
-      buy = () =>
-        wallet === "plug"
-          ? plugBuy.mutateAsync({ icpAmount, autoMode })
-          : autoMode
-            ? deposit.mutateAsync(icpAmount)
-            : convert.mutateAsync({ recipient: null, icpAmount });
-    }
-    const captured = isExact ? exactText : amount;
-    const setText = setActiveText;
-    const restore = () => setText((cur) => (cur === "" ? captured : cur));
-    setConfirming(false);
-    setHasReadWhitePaper(false);
-    setOutcome(null);
-    setText("");
-    setStep("approving");
+    setFinalNotice(null);
+    setOutcomeFromFinal(fromFinal);
     try {
-      const approval = await approve.mutateAsync({
-        purchaseE8s,
-        balanceE8s: icpBalance,
-        wallet,
-      });
+      if (needsAck) {
+        setStep("accepting");
+        await acceptAck.mutateAsync();
+      }
+      setStep("approving");
+      const approval = isExternal
+        ? await walletApprove.mutateAsync({
+            token: mintToken,
+            amount: frozen.totalPayAmount,
+            balance: payBalance,
+          })
+        : await approve.mutateAsync({
+            token: mintToken,
+            amount: frozen.totalPayAmount,
+            balance: payBalance,
+            wallet: "internetIdentity",
+          });
       if (!approval.ok) {
         setOutcome({
-          kind: "error",
-          title: "ICP approval failed",
+          kind: "approval",
+          token: mintToken,
           message: approval.message,
         });
-        restore();
-        return;
+        return false;
       }
       setStep("buying");
-      const next = outcomeFromResult(await buy(), isExact);
-      setOutcome(next);
-      if (next.kind !== "success") restore();
+      const args: MintArgs = {
+        token: mintToken,
+        quantity: {
+          __kind__: "baseUnits",
+          baseUnits: frozen.tttiAmount,
+        },
+        maxPayAmount: maxPayWithTolerance(frozen.totalPayAmount, tolerance),
+        slippageBps: tolerance,
+        deadline: mintDeadline(),
+        choice: remainderChoice,
+        targetPoolId,
+      };
+      const result = isExternal
+        ? await walletMintLiquidity.mutateAsync(args)
+        : await mintLiquidity.mutateAsync(args);
+      if (result.__kind__ === "ok") {
+        setOutcome({ kind: "minted", result: result.ok, token: mintToken });
+        setAmount("");
+        setTttiAmount("");
+        setPercent(null);
+        return true;
+      }
+      setOutcome({ kind: "refused", error: result.err, token: mintToken });
+      // A refused pool: read the list again so the user picks from it.
+      if (result.err.__kind__ === "invalidTargetPool") poolSelection.retry();
+      return false;
     } catch (error) {
       setOutcome({
-        kind: "error",
-        title: "Purchase not completed",
-        message:
-          error instanceof Error && error.message
-            ? safePurchaseMessage(error.message)
-            : "The purchase could not be submitted. Please try again.",
+        kind: "thrown",
+        message: error instanceof Error && error.message ? error.message : null,
       });
-      restore();
+      return false;
     } finally {
+      releaseSession();
       setStep("idle");
+      void refetchBalance();
     }
   };
 
-  const exactRateSource = exactQuote
-    ? exactQuote.usedFallback
-      ? `Fallback rate · ${formatTtti(fallbackRate)} ${DISPLAY_SYMBOL} per ICP`
-      : `Live price · ${formatUsdE8(exactQuote.priceUsdE8)} per ICP`
-    : "—";
+  // Why the wallet mint cannot start yet, in words (the form shows the rest).
+  // With `ignoreBalance`, a short wallet balance is not a reason (the DEX
+  // balance is withdrawn first).
+  const finalBlockReason = (ignoreBalance = false): string | null => {
+    if (ignoreBalance ? canSubmitAfterWithdraw : canSubmit) return null;
+    if (validation && !(ignoreBalance && insufficient)) {
+      return validation.message;
+    }
+    if (previewQuote === null) return t.finalEnterAmount;
+    if (needsAck && !termsChecked) return t.ackTickAll;
+    if (!ackKnown) return t.finalChecking;
+    return t.finalEnterAmount;
+  };
+
+  // DEX balance: one action withdraws it to the wallet, then mints the
+  // previewed amount from the wallet. Nothing is minted when the withdrawal
+  // fails; after a failed mint the funds stay in the wallet and the next click
+  // mints from the wallet.
+  const mintFromDex = async () => {
+    if (dexChainRunning.current || busy) return;
+    const dexAmount = mintSources.dex ?? 0n;
+    if (dexAmount <= 0n) return;
+    const reason = finalBlockReason(true);
+    if (reason !== null) {
+      setFinalNotice({ ok: false, text: reason });
+      return;
+    }
+    const available =
+      (balance ?? 0n) +
+      (dexAmount > descriptor.fee ? dexAmount - descriptor.fee : 0n);
+    if (available < required) {
+      setFinalNotice({
+        ok: false,
+        text: t.finalDexTooLow(
+          formatPayAmount(available, token),
+          formatPayAmount(required, token),
+        ),
+      });
+      return;
+    }
+    dexChainRunning.current = true;
+    setOutcome(null);
+    setFinalNotice(null);
+    setOutcomeFromFinal(true);
+    setDexPhase("withdraw");
+    setStep("moving");
+    try {
+      let withdrawal: { kind: "done" } | { kind: "failed"; detail: string };
+      try {
+        withdrawal = await nativeSwap.withdrawDex(dexTokenOf(token), dexAmount);
+      } catch (failure) {
+        withdrawal = {
+          kind: "failed",
+          detail:
+            walletFailureMessage(failure) ??
+            (failure instanceof Error ? failure.message : ""),
+        };
+      }
+      if (withdrawal.kind === "failed") {
+        setFinalNotice({
+          ok: false,
+          text: t.finalDexFailed(withdrawal.detail),
+        });
+        return;
+      }
+      // Fresh wallet balance and preview before the mint.
+      const [refreshed] = await Promise.all([
+        refetchBalance(),
+        quoteQuery.refetch(),
+        poolPreviewQuery.refetch(),
+      ]);
+      const fresh = refreshed.data ?? available;
+      if (fresh < required) {
+        setFinalNotice({
+          ok: false,
+          text: t.finalDexShort(
+            formatPayAmount(fresh, token),
+            formatPayAmount(required, token),
+          ),
+        });
+        return;
+      }
+      setDexPhase("mint");
+      const minted = await handleMint(undefined, true, fresh);
+      if (!minted) {
+        setFinalNotice({
+          ok: false,
+          text: t.finalDexMintKept(formatPayAmount(fresh, token)),
+        });
+      }
+    } finally {
+      dexChainRunning.current = false;
+      setDexPhase(null);
+      setStep("idle");
+      void refetchBalance();
+    }
+  };
+
+  const handleFinalMint = (source: MintSourceKind) => {
+    setFinalNotice(null);
+    if (source === "contract") {
+      setOutcome(null);
+      const plan = planHeldConversion({
+        held: mintSources.held,
+        poolId,
+        choice: remainderChoice,
+        slippageBps,
+      });
+      if (plan.kind !== "ready") {
+        heldConversion.reset();
+        erc20Conversion.reset();
+        setFinalNotice({
+          ok: false,
+          text: plan.kind === "noPool" ? tpool.noPool : tdex.slippageInvalid,
+        });
+        return;
+      }
+      if (heldErc20 !== null) {
+        erc20Conversion.convert(mintSources.heldIndexes, plan.params);
+      } else {
+        heldConversion.convert(mintSources.heldIndexes, plan.params);
+      }
+      return;
+    }
+    if (source === "dex") {
+      void mintFromDex();
+      return;
+    }
+    heldConversion.reset();
+    erc20Conversion.reset();
+    const reason = finalBlockReason();
+    if (reason !== null) {
+      setFinalNotice({ ok: false, text: reason });
+      return;
+    }
+    void handleMint(undefined, true);
+  };
+
+  const finalBusyLabel =
+    heldConversion.state.kind === "working" ||
+    erc20Conversion.state.kind === "working"
+      ? t.finalConverting
+      : dexPhase === "withdraw"
+        ? t.finalDexWithdrawing
+        : dexPhase === "mint"
+          ? t.finalDexMinting
+          : step === "moving"
+            ? t.finalMoving
+            : busy
+              ? t.finalMinting
+              : null;
+
+  const buyLabel =
+    step === "accepting"
+      ? t.recordingAcks
+      : step === "moving"
+        ? t.finalMoving
+        : step === "approving"
+          ? t.approving(symbol)
+          : step === "buying"
+            ? t.buying
+            : status?.salesPaused
+              ? t.salesPaused
+              : !selectedAvailable
+                ? t.tokenUnavailable(symbol)
+                : t.buyWith(symbol);
+
+  // A mint refused for a missing acceptance offers the acceptance dialog.
+  const termsRefused =
+    outcomeSource?.kind === "refused" &&
+    isTermsRequiredError(outcomeSource.error);
+  const outcomeAlerts = (
+    <>
+      <MintOutcomeAlerts source={outcomeSource} />
+      {termsRefused && (
+        <WalletTermsOpenButton ocid="exchange.terms.open_button" />
+      )}
+    </>
+  );
+
+  const formOutcomeAlerts = outcomeFromFinal ? null : outcomeAlerts;
+
+  const unitSuffix = (text: string) => (
+    <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center font-mono text-sm font-semibold text-muted-foreground">
+      {text}
+    </span>
+  );
+
+  // Shared by the token form and the BTC panel: asked once, at the first purchase.
+  const acknowledgementBlock = (
+    <>
+      {!!wallet && ackQuery.isLoading && (
+        <Skeleton
+          className="h-24 w-full"
+          data-ocid="exchange.acknowledgements.loading_state"
+        />
+      )}
+
+      {!!wallet && ackQuery.isError && (
+        <Alert
+          variant="destructive"
+          data-ocid="exchange.acknowledgements.error_state"
+        >
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>{t.ackStatusUnavailable}</AlertTitle>
+          <AlertDescription>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn("mt-1", OUTLINE_BUTTON)}
+              onClick={() => void ackQuery.refetch()}
+              disabled={ackQuery.isFetching}
+              data-ocid="exchange.acknowledgements.retry_button"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {t.retry}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {needsAck && (
+        <WalletTermsBlock
+          checked={termsChecked}
+          onCheckedChange={setTermsChecked}
+          disabled={busy || closed}
+          ocidPrefix="exchange.acknowledgements"
+        />
+      )}
+    </>
+  );
 
   const purchaseCard = !wallet ? (
-    <Card className={CARD_CLASS} data-ocid="exchange.signin_card">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display text-xl">
-          <Wallet className="h-5 w-5 text-primary" />
-          Connect to buy {DISPLAY_SYMBOL}
-        </CardTitle>
-        <CardDescription>
-          Sign in with Internet Identity or connect Plug. You approve and sign
-          every ICP payment yourself.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Button
-            type="button"
-            className={GOLD_BUTTON}
-            onClick={() => void login()}
-            disabled={loginStatus === "logging-in"}
-            data-ocid="exchange.signin_button"
-          >
-            {loginStatus === "logging-in" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <LogIn className="h-4 w-4" />
-            )}
-            Sign in with Internet Identity
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className={cn("min-h-11", OUTLINE_BUTTON)}
-            onClick={() => void handleConnectPlug()}
-            disabled={plugConnecting || !plugAvailable}
-            data-ocid="exchange.plug_button"
-          >
-            {plugConnecting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Wallet className="h-4 w-4" />
-            )}
-            Connect Plug
-          </Button>
-        </div>
-        {!plugAvailable && (
-          <p className="text-xs text-muted-foreground">
-            Plug extension not detected.{" "}
-            <a
-              href="https://plugwallet.ooo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Install Plug
-            </a>{" "}
-            or use Internet Identity.
-          </p>
-        )}
-        {connectError && (
-          <p
-            className="text-sm text-destructive"
-            data-ocid="exchange.connect_error_state"
-          >
-            {connectError}
-          </p>
-        )}
+    <Card className={CARD_CLASS} data-ocid="exchange.connect_card">
+      <CardContent className="flex flex-col items-center gap-6 px-6 py-12 text-center">
+        <FlatTokenIcon className="h-14 w-14 rounded-full" alt="" />
+        <Button
+          type="button"
+          className={cn(GOLD_BUTTON, "w-full max-w-xs")}
+          onClick={openSetup}
+          data-ocid="exchange.buy_ttti.primary_button"
+        >
+          {t.buyTtti}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
       </CardContent>
     </Card>
   ) : (
     <Card className={CARD_CLASS} data-ocid="exchange.form_card">
-      <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 font-display text-xl">
-            <ArrowRightLeft className="h-5 w-5 text-primary" />
-            Buy {DISPLAY_SYMBOL}
-          </CardTitle>
+      <CardHeader className="space-y-4 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle className="font-display text-xl">{t.buyHeading}</CardTitle>
           <Badge
             variant="outline"
             className="rounded-full border-gold bg-primary/10 text-primary"
+            data-ocid="exchange.wallet_badge"
           >
-            {wallet === "plug"
-              ? "Paying with Plug"
-              : "Paying with Internet Identity"}
+            {wallet === "internetIdentity"
+              ? t.walletBuiltIn
+              : wallet === "plug"
+                ? t.walletPlug
+                : connected.name}
           </Badge>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">ICP balance</span>
-          {balanceQuery.isLoading ? (
-            <Skeleton className="h-5 w-28" />
-          ) : (
-            <span
-              className="font-mono font-semibold tabular-nums text-foreground"
-              data-ocid="exchange.icp_balance"
-            >
-              {icpBalance !== undefined
-                ? `${formatIcp(icpBalance)} ICP`
-                : "Unavailable"}
-            </span>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <fieldset className="space-y-2" disabled={busy}>
-            <legend className="sr-only">Buy mode</legend>
-            <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-background/60 p-1">
-              {BUY_MODES.map((mode) => {
-                const active = buyMode === mode.value;
-                const Icon = mode.icon;
-                return (
-                  <button
-                    key={mode.value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => switchMode(mode.value)}
-                    className={cn(
-                      "flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
-                      active
-                        ? "border-gold bg-primary/10 text-primary shadow-gold"
-                        : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                    data-ocid={`exchange.mode_${mode.value}.toggle`}
-                  >
-                    <Icon
-                      className={cn(
-                        "h-4 w-4 shrink-0",
-                        active ? "text-primary" : "",
-                      )}
-                    />
-                    <span className="truncate">{mode.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {BUY_MODES.find((mode) => mode.value === buyMode)?.hint}
-            </p>
-          </fieldset>
-
-          {!isExact ? (
-            <>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="icp-amount">You pay (ICP)</Label>
-                  <Link
-                    to="/buy-icp"
-                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                    data-ocid="exchange.buy_icp_link"
-                  >
-                    Need ICP?
-                  </Link>
-                </div>
-                <Input
-                  id="icp-amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    setConfirming(false);
-                    setHasReadWhitePaper(false);
-                    setOutcome(null);
-                  }}
-                  disabled={closed}
-                  autoComplete="off"
-                  className={AMOUNT_INPUT}
-                  aria-invalid={!!validation}
-                  data-ocid="exchange.amount_input"
-                />
-              </div>
-
-              <dl className={PREVIEW_CLASS}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-muted-foreground">You receive</dt>
-                  <dd className="text-right">
-                    <span
-                      className="block font-mono text-lg font-semibold tabular-nums text-primary"
-                      data-ocid="exchange.ttti_output"
-                    >
-                      {priceAvailable ? formatTtti(tttiOut) : "—"}{" "}
-                      {DISPLAY_SYMBOL}
-                    </span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      ≈ {formatUsdE8(tttiToUsdE8(tttiOut), 2)}
-                    </span>
-                  </dd>
-                </div>
-                {usingFallback && (
-                  <p
-                    className="text-right text-xs font-medium text-muted-foreground"
-                    data-ocid="exchange.fallback_rate_note"
-                  >
-                    Using fallback rate · {formatTtti(fallbackRate)}{" "}
-                    {DISPLAY_SYMBOL} per ICP
-                  </p>
-                )}
-                <Separator className="bg-primary/20" />
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">ICP ledger fees</dt>
-                  <dd className="font-mono tabular-nums">
-                    0.0001 + 0.0001 ICP
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Total ICP needed</dt>
-                  <dd className="font-mono font-semibold tabular-nums">
-                    {hasAmount ? formatIcp(required) : "—"} ICP
-                  </dd>
-                </div>
-              </dl>
-            </>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="ttti-amount">
-                    You receive ({DISPLAY_SYMBOL})
-                  </Label>
-                  <Link
-                    to="/buy-icp"
-                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                    data-ocid="exchange.exact_buy_icp_link"
-                  >
-                    Need ICP?
-                  </Link>
-                </div>
-                <Input
-                  id="ttti-amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="0.03"
-                  value={exactText}
-                  onChange={(e) => {
-                    setExactText(e.target.value);
-                    setConfirming(false);
-                    setHasReadWhitePaper(false);
-                    setOutcome(null);
-                  }}
-                  disabled={closed}
-                  autoComplete="off"
-                  className={AMOUNT_INPUT}
-                  aria-invalid={!!exactValidation}
-                  aria-describedby="ttti-amount-hint"
-                  data-ocid="exchange.exact_amount_input"
-                />
-                <p
-                  id="ttti-amount-hint"
-                  className="text-xs text-muted-foreground"
-                >
-                  Up to 8 decimals · minimum {formatTtti(minPurchase)}{" "}
-                  {DISPLAY_SYMBOL} (1 USD)
-                </p>
-              </div>
-
-              <dl
-                className={PREVIEW_CLASS}
-                aria-live="polite"
-                data-ocid="exchange.exact_preview_panel"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-muted-foreground">You receive exactly</dt>
-                  <dd className="min-w-0 text-right">
-                    <span
-                      className="block break-all font-mono text-lg font-semibold tabular-nums text-primary"
-                      data-ocid="exchange.exact_ttti_output"
-                    >
-                      {exactValid ? formatTtti(exactParsed) : "—"}{" "}
-                      {DISPLAY_SYMBOL}
-                    </span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      ≈{" "}
-                      {formatUsdE8(
-                        tttiToUsdE8(exactValid ? exactParsed : 0n),
-                        2,
-                      )}
-                    </span>
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    ICP cost (rounded up)
-                  </dt>
-                  <dd
-                    className="font-mono font-semibold tabular-nums"
-                    data-ocid="exchange.exact_icp_cost"
-                  >
-                    {quoteLoading ? (
-                      <Skeleton
-                        className="h-5 w-28"
-                        data-ocid="exchange.exact_quote.loading_state"
-                      />
-                    ) : (
-                      `${exactQuote ? formatIcp(exactQuote.icpCostE8s) : "—"} ICP`
-                    )}
-                  </dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground">Rate source</dt>
-                  <dd
-                    className="flex flex-wrap items-center justify-end gap-1.5 text-right"
-                    data-ocid="exchange.exact_rate_source"
-                  >
-                    {exactRateSource}
-                    {exactQuote?.priceStale && (
-                      <Badge variant="destructive" className="rounded-full">
-                        Stale
-                      </Badge>
-                    )}
-                  </dd>
-                </div>
-                <Separator className="bg-primary/20" />
-                <div className="flex justify-between gap-3">
-                  <dt className="flex items-center gap-1.5 text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                    Price protection
-                  </dt>
-                  <dd data-ocid="exchange.exact_protection">
-                    <span className="font-mono tabular-nums">
-                      {exactQuote
-                        ? `+${formatBps(exactQuote.protectionBps)}`
-                        : "—"}
-                    </span>{" "}
-                    <span className="text-xs text-muted-foreground">fixed</span>
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Maximum ICP approved
-                  </dt>
-                  <dd
-                    className="font-mono font-semibold tabular-nums"
-                    data-ocid="exchange.exact_max_icp"
-                  >
-                    {exactQuote ? formatIcp(exactQuote.maxIcpE8s) : "—"} ICP
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">ICP ledger fees</dt>
-                  <dd className="font-mono tabular-nums">
-                    0.0001 + 0.0001 ICP
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Total ICP needed</dt>
-                  <dd className="font-mono font-semibold tabular-nums">
-                    {exactQuote ? formatIcp(exactRequired) : "—"} ICP
-                  </dd>
-                </div>
-                <p className="flex items-center justify-end gap-1.5 pt-1 text-right text-xs text-muted-foreground">
-                  {quoteQuery.isFetching && (
-                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
-                  )}
-                  Only the cost at purchase time is collected · quote refreshes
-                  every 30 s
-                </p>
-              </dl>
-            </>
-          )}
-
-          {!statusQuery.isLoading && !priceAvailable && (
-            <Alert
-              variant="destructive"
-              data-ocid="exchange.price_unavailable_state"
-            >
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>{PRICE_UNAVAILABLE}</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                The ICP/USD price feed is not responding.
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={OUTLINE_BUTTON}
-                  onClick={() => void statusQuery.refetch()}
-                  disabled={statusQuery.isFetching}
-                  data-ocid="exchange.retry_button"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Retry
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {activeValidation && (
-            <Alert variant="destructive" data-ocid="exchange.validation_error">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>{activeValidation.title}</AlertTitle>
-              <AlertDescription className="space-y-2">
-                <p>{activeValidation.message}</p>
-                {activeValidation.useMax !== undefined && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className={OUTLINE_BUTTON}
-                    onClick={() => {
-                      const max = activeValidation.useMax;
-                      if (max !== undefined) {
-                        setActiveText(max);
-                        setHasReadWhitePaper(false);
-                        setConfirming(false);
-                      }
-                    }}
-                    data-ocid="exchange.use_max_button"
-                  >
-                    Use maximum
-                  </Button>
-                )}
-                {isExact && quoteQuery.isError && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className={OUTLINE_BUTTON}
-                    onClick={() => void quoteQuery.refetch()}
-                    disabled={quoteQuery.isFetching}
-                    data-ocid="exchange.exact_quote_retry_button"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Retry
-                  </Button>
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {showGetIcpFirst && activePrincipal && icpBalance !== undefined && (
-            <GetIcpFirstPanel
-              principal={activePrincipal.toText()}
-              walletName={wallet === "plug" ? "Plug" : "Internet Identity"}
-              balanceE8s={icpBalance}
-              requiredE8s={activeRequired}
-            />
-          )}
-
-          {outcome?.kind === "error" && (
-            <Alert
-              variant={outcome.refunded ? "default" : "destructive"}
-              className={
-                outcome.refunded ? "border-warning/50 bg-warning/10" : ""
-              }
-              data-ocid="exchange.error_state"
-            >
-              {outcome.refunded ? (
-                <Undo2 className="h-4 w-4 text-warning" />
-              ) : (
-                <AlertCircle className="h-4 w-4" />
-              )}
-              <AlertTitle>{outcome.title}</AlertTitle>
-              {outcome.message.trim() && (
-                <AlertDescription>{outcome.message}</AlertDescription>
-              )}
-            </Alert>
-          )}
-
-          {outcome?.kind === "success" && (
-            <Alert
-              className="border-gold-strong bg-primary/10 shadow-gold"
-              data-ocid="exchange.success_state"
-            >
-              <CheckCircle2 className="h-4 w-4 text-primary" />
-              <AlertTitle className="font-display text-base tabular-nums">
-                {outcome.exact ? "You received exactly " : "You received "}
-                {formatTtti(outcome.conversion.tttiAmount)} {DISPLAY_SYMBOL}
-              </AlertTitle>
-              <AlertDescription className="space-y-1">
-                {outcome.exact ? (
-                  <p data-ocid="exchange.exact_success_charged">
-                    ICP charged: {formatIcp(outcome.conversion.icpAmount)} ICP{" "}
-                    {outcome.conversion.usedFallback
-                      ? "at the fallback rate"
-                      : `at ${formatUsdE8(outcome.conversion.priceUsdE8)} per ICP`}{" "}
-                    · purchase #{outcome.conversion.id.toString()}. Only this
-                    amount was collected; delivery was fee-free.
-                  </p>
-                ) : (
-                  <p>
-                    Paid {formatIcp(outcome.conversion.icpAmount)} ICP at{" "}
-                    {formatUsdE8(outcome.conversion.priceUsdE8)} per ICP ·
-                    purchase #{outcome.conversion.id.toString()}
-                  </p>
-                )}
-                <p className="break-all">
-                  Delivered to{" "}
-                  <span className="font-mono">
-                    {encodeAccountText(outcome.conversion.recipient)}
-                  </span>
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div
-            className="flex items-start gap-3 rounded-lg border border-gold bg-background/60 p-4"
-            data-ocid="exchange.reading_attestation.panel"
+        <PayTokenSelector
+          value={token}
+          onChange={handleTokenChange}
+          available={tokenAvailable}
+          disabled={busy}
+          btc={{
+            selected: btcActive,
+            onSelect: handleBtcSelect,
+            available: btcAvailable,
+          }}
+          erc20={{
+            selected: ethActive,
+            onSelect: () => handleEthSelect(),
+            available: ethAvailable,
+          }}
+        />
+        {wallet && !ethActive && (
+          <Erc20PendingStatus onOpen={handleEthSelect} disabled={busy} />
+        )}
+        {(btcPending || btcWaiting) && !btcActive && (
+          <p
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted-foreground"
+            aria-live="polite"
+            data-ocid="exchange.btc_pending.status"
+            data-state={btcPending ? "pending" : "waiting"}
           >
-            <input
-              id="exchange-read-white-paper"
-              type="checkbox"
-              checked={hasReadWhitePaper}
-              onChange={(event) => setHasReadWhitePaper(event.target.checked)}
-              disabled={busy || closed}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed"
-              data-ocid="exchange.read_white_paper.checkbox"
-            />
-            <div className="min-w-0 space-y-1 text-sm leading-relaxed">
-              <label
-                htmlFor="exchange-read-white-paper"
-                className="cursor-pointer font-medium text-foreground"
-              >
-                I confirm that I have read the white paper before this purchase.
-              </label>
-              <p className="text-muted-foreground">
-                Read the{" "}
-                <Link
-                  to="/white-paper"
-                  className="font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  data-ocid="exchange.white_paper.link"
-                >
-                  white paper
-                </Link>{" "}
-                before continuing. A new confirmation is required for each
-                attempt.
-              </p>
-            </div>
-          </div>
-
-          {confirming && (isExact ? !!exactQuote : hasAmount) ? (
-            <div className="space-y-3" data-ocid="exchange.confirm_panel">
-              <Alert
-                className="border-gold bg-background/60"
-                data-ocid="exchange.confirm_state"
-              >
-                <AlertCircle className="h-4 w-4 text-primary" />
-                <AlertTitle className="font-display text-base">
-                  Confirm your purchase
-                </AlertTitle>
-                {isExact && exactQuote ? (
-                  <AlertDescription className="space-y-3">
-                    <dl className="space-y-1.5">
-                      {[
-                        {
-                          label: `${DISPLAY_SYMBOL} you receive (exact)`,
-                          value: `${formatTtti(exactQuote.tttiAmount)} ${DISPLAY_SYMBOL}`,
-                          id: "ttti",
-                        },
-                        {
-                          label: "Estimated ICP cost",
-                          value: `${formatIcp(exactQuote.icpCostE8s)} ICP`,
-                          id: "cost",
-                        },
-                        {
-                          label: `Maximum ICP approved (+${formatBps(exactQuote.protectionBps)})`,
-                          value: `${formatIcp(exactQuote.maxIcpE8s)} ICP`,
-                          id: "max",
-                        },
-                        {
-                          label: "Delivery account",
-                          value: deliveryLabel,
-                          id: "delivery",
-                        },
-                        {
-                          label: "Delivery fee",
-                          value: "None — delivery is fee-free",
-                          id: "fee",
-                        },
-                      ].map((row) => (
-                        <div
-                          key={row.id}
-                          className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3"
-                          data-ocid={`exchange.confirm_${row.id}.item`}
-                        >
-                          <dt className="text-muted-foreground">{row.label}</dt>
-                          <dd
-                            className={cn(
-                              "min-w-0 break-all font-medium sm:text-right",
-                              row.id === "delivery" || row.id === "fee"
-                                ? "text-xs sm:text-sm"
-                                : "font-mono tabular-nums",
-                            )}
-                          >
-                            {row.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p>
-                      Your wallet approves {formatIcp(exactQuote.maxIcpE8s)} ICP
-                      + 0.0001 ICP fee on the ICP ledger. Only the cost
-                      recalculated at purchase time is collected; if the price
-                      moves above the maximum, no ICP is taken.
-                    </p>
-                  </AlertDescription>
-                ) : (
-                  <AlertDescription>
-                    Your wallet approves {formatIcp(parsed ?? 0n)} ICP + 0.0001
-                    ICP fee on the ICP ledger, then {formatIcp(parsed ?? 0n)}{" "}
-                    ICP is collected for about {formatTtti(tttiOut)}{" "}
-                    {DISPLAY_SYMBOL}
-                    {usingFallback ? " (using fallback rate)" : ""}. The final
-                    amount uses the price at purchase time.
-                  </AlertDescription>
-                )}
-              </Alert>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button
-                  type="button"
-                  className={cn(GOLD_BUTTON, "sm:flex-1")}
-                  onClick={() => void handleConfirm()}
-                  disabled={!canSubmit}
-                  data-ocid="exchange.confirm_button"
-                >
-                  Approve & buy
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn("min-h-11", OUTLINE_BUTTON)}
-                  onClick={() => {
-                    setConfirming(false);
-                    setHasReadWhitePaper(false);
-                  }}
-                  data-ocid="exchange.cancel_button"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              type="submit"
-              className={cn(GOLD_BUTTON, "w-full")}
-              disabled={!canSubmit}
-              data-ocid="exchange.submit_button"
+            {btcPending ? (
+              <Loader2
+                className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : (
+              <Clock className="h-3 w-3" aria-hidden="true" />
+            )}
+            <span>
+              {btcPending ? tb.pendingDepositStatus : tb.waitingDepositStatus}
+            </span>
+            <button
+              type="button"
+              onClick={handleBtcSelect}
+              disabled={busy}
+              className="font-medium text-primary underline-offset-4 transition-smooth hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              data-ocid="exchange.btc_pending.link"
             >
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {step === "approving"
-                ? "Approving ICP in your wallet…"
-                : step === "buying"
-                  ? `Buying ${DISPLAY_SYMBOL}…`
-                  : status?.complete
-                    ? "Presale complete"
-                    : status?.salesPaused
-                      ? "Sales are paused"
-                      : transfersFrozen
-                        ? "Transfers frozen — purchases paused"
-                        : "Review purchase"}
-            </Button>
-          )}
-        </form>
+              {btcPending ? tb.pendingDepositLink : tb.waitingDepositLink}
+            </button>
+          </p>
+        )}
+        {!btcActive && !ethActive && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">
+              {t.balanceLabel(symbol)}
+            </span>
+            {balanceQuery.isLoading ? (
+              <Skeleton
+                className="h-5 w-28"
+                data-ocid="exchange.balance.loading_state"
+              />
+            ) : (
+              <span
+                className="inline-flex items-center gap-2 font-mono font-semibold tabular-nums text-foreground"
+                data-ocid="exchange.icp_balance"
+              >
+                {balanceQuery.isFetching && (
+                  <Loader2
+                    className="h-3 w-3 animate-spin text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                )}
+                {balance !== undefined ? (
+                  <>
+                    {formatPayAmount(balance, token)}
+                    <FiatAmount
+                      token={token}
+                      amount={balance}
+                      ocid="exchange.balance.fiat"
+                    />
+                  </>
+                ) : (
+                  t.unavailable
+                )}
+              </span>
+            )}
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {ethActive ? (
+          <Erc20PurchasePanel
+            token={erc20Pick}
+            onTokenChange={handleEthSelect}
+            closed={closed}
+            onUseTokenForm={(pick) => {
+              setEthSelected(false);
+              setToken(erc20Descriptor(pick).payToken);
+              resetAttempt();
+            }}
+            poolId={poolId}
+            choice={remainderChoice}
+            slippageBps={slippageBps}
+          />
+        ) : btcActive ? (
+          <BtcPurchasePanel
+            acknowledgements={acknowledgementBlock}
+            ackKnown={ackKnown}
+            needsAck={needsAck}
+            allChecked={termsChecked}
+            onAccept={() => acceptAck.mutateAsync()}
+            closed={closed}
+            closedLabel={status?.complete ? t.saleComplete : t.salesPaused}
+            onUseTokenForm={() => handleTokenChange(PayToken.ckbtc)}
+            poolId={poolId}
+            choice={remainderChoice}
+            slippageBps={slippageBps}
+          />
+        ) : (
+          <>
+            {!selectedAvailable && !statusQuery.isLoading && (
+              <Alert data-ocid="exchange.token_unavailable_state">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>{t.tokenUnavailable(symbol)}</AlertTitle>
+                <AlertDescription>{t.noTreasury(symbol)}</AlertDescription>
+              </Alert>
+            )}
+            {zeroIcp && !closed ? (
+              <>
+                <ZeroBalanceTransferOffer symbol={symbol} />
+                <GetIcpFirstPanel address={walletAddress} balanceE8s={0n} />
+                {formOutcomeAlerts}
+              </>
+            ) : zeroToken && !closed ? (
+              <>
+                <ZeroBalanceTransferOffer
+                  symbol={symbol}
+                  address={walletAddress}
+                />
+                {formOutcomeAlerts}
+              </>
+            ) : (
+              <form onSubmit={handleMint} className="space-y-4" noValidate>
+                <OrderModeToggle
+                  mode={mode}
+                  onChange={handleModeChange}
+                  disabled={closed || busy}
+                />
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="mint-amount"
+                    className="text-muted-foreground"
+                  >
+                    {mode === "usd" ? tl.usdLabel : tl.tttiLabel}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="mint-amount"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder={mode === "usd" ? "0.00" : "0.0001"}
+                      value={typedText}
+                      onChange={(e) => {
+                        setPercent(null);
+                        if (mode === "usd") setAmount(e.target.value);
+                        else setTttiAmount(e.target.value);
+                        resetAttempt();
+                      }}
+                      disabled={closed || busy}
+                      autoComplete="off"
+                      className={cn(AMOUNT_INPUT, "pr-24")}
+                      aria-invalid={!!validation}
+                      aria-describedby="mint-amount-hint"
+                      data-ocid={
+                        mode === "usd"
+                          ? "exchange.amount_input"
+                          : "exchange.ttti_amount_input"
+                      }
+                    />
+                    {unitSuffix(mode === "usd" ? "USD" : DISPLAY_SYMBOL)}
+                  </div>
+                  <p
+                    id="mint-amount-hint"
+                    className="px-1 text-xs text-muted-foreground"
+                  >
+                    {mode === "usd" ? tl.usdHint : tl.tttiHint}
+                  </p>
+                </div>
+
+                <MintPoolSelector
+                  selection={poolSelection}
+                  disabled={closed || busy}
+                />
+
+                <MintPaymentBreakdown
+                  token={token}
+                  quote={previewQuote}
+                  loading={previewLoading}
+                  error={previewError}
+                  poolPreview={poolPreview}
+                  choice={remainderChoice}
+                  onChoiceChange={setRemainderChoice}
+                  choiceDisabled={busy}
+                />
+
+                <WalletPercentBar
+                  token={token}
+                  balance={spendableBalance}
+                  walletConnected={!!wallet}
+                  percent={percent}
+                  currentAmount={orderPay}
+                  disabled={closed || busy}
+                  quote={(pay) => (pay === percentPay ? percentTtti : null)}
+                  onSelect={handlePercent}
+                />
+
+                <SlippageField
+                  value={slippageText}
+                  onChange={(text, bps) => {
+                    setSlippageText(text);
+                    setSlippageBps(bps);
+                    resetAttempt();
+                  }}
+                  disabled={closed || busy}
+                  ocidPrefix="exchange.slippage"
+                />
+                {previewQuote && slippageBps !== null && (
+                  <p
+                    className="px-1 text-xs tabular-nums text-muted-foreground"
+                    data-ocid="exchange.max_pay"
+                  >
+                    {tl.maxPayLabel}:{" "}
+                    <span className="font-mono text-foreground">
+                      {formatPayAmount(
+                        maxPayWithTolerance(
+                          previewQuote.totalPayAmount,
+                          slippageBps,
+                        ),
+                        token,
+                      )}
+                    </span>{" "}
+                    <FiatAmount
+                      token={token}
+                      amount={maxPayWithTolerance(
+                        previewQuote.totalPayAmount,
+                        slippageBps,
+                      )}
+                      ocid="exchange.max_pay.fiat"
+                    />
+                    . {tl.expiryNote}
+                  </p>
+                )}
+
+                {validation && !showIcpPanel && !dexCovers && (
+                  <Alert
+                    variant="destructive"
+                    data-ocid="exchange.validation_error"
+                  >
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>{validation.title}</AlertTitle>
+                    <AlertDescription className="space-y-2">
+                      <p>{validation.message}</p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {showIcpPanel && balance !== undefined && (
+                  <GetIcpFirstPanel
+                    address={walletAddress}
+                    balanceE8s={balance}
+                    requiredE8s={required}
+                  />
+                )}
+
+                {formOutcomeAlerts}
+
+                {acknowledgementBlock}
+
+                {canPurchase && needsAck && !termsChecked && (
+                  <p
+                    className="text-xs text-muted-foreground"
+                    data-ocid="exchange.acknowledgements.hint"
+                  >
+                    {t.ackTickAll}
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  className={cn(GOLD_BUTTON, "w-full")}
+                  disabled={!canSubmit}
+                  aria-busy={busy}
+                  data-ocid="exchange.submit_button"
+                >
+                  {busy && (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      data-ocid="exchange.loading_state"
+                    />
+                  )}
+                  {buyLabel}
+                </Button>
+              </form>
+            )}
+          </>
+        )}
       </CardContent>
     </Card>
   );
 
   return (
     <div
-      className="mx-auto flex max-w-6xl flex-col gap-6 md:gap-8"
+      className="mx-auto flex max-w-6xl flex-col gap-6 md:gap-10"
       data-ocid="exchange.page"
     >
       <header className="space-y-3">
-        <p className="text-imperial text-xs font-semibold text-primary">
-          The Ten Thousand Immortals · Presale
-        </p>
         <h1 className="text-imperial text-gradient-gold text-3xl font-bold md:text-5xl">
-          Buy {DISPLAY_SYMBOL}
+          {t.title(DISPLAY_SYMBOL)}
         </h1>
-        <p className="max-w-2xl text-balance text-muted-foreground">
-          When one Immortal falls, another steps forward. Take your place in the
-          ranks — exchange ICP for {DISPLAY_SYMBOL} at 1 {DISPLAY_SYMBOL} ={" "}
-          <span className="font-mono tabular-nums text-foreground">
-            {TOKEN_PRICE_USD.toLocaleString("en-US")} USD
-          </span>
-          . Minimum purchase 1 USD.
-        </p>
         <p
-          className="token-identity-note max-w-2xl px-4 py-3 text-sm leading-relaxed"
+          className="max-w-3xl text-sm text-muted-foreground"
+          data-ocid="exchange.price_statement"
+        >
+          {tl.priceStatement}
+        </p>
+        <p className="text-xs text-muted-foreground">{t.noExtraTaken}</p>
+        <p
+          className="text-xs text-muted-foreground"
           data-ocid="exchange.token_identity_note"
         >
-          This is {DISPLAY_SYMBOL}. For wallet interoperability, the underlying
-          ICRC ledger reports the symbol {TTTI_SYMBOL}; your wallet may show
-          that symbol instead of the name used here.
+          {t.shownAs(TTTI_SYMBOL)}
         </p>
         <div className="divider-gold max-w-xs" />
       </header>
@@ -1374,171 +1315,126 @@ export function ExchangePage() {
         <MigrationNotice />
       )}
 
-      {transfersFrozen && (
-        <Alert variant="destructive" data-ocid="exchange.frozen_error_state">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Purchases paused — transfers frozen</AlertTitle>
-          <AlertDescription>
-            {TRANSFERS_FROZEN_PURCHASE_MESSAGE}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
           {purchaseCard}
+          <div className="-mt-3 px-1" data-ocid="exchange.mint_info.section">
+            <button
+              type="button"
+              onClick={() => setMintInfoOpen((open) => !open)}
+              aria-expanded={mintInfoOpen}
+              aria-controls="exchange-mint-info"
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 transition-smooth hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-ocid="exchange.mint_info.toggle"
+            >
+              {t.mintInfoToggle}
+              <ChevronDown
+                className={cn(
+                  "h-3 w-3 transition-transform",
+                  mintInfoOpen && "rotate-180",
+                )}
+                aria-hidden="true"
+              />
+            </button>
+            {mintInfoOpen && (
+              <div
+                id="exchange-mint-info"
+                className="mt-2 max-w-3xl space-y-2 text-xs text-muted-foreground"
+                data-ocid="exchange.mint_info.panel"
+              >
+                <p>{t.mintInfoBody1}</p>
+                <p>{t.mintInfoBody2}</p>
+                <p data-ocid="exchange.mint_cost.statement">{tl.paymentRule}</p>
+                <p data-ocid="exchange.mint_locked.statement">
+                  {tl.lockedRule}
+                </p>
+                <p>{plain.chance}</p>
+                <p>
+                  <span className="font-medium">{plain.zapTitle}. </span>
+                  {plain.zap}
+                </p>
+                <p>
+                  <span className="font-medium">{reserve.ruleTitle}. </span>
+                  {reserve.rule}
+                </p>
+              </div>
+            )}
+          </div>
           {wallet && (
             <DeliveryAddressCard
               key={wallet}
               wallet={wallet}
-              plugPrincipal={plugPrincipal}
+              walletPrincipal={externalPrincipal}
             />
           )}
         </div>
 
-        <aside className="order-first flex min-w-0 flex-col gap-6 lg:order-none lg:col-span-2">
+        <aside className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <PresaleProgress status={status} isLoading={statusQuery.isLoading} />
-          <Card className={CARD_CLASS} data-ocid="exchange.price_card">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-imperial flex items-center gap-2 text-sm">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                ICP/USD price
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              {statusQuery.isLoading ? (
-                <Skeleton className="h-8 w-40" />
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="font-mono text-2xl font-bold tabular-nums text-primary"
-                    data-ocid="exchange.icp_price"
-                  >
-                    {livePriceAvailable ? formatUsdE8(price) : "—"}
-                  </span>
-                  {status?.priceStale && (
-                    <Badge variant="destructive" className="rounded-full">
-                      Stale
-                    </Badge>
-                  )}
-                </div>
-              )}
-              <dl className="space-y-1.5">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Source</dt>
-                  <dd data-ocid="exchange.price_source">
-                    {usingFallback
-                      ? "Admin fallback rate"
-                      : status
-                        ? SOURCE_LABELS[status.priceSource]
-                        : "—"}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Last updated</dt>
-                  <dd className="text-right">
-                    {updatedAt
-                      ? updatedAt.toLocaleString("en-US", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })
-                      : "Never"}
-                  </dd>
-                </div>
-                <Separator className="bg-primary/20" />
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Reference price</dt>
-                  <dd className="font-mono tabular-nums">
-                    1 {DISPLAY_SYMBOL} ={" "}
-                    {TOKEN_PRICE_USD.toLocaleString("en-US")} USD
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">1 ICP buys</dt>
-                  <dd className="font-mono tabular-nums">
-                    {priceAvailable
-                      ? `${formatTtti(quote(ICP_DIVISOR))} ${DISPLAY_SYMBOL}`
-                      : "—"}
-                  </dd>
-                </div>
-                <Separator className="bg-primary/20" />
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Pricing mode</dt>
-                  <dd data-ocid="exchange.pricing_mode">
-                    {publicTreasuryLoading ? (
-                      <Skeleton className="h-4 w-20" />
-                    ) : publicTreasury ? (
-                      publicTreasury.mode === TreasuryMode.auto ? (
-                        "Automatic"
-                      ) : (
-                        "Manual"
-                      )
-                    ) : (
-                      "Not configured"
-                    )}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Presale margin</dt>
-                  <dd
-                    className="font-mono tabular-nums"
-                    data-ocid="exchange.presale_margin"
-                  >
-                    {publicTreasury ? formatBps(publicTreasury.marginBps) : "—"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="shrink-0 text-muted-foreground">
-                    Treasury ICP account
-                  </dt>
-                  <dd className="flex min-w-0 items-center justify-end gap-1">
-                    <span
-                      className="min-w-0 truncate font-mono text-xs"
-                      title={treasuryAccountText || undefined}
-                      aria-label={
-                        treasuryAccountText
-                          ? `Treasury ICP account: ${treasuryAccountText}`
-                          : undefined
-                      }
-                      data-ocid="exchange.treasury_account"
-                    >
-                      {treasuryAccountText
-                        ? truncateAccountText(treasuryAccountText)
-                        : "—"}
-                    </span>
-                    {treasuryAccountText && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0 rounded-md text-muted-foreground transition-smooth hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={() => void handleCopyTreasury()}
-                        aria-label={
-                          treasuryCopied
-                            ? "Treasury ICP account copied"
-                            : "Copy treasury ICP account"
-                        }
-                        title={treasuryCopied ? "Copied" : "Copy full account"}
-                        data-ocid="exchange.treasury_account_copy_button"
-                      >
-                        {treasuryCopied ? (
-                          <Check className="h-3.5 w-3.5 text-primary" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </Button>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <p className="text-xs text-muted-foreground">
-                The price refreshes automatically at purchase when it is older
-                than 5 minutes.
-              </p>
-            </CardContent>
-          </Card>
+          <TokenRateCard
+            token={token}
+            rate={rate}
+            rateLine={rateLine}
+            priceAvailable={priceAvailable}
+            isLoading={statusQuery.isLoading}
+            oneTokenBuys={oneTokenBuys}
+            minimumText={
+              minimumTtti !== undefined ? formatMintTtti(minimumTtti) : "—"
+            }
+            className={CARD_CLASS}
+          />
+          <PoolCapRatio className={CARD_CLASS} />
         </aside>
       </div>
+
+      {!btcActive && !ethActive && wallet && (
+        <div className={cn(CARD_CLASS, "p-4 md:p-6")}>
+          <FinalMintButton
+            token={token}
+            symbol={symbol}
+            sources={mintSources}
+            busyLabel={finalBusyLabel}
+            blocked={closed || !selectedAvailable}
+            preview={
+              previewQuote
+                ? t.finalPreview(
+                    `${formatMintTtti(previewQuote.tttiAmount)} ${TTTI_SYMBOL}`,
+                    formatPayAmount(previewQuote.totalPayAmount, token),
+                  )
+                : undefined
+            }
+            onMint={handleFinalMint}
+            notice={
+              <>
+                {finalNotice && (
+                  <p
+                    className={cn(
+                      "px-1 text-sm",
+                      finalNotice.ok
+                        ? "text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                    role={finalNotice.ok ? "status" : "alert"}
+                    data-ocid="exchange.final_mint.notice"
+                  >
+                    {finalNotice.text}
+                  </p>
+                )}
+                {outcomeFromFinal && outcomeAlerts}
+                {heldErc20 !== null ? (
+                  <Erc20ConvertNotice
+                    state={erc20Conversion.state}
+                    token={heldErc20}
+                  />
+                ) : (
+                  <ConvertNotice state={heldConversion.state} />
+                )}
+              </>
+            }
+            ocidPrefix="exchange.final_mint"
+          />
+        </div>
+      )}
     </div>
   );
 }

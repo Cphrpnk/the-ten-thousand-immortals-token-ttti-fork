@@ -83,11 +83,11 @@ export default {
             boxShadow: {
                 xs: '0 1px 2px 0 rgba(0,0,0,0.05)',
                 xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                subtle: '0 1px 3px 0 oklch(0.1 0.01 60 / 0.25), 0 1px 2px -1px oklch(0.1 0.01 60 / 0.3)',
-                elevated: '0 16px 40px -12px oklch(0.08 0.01 60 / 0.6), 0 4px 12px -4px oklch(0.08 0.01 60 / 0.4)',
-                gold: '0 0 0 1px oklch(0.79 0.13 82 / 0.35), 0 10px 32px -10px oklch(0.79 0.13 82 / 0.45)',
-                'gold-lg': '0 0 0 1px oklch(0.79 0.13 82 / 0.5), 0 18px 48px -12px oklch(0.79 0.13 82 / 0.55)',
-                'inset-gold': 'inset 0 1px 0 0 oklch(0.88 0.1 90 / 0.18)'
+                subtle: 'var(--shadow-subtle)',
+                elevated: 'var(--shadow-elevated)',
+                gold: 'var(--shadow-gold)',
+                'gold-lg': 'var(--shadow-gold-lg)',
+                'inset-gold': 'var(--shadow-inset-gold)'
             },
             keyframes: {
                 'accordion-down': {
@@ -117,6 +117,18 @@ export default {
                 'glow-pulse': {
                     '0%, 100%': { opacity: '0.75', transform: 'scale(1)' },
                     '50%': { opacity: '1', transform: 'scale(1.04)' }
+                },
+                'step-in': {
+                    from: { opacity: '0', transform: 'translateX(24px)' },
+                    to: { opacity: '1', transform: 'translateX(0)' }
+                },
+                'step-back': {
+                    from: { opacity: '0', transform: 'translateX(-24px)' },
+                    to: { opacity: '1', transform: 'translateX(0)' }
+                },
+                'copied-pop': {
+                    '0%': { opacity: '0', transform: 'translateY(4px) scale(0.96)' },
+                    '100%': { opacity: '1', transform: 'translateY(0) scale(1)' }
                 }
             },
             animation: {
@@ -126,7 +138,10 @@ export default {
                 'pulse-subtle': 'pulse-subtle 2s ease-in-out infinite',
                 'fade-up': 'fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
                 shimmer: 'shimmer 4s linear infinite',
-                'glow-pulse': 'glow-pulse 6s ease-in-out infinite'
+                'glow-pulse': 'glow-pulse 6s ease-in-out infinite',
+                'step-in': 'step-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
+                'step-back': 'step-back 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
+                'copied-pop': 'copied-pop 0.2s ease-out both'
             }
         }
     },

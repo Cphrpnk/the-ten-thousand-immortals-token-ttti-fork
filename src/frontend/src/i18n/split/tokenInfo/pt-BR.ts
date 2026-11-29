@@ -1,0 +1,78 @@
+import type en from "./en";
+
+const ptBR: typeof en = {
+  errorTitle: "Os detalhes do token não estão disponíveis",
+  errorText:
+    "Não foi possível acessar o ledger agora. Tente novamente em instantes.",
+  eyebrow: "O ledger",
+  liveFigures: "Números ao vivo do ledger TTTI-T.",
+  maximumSupply: "Oferta máxima",
+  totalSupply: "Oferta total",
+  mintPriceLabel: "Preço do mint",
+  transferFee: "Taxa de transferência",
+  ledgerStandardsLine: "Padrões do ledger: ICRC-1 · ICRC-2 · ICRC-3",
+  technicalDetails: "Detalhes técnicos",
+  technicalError:
+    "Os detalhes técnicos não estão disponíveis no momento. Tente novamente em instantes.",
+  tokenName: "Nome do token",
+  symbol: "Símbolo",
+  decimals: "Casas decimais",
+  smallestUnit: "Menor unidade",
+  smallestUnitValue: (units: string, amount: string, symbol: string) =>
+    `${units} unidade base = ${amount} ${symbol}`,
+  transferFeeValue: (amount: string, symbol: string, units: string) =>
+    `${amount} ${symbol} (${units} unidades base)`,
+  pricePerToken: "Preço por token",
+  buyerPrice: "Preço para o comprador com taxa incluída (ICP)",
+  icpFee: "Taxa em ICP",
+  minPurchase: "Compra mínima (ICP)",
+  minPurchaseValue: (amount: string, usd: string) =>
+    `${amount} (${usd} com taxa incluída)`,
+  ledgerCanister: "ID do canister ledger do TTTI-T",
+  indexCanister: "Canister de índice",
+  icpLedgerCanister: "ID do canister ledger do ICP",
+  ckbtcMinter: "ID do canister minter do ckBTC",
+  payingInBtc: "Pagar em BTC",
+  standards: "Padrões",
+  priceSources: "Fontes de preço",
+  maxRateAge: "Idade máxima da cotação",
+  seconds: (count: string) => `${count} segundos`,
+  refreshPolicy: "Política de atualização da cotação",
+  roundingRule: "Regra de arredondamento",
+  excessPayment: "Tratamento de pagamentos excedentes",
+  deliveryOrder: "Ordem de entrega",
+  controllers: "Controladores",
+  none: "Nenhum",
+  buildHash: "Hash do build",
+  legacyBoundary: "Limite dos blocos antigos",
+  sourceCode: "Código-fonte",
+  conversion: "Conversão de TTTI-T em TTTI",
+  noConversion: "Ainda não existe nenhuma função de conversão",
+  notPublished: "Ainda não publicado",
+  notRead: "Ainda não lido",
+  unavailable: "Indisponível",
+  feeAccount: "Conta de taxas",
+  feeAccountBalance: "Saldo da conta de taxas:",
+  acceptedPayTokens: "Tokens de pagamento aceitos",
+  payTokenLine: (
+    decimals: string,
+    fee: string,
+    symbol: string,
+    units: string,
+  ) =>
+    `Casas decimais: ${decimals} · Taxa do ledger: ${fee} ${symbol} (${units} unidades base)`,
+  cyclesReserve: "Reserva de cycles",
+  cyclesReserveAccount: "Conta da reserva de cycles",
+  floor: "Piso:",
+  reserveBalance: "Saldo da reserva:",
+  lastTopUp: "Última recarga:",
+  loading: "Carregando…",
+  noneYet: "Nenhuma até agora",
+  accountAria: (name: string, account: string) => `${name}: ${account}`,
+  copiedAria: (name: string) => `${name} copiado`,
+  copyAria: (name: string) => `Copiar ${name.toLowerCase()}`,
+  ledgerHistoryLine:
+    "icrc2_transfer_from grava blocos 2xfer. Os blocos gravados pelas versões de teste antes da passagem para ICRC-3 mantêm o formato de texto antigo e não estão encadeados; a cadeia ICRC-3 começa no primeiro bloco padrão, que aponta para o hash do último bloco antigo.",
+};
+
+export default ptBR;

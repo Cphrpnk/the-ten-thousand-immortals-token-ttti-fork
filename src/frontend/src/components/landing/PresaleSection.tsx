@@ -1,15 +1,30 @@
 import { RefreshCw } from "lucide-react";
-import { useGetPresaleStatus } from "../../hooks/useQueries";
-import { TOKEN_PRICE_USD, TTTI_SYMBOL, formatTtti } from "../../lib/token";
+import {
+  formatMintUsdE8,
+  useMintPriceDisplay,
+} from "../../hooks/useMintPriceDisplay";
+import { useGetSaleStatus } from "../../hooks/useQueries";
+import { MINT_REVENUE_TEXT } from "../../i18n/common";
+import { useDict } from "../../i18n/core";
+import { AUCTION_TEXT } from "../../i18n/pages/auction";
+import { CAP_TEXT, PRESALE_TEXT } from "../../i18n/pages/landing";
+import { TTTI_SYMBOL, formatDecimal, formatTtti } from "../../lib/token";
+import { FiatAmount } from "../FiatAmount";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
 import { Skeleton } from "../ui/skeleton";
+import { NO_VALUE } from "../wallet/valuation";
 
 export function PresaleSection() {
-  const { data: status, isLoading, isError, refetch } = useGetPresaleStatus();
+  const { data: status, isLoading, isError, refetch } = useGetSaleStatus();
+  const { data: mintPreview } = useMintPriceDisplay();
+  const t = useDict(PRESALE_TEXT);
+  const cap = useDict(CAP_TEXT);
+  const auction = useDict(AUCTION_TEXT);
+  const mintRevenue = useDict(MINT_REVENUE_TEXT);
   const percent =
-    status && status.allocation > 0n
-      ? Number((status.sold * 10_000n) / status.allocation) / 100
+    status && status.maxSupply > 0n
+      ? Number((status.totalSupply * 10_000n) / status.maxSupply) / 100
       : 0;
 
   return (
@@ -22,21 +37,22 @@ export function PresaleSection() {
         <div className="rounded-lg border border-border bg-card px-6 py-8 md:px-10 md:py-10">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.23em] text-muted-foreground">
-              Current test offering
+              {t.label}
             </p>
             <h2
               id="test-offering-title"
               className="mt-3 font-display text-3xl text-foreground md:text-4xl"
             >
-              TTTI-T <span className="text-muted-foreground">(Test)</span>
+              TTTI-T
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground md:text-base">
-              This Test identity refers to the existing token ledger. Its actual
-              on-chain symbol is still{" "}
-              <strong className="text-foreground">{TTTI_SYMBOL}</strong>.
-              Earlier balances and transactions have not been renamed or reset.
-              Purchases and wallet records therefore continue to show the ledger
-              symbol where accuracy matters.
+              {t.intro}
+            </p>
+            <p
+              className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base"
+              data-ocid="landing.snapshot.cap_note"
+            >
+              {cap.tttiT}
             </p>
           </div>
 
@@ -54,10 +70,7 @@ export function PresaleSection() {
               className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-7"
               data-ocid="landing.snapshot.error_state"
             >
-              <p className="text-sm text-muted-foreground">
-                Live allocation figures are temporarily unavailable. The ledger
-                identity remains unchanged.
-              </p>
+              <p className="text-sm text-muted-foreground">{t.errorText}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -65,7 +78,7 @@ export function PresaleSection() {
                 data-ocid="landing.snapshot.retry_button"
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Try again
+                {t.retry}
               </Button>
             </div>
           ) : (
@@ -75,50 +88,100 @@ export function PresaleSection() {
             >
               <p className="mb-6 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {status.complete
-                  ? "Allocation complete"
+                  ? t.statusComplete
                   : status.salesPaused
-                    ? "Purchases paused"
-                    : "Current allocation"}
+                    ? t.statusPaused
+                    : t.statusCurrent}
               </p>
+              {status.mintEnded && (
+                <div
+                  className="mb-6 max-w-2xl"
+                  data-ocid="landing.snapshot.mint_ended_state"
+                >
+                  <p className="text-sm font-medium text-foreground">
+                    {auction.mintEndedTitle}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {auction.mintEndedBody(formatTtti(status.remainderE8s))}
+                  </p>
+                </div>
+              )}
               <dl className="grid gap-8 sm:grid-cols-3">
                 <div data-ocid="landing.snapshot.price_card">
                   <dt className="text-xs text-muted-foreground">
-                    Reference price per TTTI-T (Test)
+                    {t.pricePerToken}
                   </dt>
                   <dd className="mt-2 font-display text-2xl tabular-nums text-foreground">
-                    {TOKEN_PRICE_USD.toLocaleString("en-US")}{" "}
+                    {mintPreview
+                      ? formatMintUsdE8(mintPreview.pricePerTttiUsdE8)
+                      : NO_VALUE}{" "}
                     <span className="font-body text-xs">USD</span>
                   </dd>
                 </div>
                 <div data-ocid="landing.snapshot.sold_card">
-                  <dt className="text-xs text-muted-foreground">Allocated</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    {t.totalSupply}
+                  </dt>
                   <dd className="mt-2 font-display text-2xl tabular-nums text-foreground">
-                    {formatTtti(status.sold)}{" "}
-                    <span className="font-body text-xs">{TTTI_SYMBOL}</span>
+                    {formatTtti(status.totalSupply)}{" "}
+                    <span className="font-body text-xs">{TTTI_SYMBOL}</span>{" "}
+                    <FiatAmount token="ttti" amount={status.totalSupply} />
                   </dd>
                 </div>
                 <div data-ocid="landing.snapshot.remaining_card">
-                  <dt className="text-xs text-muted-foreground">Remaining</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    {t.remaining}
+                  </dt>
                   <dd className="mt-2 font-display text-2xl tabular-nums text-foreground">
-                    {formatTtti(status.remaining)}{" "}
-                    <span className="font-body text-xs">{TTTI_SYMBOL}</span>
+                    {formatTtti(status.mintableRemaining)}{" "}
+                    <span className="font-body text-xs">{TTTI_SYMBOL}</span>{" "}
+                    <FiatAmount
+                      token="ttti"
+                      amount={status.mintableRemaining}
+                    />
                   </dd>
                 </div>
               </dl>
+              <p
+                className="mt-5 max-w-2xl text-xs leading-relaxed text-muted-foreground"
+                data-ocid="landing.snapshot.fee_note"
+              >
+                {mintRevenue.priceRule} {mintRevenue.ownerShare}{" "}
+                {mintRevenue.feeShare} {mintRevenue.noTttiCreated}
+              </p>
               <div className="mt-8 max-w-xl">
                 <Progress
                   value={Math.min(percent, 100)}
-                  aria-label={`${percent.toFixed(2)}% of the current allocation distributed`}
+                  aria-label={t.progressAria(formatDecimal(percent, 2, 2))}
                   className="h-1 bg-muted [&>[data-slot=progress-indicator]]:bg-primary"
                   data-ocid="landing.snapshot.progress"
                 />
                 <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                  {percent.toFixed(2)}% of {formatTtti(status.allocation)}{" "}
-                  {TTTI_SYMBOL}
+                  {t.totalSupplyLine(
+                    formatTtti(status.totalSupply),
+                    formatTtti(status.maxSupply),
+                    TTTI_SYMBOL,
+                    formatDecimal(percent, 2, 2),
+                  )}
                 </p>
               </div>
             </div>
           )}
+
+          <div
+            className="mt-9 max-w-3xl border-t border-border pt-7"
+            data-ocid="landing.snapshot.disclosures.panel"
+          >
+            <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              {t.disclosuresTitle}
+            </h3>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              {t.disclosure1}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {t.disclosure2}
+            </p>
+          </div>
         </div>
       </div>
     </section>

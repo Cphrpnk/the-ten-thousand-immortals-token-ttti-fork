@@ -1,5 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useBuyFunnel } from "../../hooks/useBuyFunnel";
+import { useGetSaleStatus } from "../../hooks/useQueries";
+import { LAYOUT_TEXT } from "../../i18n/common/layout";
+import { useDict } from "../../i18n/core";
+import { SETUP_TEXT } from "../../i18n/pages/setup";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 
@@ -10,14 +15,16 @@ export interface BuyTttiButtonProps {
   size?: BuyTttiButtonSize;
   variant?: BuyTttiButtonVariant;
   className?: string;
-  /** Visible label; defaults to "Buy TTTI-T (Test)". */
-  label?: string;
   /** Show the trailing arrow icon. */
   showIcon?: boolean;
   /** data-ocid marker; defaults to "buy_ttti.primary_button". */
   ocid?: string;
   /** Extra side effect run before the funnel starts (e.g. close a menu). */
   onClick?: () => void;
+  /** Once the mint is over, render an Auction link to /auction instead. */
+  auctionWhenMintEnded?: boolean;
+  /** data-ocid marker used for the Auction link. */
+  auctionOcid?: string;
 }
 
 const variantClass: Record<BuyTttiButtonVariant, string> = {
@@ -37,12 +44,37 @@ export function BuyTttiButton({
   size = "default",
   variant = "primary",
   className,
-  label = "Buy TTTI-T (Test)",
   showIcon = false,
   ocid = "buy_ttti.primary_button",
   onClick,
+  auctionWhenMintEnded = false,
+  auctionOcid = "buy_ttti.auction_link",
 }: BuyTttiButtonProps) {
   const { startBuy } = useBuyFunnel();
+  const { data: saleStatus } = useGetSaleStatus();
+  const t = useDict(SETUP_TEXT);
+  const layoutText = useDict(LAYOUT_TEXT);
+
+  const classes = cn(
+    "group gap-2 rounded-md font-semibold tracking-wide transition-smooth active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    variantClass[variant],
+    sizeClass[size],
+    className,
+  );
+  const icon = showIcon && (
+    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+  );
+
+  if (auctionWhenMintEnded && saleStatus?.mintEnded === true) {
+    return (
+      <Button asChild className={classes}>
+        <Link to="/auction" onClick={() => onClick?.()} data-ocid={auctionOcid}>
+          <span>{layoutText.navAuction}</span>
+          {icon}
+        </Link>
+      </Button>
+    );
+  }
 
   return (
     <Button
@@ -51,18 +83,11 @@ export function BuyTttiButton({
         onClick?.();
         startBuy();
       }}
-      className={cn(
-        "group gap-2 rounded-md font-semibold tracking-wide transition-smooth active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        variantClass[variant],
-        sizeClass[size],
-        className,
-      )}
+      className={classes}
       data-ocid={ocid}
     >
-      <span>{label}</span>
-      {showIcon && (
-        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-      )}
+      <span>{t.buyTtti}</span>
+      {icon}
     </Button>
   );
 }
