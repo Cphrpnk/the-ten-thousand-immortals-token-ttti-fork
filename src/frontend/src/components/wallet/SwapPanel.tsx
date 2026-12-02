@@ -1,74 +1,37 @@
-import { Principal } from "@icp-sdk/core/principal";
-import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, ArrowUpDown, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpDown,
+  CheckCircle2,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { Account, DexToken } from "../../backend";
-import { SIGNER_NAMES, useAccountSigner } from "../../hooks/useAccountSigner";
-import { DexApprovalError, useDexBalances } from "../../hooks/useDex";
+import type { Account } from "../../backend";
 import {
-  useAddedSwapTokens,
-  useSwapPool,
-  useSwapQuote,
-  useSwapUnusedBalance,
-  useTttiLedgerId,
-} from "../../hooks/useIcpSwap";
-import { useNativeRoute } from "../../hooks/useNativeRoute";
-import { useNativeWalletSwap } from "../../hooks/useNativeSwap";
-import { walletFailureMessage } from "../../hooks/useSignerWallet";
+  useCoreSwapMutation,
+  useSatelliteSwapMutation,
+  useV24,
+  useV24EscrowBalances,
+  useV24PoolsData,
+  useV24Tokens,
+  useV24Valuation,
+} from "../../hooks/useV24";
 import { useWalletBalance } from "../../hooks/useWallet";
-import { pickDict, useDict, useLanguage } from "../../i18n/core";
-import { DEX_TEXT } from "../../i18n/pages/dex";
-import { ROUTER_TEXT } from "../../i18n/pages/dexRouter";
-import { SWAP_TEXT } from "../../i18n/pages/swap";
-import {
-  SEND_PERCENT_TEXT,
-  WALLET_EXPLORER_TEXT,
-  WALLET_TEXT,
-} from "../../i18n/pages/wallet";
-import { WALLET_SIGNING_TEXT } from "../../i18n/pages/walletSigning";
-import { buildApproveArgs } from "../../lib/icpLedger";
-import {
-  QUOTE_TTL_MS,
-  SwapPoolCallError,
-  type SwapPoolInfo,
-  isSlippageError,
-  minimumOut,
-  preparePlugForSwap,
-  readSwapQuote,
-  signedSwapPool,
-  unwrapNat,
-  zeroForOne,
-} from "../../lib/icpswap";
-import {
-  type RouteKind,
-  type RouteState,
-  activeRoute,
-  emptyRoute,
-  suggestRoute,
-} from "../../lib/swapRoutes";
-import {
-  addSwapToken,
-  readLiveFee,
-  removeSwapToken,
-} from "../../lib/swapTokens";
-import {
-  PAY_TOKENS,
-  PAY_TOKEN_ORDER,
-  TOKEN_NAME,
-  TTTI_DECIMALS,
-  TTTI_SYMBOL,
-  amountForPercentWithFees,
-  formatDecimal,
-  parseUnits,
-  percentForAmountWithFees,
-  spendableWithFees,
-  unitsInputValue,
-} from "../../lib/token";
+import { formatUnits, parseUnits, unitsInputValue } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
-import { ExplorerLink } from "../ExplorerLink";
-import { swapErrorText } from "../dex/liquidityFormat";
-import { PercentBar } from "../exchange/WalletPercentBar";
+import {
+  type CoreAssetKey,
+  V24_ASSETS,
+  V24_CORE_ASSET_ORDER,
+  applySlippageMinOut,
+  findCoreSwapQuote,
+  isForbiddenPair,
+  quoteSatelliteExactIn,
+  resolveLedgerId,
+} from "../../lib/v24";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -79,47 +42,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { AddSwapToken } from "./AddSwapToken";
-import { RouteCards } from "./RouteCards";
-import { RouteQuoteDetails } from "./RouteQuoteDetails";
-import {
-  AddTokenTrigger,
-  ConfirmStep,
-  SwapNotice,
-  UnusedBalance,
-  formatSwapAmount,
-  netOfFee,
-} from "./SwapParts";
-import { TokenFiat } from "./TokenFiat";
+import { Switch } from "../ui/switch";
 import { TokenLogo } from "./TokenLogo";
-import { dashboardAccountUrl } from "./accountExplorer";
-import { fiatTokenOfDescriptor, payTokenForLedger } from "./valuation";
 
-/** Ledger fees kept out of the balance: the approve and the deposit transfer. */
-const SWAP_FEE_COUNT = 2;
 const SLIPPAGE_PRESETS = ["0.1", "0.5", "1"] as const;
 const DEFAULT_SLIPPAGE = "0.5";
-const ICP_ID = PAY_TOKENS.icp.ledgerCanisterId;
-const CKBTC_ID = PAY_TOKENS.ckbtc.ledgerCanisterId;
-
-type Step = "approve" | "deposit" | "swap" | "withdraw";
-
-interface Plan {
-  route: RouteKind;
-  from: TokenDescriptor;
-  to: TokenDescriptor;
-  /** ICPSwap pool; null on the native route. */
-  pool: SwapPoolInfo | null;
-  /** Native pool and DEX tokens; null on the ICPSwap route. */
-  native: { poolId: bigint; tokenIn: DexToken; tokenOut: DexToken } | null;
-  amountIn: bigint;
-  /** Guaranteed minimum from the pool, before the withdrawal fee. */
-  minOut: bigint;
-  /** Estimated amount received, withdrawal fee deducted. */
-  received: bigint;
-  feePct: number;
-  poolFee: bigint;
-}
 
 interface SwapPanelProps {
   tokens: Array<TokenDescriptor>;
@@ -129,1007 +56,854 @@ interface SwapPanelProps {
   initialTo?: string;
 }
 
-/** Approval refused or failed in the wallet (message already localized). */
-class ApproveFailure extends Error {}
+function formatAmount(amount: bigint, decimals: number): string {
+  return formatUnits(amount, decimals, 4);
+}
 
-const PAY_LEDGER_IDS = new Set<string>(
-  PAY_TOKEN_ORDER.map((token) => PAY_TOKENS[token].ledgerCanisterId),
-);
+function keyForLedgerId(
+  ledgerId: string | undefined,
+  tokens: Array<{ assetKey: CoreAssetKey; ledgerId?: string }>,
+): CoreAssetKey | null {
+  if (!ledgerId) return null;
+  const hit = tokens.find((t) => t.ledgerId === ledgerId);
+  return hit ? hit.assetKey : null;
+}
 
 /**
- * Swap selector tokens: ICP, TTTI-T (backend canister ledger), ckBTC,
- * ckUSDC, ckUSDT, then the tokens added in this browser.
+ * v2.4 Core & Phase-4 Satellite Swap Panel wired directly to `dex-core`.
  */
-function swapTokens(
-  tokens: Array<TokenDescriptor>,
-  tttiId: string | undefined,
-  added: Array<TokenDescriptor>,
-): Array<TokenDescriptor> {
-  const pay = PAY_TOKEN_ORDER.map((token) => {
-    const d = PAY_TOKENS[token];
-    const found = tokens.find(
-      (tk) => tk.canisterId.toText() === d.ledgerCanisterId,
-    );
-    return (
-      found ?? {
-        canisterId: Principal.fromText(d.ledgerCanisterId),
-        name: d.name,
-        symbol: d.symbol,
-        decimals: d.decimals,
-        fee: d.fee,
-      }
-    );
-  });
-  const base = [...pay];
-  if (tttiId) {
-    const ttti = tokens.find((tk) => tk.canisterId.toText() === tttiId) ?? {
-      canisterId: Principal.fromText(tttiId),
-      name: TOKEN_NAME,
-      symbol: TTTI_SYMBOL,
-      decimals: TTTI_DECIMALS,
-      fee: 0n,
-    };
-    base.splice(1, 0, ttti);
-  }
-  const known = new Set(base.map((tk) => tk.canisterId.toText()));
-  return [...base, ...added.filter((tk) => !known.has(tk.canisterId.toText()))];
-}
-
-/** Token with its live ledger fee (TTTI-T and added tokens). */
-async function withLiveFee(token: TokenDescriptor): Promise<TokenDescriptor> {
-  if (PAY_LEDGER_IDS.has(token.canisterId.toText())) return token;
-  return { ...token, fee: await readLiveFee(token.canisterId) };
-}
-
-function isDefaultSubaccount(sub: Uint8Array | undefined): boolean {
-  return !sub || sub.every((b) => b === 0);
-}
-
-/** Swap between the selector tokens through an ICPSwap pool. */
 export function SwapPanel({
   tokens: rawTokens,
   account,
   initialFrom,
   initialTo,
 }: SwapPanelProps) {
-  const t = useDict(SWAP_TEXT);
-  const tw = useDict(WALLET_TEXT);
-  const tx = useDict(WALLET_EXPLORER_TEXT);
-  const percentText = useDict(SEND_PERCENT_TEXT);
-  const ts = useDict(WALLET_SIGNING_TEXT);
-  const r = useDict(ROUTER_TEXT);
-  const dex = useDict(DEX_TEXT);
-  const { lang } = useLanguage();
-  const queryClient = useQueryClient();
-  const { data: tttiId } = useTttiLedgerId();
-  const added = useAddedSwapTokens();
-  const tokens = swapTokens(rawTokens, tttiId, added);
-  const [showAdd, setShowAdd] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
-  const [fromId, setFromId] = useState(initialFrom ?? ICP_ID);
-  const [toId, setToId] = useState(
-    initialTo ?? (initialFrom === CKBTC_ID ? ICP_ID : CKBTC_ID),
-  );
+  const { config, principal, isAuthenticated } = useV24();
+  const { data: v24Tokens = [] } = useV24Tokens();
+  const { data: poolsData, isLoading: poolsLoading } = useV24PoolsData();
+  const { data: escrowBalances = [] } = useV24EscrowBalances(principal);
+  const { data: valuation } = useV24Valuation();
+  const coreSwap = useCoreSwapMutation();
+  const satelliteSwap = useSatelliteSwapMutation();
+
+  const coreTokenInfos = useMemo(() => {
+    return V24_CORE_ASSET_ORDER.map((key) => {
+      const meta = V24_ASSETS[key];
+      const v24 = v24Tokens.find((t) => t.assetKey === key);
+      const ledgerId =
+        v24?.canisterId.toText() ??
+        (config ? resolveLedgerId(config, key) : undefined);
+      const rawMatch = ledgerId
+        ? rawTokens.find((t) => t.canisterId.toText() === ledgerId)
+        : undefined;
+      return {
+        assetKey: key,
+        symbol: meta.symbol,
+        name: meta.name,
+        decimals: v24?.decimals ?? rawMatch?.decimals ?? meta.decimals,
+        fee: v24?.fee ?? rawMatch?.fee ?? meta.defaultFee,
+        ledgerId,
+        descriptor: v24 ?? rawMatch,
+      };
+    });
+  }, [v24Tokens, rawTokens, config]);
+
+  const initialFromKey = keyForLedgerId(initialFrom, coreTokenInfos) ?? "ICP";
+  const initialToKey =
+    keyForLedgerId(initialTo, coreTokenInfos) ??
+    (initialFromKey === "TTI" ? "ICP" : "TTI");
+
+  const [mode, setMode] = useState<"core" | "satellite">("core");
+  const [fromKey, setFromKey] = useState<CoreAssetKey>(initialFromKey);
+  const [toKey, setToKey] = useState<CoreAssetKey>(initialToKey);
   const [amount, setAmount] = useState("");
-  const [percent, setPercent] = useState<number | null>(null);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const [chosen, setChosen] = useState<RouteKind | null>(null);
-  const [debounced, setDebounced] = useState<bigint | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [step, setStep] = useState<Step | null>(null);
+  const [fundFromWallet, setFundFromWallet] = useState(true);
+  const [withdrawToWallet, setWithdrawToWallet] = useState(true);
+  const [step, setStep] = useState<
+    "approve" | "deposit" | "swap" | "withdraw" | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
-  const [received, setReceived] = useState<{
-    amount: bigint;
-    token: TokenDescriptor;
+  const [result, setResult] = useState<{
+    amountOut: bigint;
+    symbolOut: string;
+    decimalsOut: number;
+    deposited: bigint;
+    withdrawnToWallet: boolean;
+    withdrawError?: string;
   } | null>(null);
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [withdrawMessage, setWithdrawMessage] = useState<string | null>(null);
-  const [dexWithdrawing, setDexWithdrawing] = useState(false);
-  const [dexMessage, setDexMessage] = useState<string | null>(null);
 
-  const owner =
-    account && isDefaultSubaccount(account.subaccount) ? account.owner : null;
-  const signer = useAccountSigner(owner);
-  const from = tokens.find((tk) => tk.canisterId.toText() === fromId);
-  const to = tokens.find((tk) => tk.canisterId.toText() === toId);
-  const same = fromId === toId;
-
-  const { data: balance, isError: balanceError } = useWalletBalance(
-    from?.canisterId,
-    account,
+  // Phase-4 Satellite selector state
+  const satellitePools = poolsData?.satellitePools ?? [];
+  const [satPoolId, setSatPoolId] = useState<string>(
+    satellitePools[0]?.id.toString() ?? "",
   );
-  const poolQuery = useSwapPool(fromId, toId);
-  const pool = poolQuery.data;
-  const unusedQuery = useSwapUnusedBalance(pool, owner);
-
-  const amountIn = from ? parseUnits(amount, from.decimals) : null;
-  const max =
-    from && balance !== undefined
-      ? spendableWithFees(balance, from.fee, SWAP_FEE_COUNT)
-      : null;
-  const overMax = amountIn !== null && max !== null && amountIn > max;
+  const [satDirection, setSatDirection] = useState<"aToB" | "bToA">("aToB");
 
   useEffect(() => {
-    const value =
-      amountIn !== null && amountIn > 0n && !overMax ? amountIn : null;
-    const id = window.setTimeout(() => setDebounced(value), 400);
-    return () => window.clearTimeout(id);
-  }, [amountIn, overMax]);
+    if (!satPoolId && satellitePools[0]) {
+      setSatPoolId(satellitePools[0].id.toString());
+    }
+  }, [satPoolId, satellitePools]);
 
-  const quoteQuery = useSwapQuote(pool, fromId, debounced);
-  const quoteFresh = debounced !== null && debounced === amountIn;
-  const quote = quoteFresh ? quoteQuery.data : undefined;
-  const expired =
-    quote !== undefined && now - quoteQuery.dataUpdatedAt > QUOTE_TTL_MS;
+  const fromInfo = coreTokenInfos.find((t) => t.assetKey === fromKey);
+  const toInfo = coreTokenInfos.find((t) => t.assetKey === toKey);
 
-  useEffect(() => {
-    if (quote === undefined) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [quote]);
+  const effectiveAccount = useMemo(
+    () =>
+      account ??
+      (principal ? { owner: principal, subaccount: undefined } : undefined),
+    [account, principal],
+  );
+  const { data: walletBalance } = useWalletBalance(
+    fromInfo?.descriptor?.canisterId,
+    effectiveAccount,
+  );
 
+  const fromEscrowEntry = escrowBalances.find((e) => e.assetKey === fromKey);
+  const escrowAvailable = fromEscrowEntry?.escrow.available ?? 0n;
+
+  const sameAsset = fromKey === toKey;
+  const amountIn = fromInfo ? parseUnits(amount, fromInfo.decimals) : null;
   const slippageBps = parseUnits(slippage, 2);
   const slippageValid =
     slippageBps !== null && slippageBps >= 1n && slippageBps <= 5000n;
+
+  const livePools = poolsData?.livePools ?? [];
+  const quote = useMemo(() => {
+    if (mode !== "core" || !amountIn || amountIn <= 0n || sameAsset) {
+      return null;
+    }
+    return findCoreSwapQuote(livePools, fromKey, toKey, amountIn);
+  }, [mode, livePools, fromKey, toKey, amountIn, sameAsset]);
+
   const minOut =
-    quote !== undefined && slippageValid
-      ? minimumOut(quote, slippageBps)
+    quote && slippageValid
+      ? applySlippageMinOut(quote.amountOut, slippageBps)
       : null;
-  const amountEntered = amountIn !== null && amountIn > 0n && !overMax;
 
-  // Native pool route: existing pools, quoted by the DEX.
-  const nativeSwap = useNativeWalletSwap(owner);
-  const native = useNativeRoute({
-    from,
-    to,
-    amountIn: quoteFresh ? debounced : null,
-    slippageBps: slippageValid ? slippageBps : null,
-    accountOk: (!account || owner !== null) && nativeSwap.accountOk,
-  });
+  // Compute spendable limit for `fromKey`
+  const walletSpendable =
+    walletBalance !== undefined && fromInfo
+      ? walletBalance > fromInfo.fee * 2n
+        ? walletBalance - fromInfo.fee * 2n
+        : 0n
+      : 0n;
+  const ttiFeeNeeded = fromKey === "TTI" ? 100n : 0n;
+  const maxEscrowInput =
+    escrowAvailable > ttiFeeNeeded ? escrowAvailable - ttiFeeNeeded : 0n;
+  const totalMaxInput = fundFromWallet
+    ? maxEscrowInput + walletSpendable
+    : maxEscrowInput;
 
-  // ICPSwap route: last resort, quoted by the ICPSwap pool.
-  const icpswapRoute: RouteState = (() => {
-    if (same || !from || !to) return emptyRoute("icpswap", "idle");
-    if (poolQuery.isLoading) return emptyRoute("icpswap", "loading");
-    if (poolQuery.isError) {
-      return emptyRoute("icpswap", "error", { kind: "failed" });
-    }
-    if (pool === null) {
-      return emptyRoute("icpswap", "unavailable", { kind: "noPool" });
-    }
-    if (!pool || !amountEntered || !slippageValid) {
-      return emptyRoute("icpswap", "idle");
-    }
-    if (quote === undefined || minOut === null) {
-      return quoteFresh && quoteQuery.isError
-        ? emptyRoute("icpswap", "error", { kind: "failed" })
-        : emptyRoute("icpswap", "loading");
-    }
-    return {
-      kind: "icpswap",
-      status: "ready",
-      issue: null,
-      received: netOfFee(quote, to.fee),
-      minReceived: netOfFee(minOut, to.fee),
-      feePct: Number(pool.fee) / 10_000,
-      poolFee: (amountIn * pool.fee) / 1_000_000n,
-    };
-  })();
+  const shortfall =
+    quote && quote.escrowRequired > escrowAvailable
+      ? quote.escrowRequired - escrowAvailable
+      : 0n;
+  const needsWalletDeposit = shortfall > 0n;
+  const walletShort =
+    needsWalletDeposit &&
+    fromInfo !== undefined &&
+    walletBalance !== undefined &&
+    walletBalance < shortfall + fromInfo.fee * 2n;
 
-  // While the debounced amount catches up, no route shows an older amount.
-  const settle = (state: RouteState): RouteState =>
-    amountEntered &&
-    !quoteFresh &&
-    (state.status === "idle" || state.status === "ready")
-      ? emptyRoute(state.kind, "loading")
-      : state;
-  const routes = [settle(native.state), settle(icpswapRoute)];
-  const suggested = suggestRoute(routes);
-  const activeKind = activeRoute(routes, chosen);
-  const activeState = routes.find((route) => route.kind === activeKind);
-  const tooSmall =
-    !!activeState &&
-    activeState.status === "ready" &&
-    activeState.minReceived === 0n;
-  const noRoute =
-    !same &&
-    !!from &&
-    !!to &&
-    amountEntered &&
-    routes.every((route) => route.status === "unavailable");
-  const running = step !== null;
+  const running =
+    step !== null || coreSwap.isPending || satelliteSwap.isPending;
 
-  const resetResult = () => {
-    setError(null);
-    setReceived(null);
-    setWithdrawMessage(null);
-    setDexMessage(null);
-  };
-
-  const pickFrom = (value: string) => {
-    setFromId(value);
-    setChosen(null);
-    setPercent(null);
-    setAmount("");
-    resetResult();
-  };
-  const pickTo = (value: string) => {
-    setToId(value);
-    setChosen(null);
-    resetResult();
-  };
   const flip = () => {
-    setFromId(toId);
-    setToId(fromId);
-    setChosen(null);
+    setFromKey(toKey);
+    setToKey(fromKey);
     setAmount("");
-    setPercent(null);
-    resetResult();
+    setError(null);
+    setResult(null);
   };
 
-  /** Remove an added token; a side that used it goes back to the default. */
-  const removeAdded = (canisterId: string) => {
-    removeSwapToken(canisterId);
-    if (fromId === canisterId) pickFrom(toId === ICP_ID ? CKBTC_ID : ICP_ID);
-    if (toId === canisterId) pickTo(fromId === CKBTC_ID ? ICP_ID : CKBTC_ID);
+  const applyPercent = (pct: number) => {
+    if (!fromInfo || totalMaxInput <= 0n) return;
+    const target = (totalMaxInput * BigInt(pct)) / 100n;
+    setAmount(unitsInputValue(target, fromInfo.decimals));
+    setError(null);
+    setResult(null);
   };
 
-  const handleAmount = (value: string) => {
-    setAmount(value);
-    resetResult();
-    const parsed = from ? parseUnits(value, from.decimals) : null;
-    setPercent(
-      from && parsed !== null && balance !== undefined
-        ? percentForAmountWithFees(parsed, balance, from.fee, SWAP_FEE_COUNT)
-        : null,
-    );
+  const fromUsdRate = valuation?.ratesByAsset[fromKey];
+  const toUsdRate = valuation?.ratesByAsset[toKey];
+
+  const handleCoreSwap = async () => {
+    if (
+      !isAuthenticated ||
+      !principal ||
+      !fromInfo ||
+      !toInfo ||
+      !quote ||
+      minOut === null ||
+      running
+    ) {
+      return;
+    }
+    setError(null);
+    setResult(null);
+    try {
+      const outcome = await coreSwap.mutateAsync({
+        fromKey,
+        toKey,
+        amountIn: quote.amountIn,
+        minOut,
+        escrowAvailableIn: escrowAvailable,
+        escrowRequired: quote.escrowRequired,
+        fromLedgerId: fromInfo.ledgerId,
+        fromFee: fromInfo.fee,
+        fromDecimals: fromInfo.decimals,
+        toFee: toInfo.fee,
+        fundFromWallet,
+        withdrawToWallet,
+        onStep: setStep,
+      });
+      setResult({
+        amountOut: outcome.amountOut,
+        symbolOut: toInfo.symbol,
+        decimalsOut: toInfo.decimals,
+        deposited: outcome.deposited,
+        withdrawnToWallet: outcome.withdrawnToWallet,
+        withdrawError: outcome.withdrawError,
+      });
+      setAmount("");
+      if (outcome.withdrawError) {
+        toast.warning(
+          `Swapped ${formatAmount(outcome.amountOut, toInfo.decimals)} ${toInfo.symbol} into DEX escrow (withdraw skipped: ${outcome.withdrawError}).`,
+        );
+      } else {
+        toast.success(
+          `Swapped for ${formatAmount(outcome.amountOut, toInfo.decimals)} ${toInfo.symbol}${outcome.withdrawnToWallet ? " (sent to wallet)" : " (in DEX escrow)"}.`,
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setStep(null);
+    }
   };
 
-  const handlePercent = (value: number) => {
-    if (!from || balance === undefined) return;
-    setPercent(value);
-    resetResult();
-    setAmount(
-      unitsInputValue(
-        amountForPercentWithFees(balance, from.fee, SWAP_FEE_COUNT, value),
-        from.decimals,
-      ),
-    );
+  // Satellite swap helpers
+  const activeSatPool = satellitePools.find(
+    (p) => p.id.toString() === satPoolId,
+  );
+  const satTokenIn = activeSatPool
+    ? satDirection === "aToB"
+      ? activeSatPool.token_a
+      : activeSatPool.token_b
+    : null;
+  const satTokenOut = activeSatPool
+    ? satDirection === "aToB"
+      ? activeSatPool.token_b
+      : activeSatPool.token_a
+    : null;
+  const satMetaIn = satTokenIn
+    ? rawTokens.find((t) => t.canisterId.toText() === satTokenIn.toText())
+    : undefined;
+  const satMetaOut = satTokenOut
+    ? rawTokens.find((t) => t.canisterId.toText() === satTokenOut.toText())
+    : undefined;
+  const satDecimalsIn = satMetaIn?.decimals ?? 8;
+  const satDecimalsOut = satMetaOut?.decimals ?? 8;
+  const satFeeIn = satMetaIn?.fee ?? 10_000n;
+  const satFeeOut = satMetaOut?.fee ?? 10_000n;
+  const satAmountIn = parseUnits(amount, satDecimalsIn);
+  const satQuote =
+    activeSatPool && satTokenIn && satAmountIn && satAmountIn > 0n
+      ? quoteSatelliteExactIn(
+          activeSatPool,
+          satTokenIn.toText(),
+          satAmountIn,
+          satFeeOut,
+        )
+      : null;
+
+  const handleSatelliteSwap = async () => {
+    if (
+      !activeSatPool ||
+      !satTokenIn ||
+      !satAmountIn ||
+      !satQuote ||
+      !slippageValid ||
+      running
+    ) {
+      return;
+    }
+    setError(null);
+    setResult(null);
+    try {
+      setStep("approve");
+      const minSatOut = applySlippageMinOut(satQuote.netOut, slippageBps);
+      const out = await satelliteSwap.mutateAsync({
+        poolId: activeSatPool.id,
+        tokenIn: satTokenIn,
+        amountIn: satAmountIn,
+        minOut: minSatOut,
+        feeIn: satFeeIn,
+        symbolIn: satMetaIn?.symbol ?? "TOKEN",
+        decimalsIn: satDecimalsIn,
+      });
+      setResult({
+        amountOut: out,
+        symbolOut: satMetaOut?.symbol ?? "TOKEN",
+        decimalsOut: satDecimalsOut,
+        deposited: 0n,
+        withdrawnToWallet: true,
+      });
+      setAmount("");
+      toast.success(
+        `Satellite swap received ${formatAmount(out, satDecimalsOut)} ${satMetaOut?.symbol ?? "tokens"}.`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setStep(null);
+    }
   };
 
-  const invalidate = (poolId: string) => {
-    void queryClient.invalidateQueries({ queryKey: ["walletBalance"] });
-    void queryClient.invalidateQueries({ queryKey: ["icrc1BalanceOf"] });
-    void queryClient.invalidateQueries({ queryKey: ["icpswapUnused", poolId] });
-  };
-
-  const canReview =
-    !!owner &&
-    !!signer.kind &&
-    !!from &&
-    !!to &&
-    !same &&
+  const canExecuteCore =
+    isAuthenticated &&
+    !sameAsset &&
     amountIn !== null &&
     amountIn > 0n &&
-    !overMax &&
-    activeState?.status === "ready" &&
-    !(activeKind === "icpswap" && (!pool || expired || minOut === null)) &&
-    !(activeKind === "native" && (!native.quote || !nativeSwap.accountOk)) &&
-    !tooSmall &&
-    !running &&
-    !reviewing;
-
-  const review = () => {
-    if (!canReview || !from || !to || amountIn === null) return;
-    if (!activeState || activeState.received === null) return;
-    if (activeKind === "native") {
-      const quoted = native.quote;
-      if (!quoted || !native.pool || !native.tokenIn || !native.tokenOut)
-        return;
-      setChecked(false);
-      resetResult();
-      setPlan({
-        route: "native",
-        from,
-        to,
-        pool: null,
-        native: {
-          poolId: native.pool.id,
-          tokenIn: native.tokenIn.token,
-          tokenOut: native.tokenOut.token,
-        },
-        amountIn,
-        minOut: quoted.minimumReceived,
-        received: activeState.received,
-        feePct: Number(quoted.feeBps) / 100,
-        poolFee: quoted.fee,
-      });
-      return;
-    }
-    if (!pool || minOut === null || !slippageValid) return;
-    setChecked(false);
-    resetResult();
-    setReviewing(true);
-    // The price is read from ICPSwap now, never from a cached or displayed quote.
-    // TTTI-T and added tokens: the chain uses each ledger's current fee.
-    void Promise.all([
-      readSwapQuote(pool, fromId, amountIn).then(
-        (live) => (live > 0n ? live : null),
-        () => null,
-      ),
-      withLiveFee(from),
-      withLiveFee(to),
-    ])
-      .then(([liveQuote, liveFrom, liveTo]) => {
-        if (liveQuote === null) {
-          setError(pickDict(SWAP_TEXT).livePriceUnavailable);
-          return;
-        }
-        queryClient.setQueryData(
-          ["icpswapQuote", pool.poolId, fromId, amountIn.toString()],
-          liveQuote,
-        );
-        const planMinOut = minimumOut(liveQuote, slippageBps);
-        if (planMinOut <= liveTo.fee) {
-          setError(pickDict(SWAP_TEXT).tooSmall);
-          return;
-        }
-        setPlan({
-          route: "icpswap",
-          from: liveFrom,
-          to: liveTo,
-          pool,
-          native: null,
-          amountIn,
-          minOut: planMinOut,
-          received: netOfFee(liveQuote, liveTo.fee),
-          feePct: Number(pool.fee) / 10_000,
-          poolFee: (amountIn * pool.fee) / 1_000_000n,
-        });
-      })
-      .catch(() => setError(pickDict(SWAP_TEXT).feeError))
-      .finally(() => setReviewing(false));
-  };
-
-  const describeFailure = (failure: unknown): string => {
-    const text = pickDict(SWAP_TEXT);
-    if (failure instanceof ApproveFailure) return failure.message;
-    if (failure instanceof DexApprovalError) return failure.message;
-    if (failure instanceof SwapPoolCallError) {
-      if (failure.step === "swap" && isSlippageError(failure.detail)) {
-        return text.slippageError;
-      }
-      return text.failed(failure.detail);
-    }
-    const walletMessage =
-      signer.kind && signer.kind !== "ii"
-        ? walletFailureMessage(failure)
-        : null;
-    if (walletMessage) return walletMessage;
-    return failure instanceof Error
-      ? text.failed(failure.message)
-      : text.refused;
-  };
-
-  const confirm = () => {
-    if (!plan || !checked || !owner) return;
-    const current = plan;
-    if (current.route === "native" && current.native) {
-      if (!nativeSwap.accountOk) return;
-      confirmNative(current, current.native);
-      return;
-    }
-    const icpPool = current.pool;
-    if (!icpPool) return;
-    const plugSigner = signer.kind === "plug";
-    // Opens the OISY / NFID window from this click, before any await.
-    const release = signer.begin();
-    setStep("approve");
-    setError(null);
-    const run = async () => {
-      const fromLedger = current.from.canisterId.toText();
-      const toLedger = current.to.canisterId.toText();
-      if (plugSigner) {
-        await preparePlugForSwap(icpPool.poolId, [fromLedger, toLedger]);
-      }
-      const outcome = await signer.approve(
-        current.from,
-        buildApproveArgs(
-          Principal.fromText(icpPool.poolId),
-          current.amountIn,
-          current.from.fee,
-        ),
-      );
-      if (!outcome.ok) throw new ApproveFailure(outcome.message);
-      const actor = await signedSwapPool(
-        icpPool.poolId,
-        plugSigner,
-        signer.ledgerAgent,
-        [fromLedger, toLedger],
-      );
-      setStep("deposit");
-      unwrapNat(
-        await actor.depositFrom({
-          token: fromLedger,
-          amount: current.amountIn,
-          fee: current.from.fee,
-        }),
-        "deposit",
-      );
-      setStep("swap");
-      const out = unwrapNat(
-        await actor.swap({
-          amountIn: current.amountIn.toString(),
-          zeroForOne: zeroForOne(icpPool, fromLedger),
-          amountOutMinimum: current.minOut.toString(),
-        }),
-        "swap",
-      );
-      setStep("withdraw");
-      unwrapNat(
-        await actor.withdraw({
-          token: current.to.canisterId.toText(),
-          amount: out,
-          fee: current.to.fee,
-        }),
-        "withdraw",
-      );
-      signer.remember();
-      return out;
-    };
-    void run()
-      .then((out) => {
-        const net = netOfFee(out, current.to.fee);
-        setReceived({ amount: net, token: current.to });
-        setPlan(null);
-        setAmount("");
-        setPercent(null);
-        toast.success(
-          pickDict(SWAP_TEXT).success(
-            formatSwapAmount(net, current.to.decimals),
-            current.to.symbol,
-          ),
-        );
-      })
-      .catch((failure: unknown) => {
-        const message = describeFailure(failure);
-        setError(message);
-        setPlan(null);
-        toast.error(message);
-      })
-      .finally(() => {
-        release();
-        setStep(null);
-        invalidate(icpPool.poolId);
-      });
-  };
-
-  /** Native pool swap: approval signed by the right wallet, swap, withdrawal. */
-  const confirmNative = (current: Plan, route: NonNullable<Plan["native"]>) => {
-    setStep("approve");
-    setError(null);
-    void nativeSwap
-      .run(
-        {
-          poolId: route.poolId,
-          tokenIn: route.tokenIn,
-          tokenOut: route.tokenOut,
-          amountIn: current.amountIn,
-          minAmountOut: current.minOut,
-        },
-        setStep,
-      )
-      .then((outcome) => {
-        setPlan(null);
-        if (outcome.kind === "refused") {
-          const message = swapErrorText(
-            dex,
-            outcome.error,
-            current.from,
-            current.to,
-            lang,
-          );
-          setError(message);
-          toast.error(message);
-          return;
-        }
-        const net = netOfFee(outcome.amountOut, current.to.fee);
-        if (outcome.kind === "withdrawFailed") {
-          const message = pickDict(SWAP_TEXT).nativeWithdrawFailed(
-            formatSwapAmount(net, current.to.decimals),
-            current.to.symbol,
-            outcome.detail,
-          );
-          setError(message);
-          toast.error(message);
-          return;
-        }
-        setReceived({ amount: net, token: current.to });
-        setAmount("");
-        setPercent(null);
-        toast.success(
-          pickDict(SWAP_TEXT).success(
-            formatSwapAmount(net, current.to.decimals),
-            current.to.symbol,
-          ),
-        );
-      })
-      .catch((failure: unknown) => {
-        const message = describeFailure(failure);
-        setError(message);
-        setPlan(null);
-        toast.error(message);
-      })
-      .finally(() => setStep(null));
-  };
-
-  const unusedEntries = pool
-    ? tokens
-        .filter((tk) => {
-          const id = tk.canisterId.toText();
-          return id === pool.token0 || id === pool.token1;
-        })
-        .map((tk) => ({
-          token: tk,
-          amount: unusedQuery.data?.[tk.canisterId.toText()] ?? 0n,
-        }))
-        .filter((e) => e.amount > 0n)
-    : [];
-
-  const withdrawUnused = () => {
-    if (!pool || !owner || unusedEntries.length === 0) return;
-    const plugSigner = signer.kind === "plug";
-    const entries = unusedEntries.filter((e) => e.amount > e.token.fee);
-    const release = signer.begin();
-    setWithdrawing(true);
-    setWithdrawMessage(null);
-    const run = async () => {
-      const actor = await signedSwapPool(
-        pool.poolId,
-        plugSigner,
-        signer.ledgerAgent,
-        [pool.token0, pool.token1],
-      );
-      for (const entry of entries) {
-        unwrapNat(
-          await actor.withdraw({
-            token: entry.token.canisterId.toText(),
-            amount: entry.amount,
-            fee: entry.token.fee,
-          }),
-          "withdraw",
-        );
-      }
-    };
-    void run()
-      .then(() => setWithdrawMessage(pickDict(SWAP_TEXT).withdrawDone))
-      .catch((failure: unknown) => {
-        const detail =
-          failure instanceof SwapPoolCallError
-            ? failure.detail
-            : ((signer.kind !== "ii" ? walletFailureMessage(failure) : null) ??
-              (failure instanceof Error ? failure.message : ""));
-        setWithdrawMessage(pickDict(SWAP_TEXT).withdrawFailed(detail));
-      })
-      .finally(() => {
-        release();
-        setWithdrawing(false);
-        invalidate(pool.poolId);
-      });
-  };
-
-  const externalOwner = signer.kind && signer.kind !== "ii" ? owner : null;
-  const dexBalances = useDexBalances(externalOwner);
-  const dexEntries = (dexBalances.data ?? []).flatMap((row) => {
-    const token = tokens.find(
-      (tk) => tk.canisterId.toText() === row.ledgerId.toText(),
-    );
-    return token && row.available > token.fee
-      ? [{ token, amount: row.available, dexToken: row.token }]
-      : [];
-  });
-
-  /** Withdraw every eligible DEX balance, signed by the wallet that holds the account. */
-  const withdrawDexBalances = () => {
-    if (!externalOwner || dexEntries.length === 0 || dexWithdrawing) return;
-    setDexWithdrawing(true);
-    setDexMessage(null);
-    const report = (text: string, ok: boolean) => {
-      setDexMessage(text);
-      if (ok) toast.success(text);
-      else toast.error(text);
-    };
-    void nativeSwap
-      .withdrawDexAll(
-        dexEntries.map((e) => ({ token: e.dexToken, amount: e.amount })),
-      )
-      .then((outcome) => {
-        if (outcome.kind === "done") {
-          report(pickDict(SWAP_TEXT).withdrawDone, true);
-        } else {
-          report(pickDict(SWAP_TEXT).withdrawFailed(outcome.detail), false);
-        }
-      })
-      .catch((failure: unknown) => {
-        const detail =
-          walletFailureMessage(failure) ??
-          (failure instanceof Error ? failure.message : "");
-        report(pickDict(SWAP_TEXT).withdrawFailed(detail), false);
-      })
-      .finally(() => setDexWithdrawing(false));
-  };
-
-  const stepText: Record<Step, string> = {
-    approve: t.stepApprove,
-    deposit: t.stepDeposit,
-    swap: t.stepSwap,
-    withdraw: t.stepWithdraw,
-  };
-
-  const status = (() => {
-    if (same)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.same_token_state">
-          {t.sameToken}
-        </SwapNotice>
-      );
-    if (amount.trim() !== "" && (amountIn === null || amountIn <= 0n) && from)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.amount_error_state">
-          {t.amountInvalid(from.symbol)}
-        </SwapNotice>
-      );
-    if (overMax && from && max !== null)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.insufficient_state">
-          {t.insufficient(formatSwapAmount(max, from.decimals), from.symbol)}
-        </SwapNotice>
-      );
-    if (!slippageValid)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.slippage_invalid_state">
-          {t.slippageInvalid}
-        </SwapNotice>
-      );
-    if (noRoute)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.no_route_state">
-          {r.errNoRoute}
-        </SwapNotice>
-      );
-    if (tooSmall)
-      return (
-        <SwapNotice tone="error" ocid="wallet.swap.too_small_state">
-          {t.tooSmall}
-        </SwapNotice>
-      );
-    return null;
-  })();
-
-  if (plan) {
-    return (
-      <div className="flex flex-col gap-4" data-ocid="wallet.swap_panel">
-        <RouteQuoteDetails
-          route={plan.route}
-          from={plan.from}
-          to={plan.to}
-          amountIn={plan.amountIn}
-          received={plan.received}
-          minReceived={netOfFee(plan.minOut, plan.to.fee)}
-          feePct={plan.feePct}
-          poolFee={plan.poolFee}
-          expired={false}
-          refreshing={false}
-          onRefresh={() => undefined}
-        />
-        <ConfirmStep
-          route={plan.route}
-          from={plan.from}
-          to={plan.to}
-          amountIn={plan.amountIn}
-          minOut={plan.minOut}
-          poolId={plan.pool?.poolId ?? ""}
-          signerName={signer.kind ? SIGNER_NAMES[signer.kind] : ""}
-          checked={checked}
-          onCheckedChange={setChecked}
-        />
-        {step && (
-          <SwapNotice tone="info" ocid="wallet.swap.running_state">
-            {stepText[step]}
-          </SwapNotice>
-        )}
-        <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="flex-1 rounded-lg"
-            onClick={() => setPlan(null)}
-            disabled={running}
-            data-ocid="wallet.swap.back_button"
-          >
-            {t.back}
-          </Button>
-          <Button
-            type="button"
-            className="flex-1 rounded-lg shadow-gold transition-smooth hover:brightness-110"
-            onClick={confirm}
-            disabled={!checked || running}
-            data-ocid="wallet.swap.confirm_button"
-          >
-            {running && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t.confirm}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const tokenSelect = (
-    id: string,
-    value: string,
-    onChange: (v: string) => void,
-    ocid: string,
-  ) => (
-    <Select value={value} onValueChange={onChange} disabled={running}>
-      <SelectTrigger id={id} className="w-full" data-ocid={ocid}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {tokens.map((token) => (
-          <SelectItem
-            key={token.canisterId.toText()}
-            value={token.canisterId.toText()}
-          >
-            <span className="inline-flex items-center gap-2">
-              <TokenLogo
-                canisterId={token.canisterId.toText()}
-                symbol={token.symbol}
-                className="h-5 w-5"
-              />
-              {token.symbol}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-
-  const receivedPayToken = received
-    ? payTokenForLedger(received.token.canisterId.toText())
-    : null;
+    slippageValid &&
+    quote !== null &&
+    minOut !== null &&
+    !walletShort &&
+    (fundFromWallet || !needsWalletDeposit) &&
+    !running;
 
   return (
-    <div className="flex flex-col gap-4" data-ocid="wallet.swap_panel">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="swap-from">{t.from}</Label>
-        {tokenSelect("swap-from", fromId, pickFrom, "wallet.swap.from_select")}
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="h-9 w-9 self-center rounded-full"
-        onClick={flip}
-        disabled={running}
-        aria-label={t.switchTokens}
-        title={t.switchTokens}
-        data-ocid="wallet.swap.switch_button"
-      >
-        <ArrowUpDown className="h-4 w-4" />
-      </Button>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="swap-to">{t.to}</Label>
-        {tokenSelect("swap-to", toId, pickTo, "wallet.swap.to_select")}
-        <AddTokenTrigger
-          open={showAdd}
-          disabled={running}
-          onToggle={() => setShowAdd((open) => !open)}
-        />
-      </div>
-
-      {showAdd && (
-        <AddSwapToken
-          existing={tokens}
-          added={added}
-          onAdd={(token) => {
-            addSwapToken(token);
-            pickTo(token.canisterId.toText());
-          }}
-          onRemove={removeAdded}
-          onClose={() => setShowAdd(false)}
-        />
-      )}
-
-      {from && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="swap-amount">{t.amount}</Label>
-          <Input
-            id="swap-amount"
-            value={amount}
-            onChange={(event) => handleAmount(event.target.value)}
-            placeholder="0"
-            inputMode="decimal"
-            className="font-mono text-sm"
-            autoComplete="off"
-            disabled={running}
-            aria-invalid={overMax}
-            data-ocid="wallet.swap.amount_input"
-          />
-          {balance !== undefined && (
-            <p className="flex flex-wrap items-baseline gap-1.5 text-xs text-muted-foreground tabular-nums">
-              {t.balance(formatSwapAmount(balance, from.decimals), from.symbol)}
-              <TokenFiat
-                token={from}
-                amount={balance}
-                ocid="wallet.swap.balance.fiat"
-              />
-            </p>
-          )}
-          <PercentBar
-            symbol={from.symbol}
-            decimals={from.decimals}
-            ledgerFee={from.fee}
-            feeCount={SWAP_FEE_COUNT}
-            balance={balance}
-            balanceLoading={!!account && balance === undefined && !balanceError}
-            walletConnected={!!account}
-            percent={percent}
-            currentAmount={amountIn ?? 0n}
-            disabled={running}
-            text={percentText}
-            formatAmount={(value) => formatSwapAmount(value, from.decimals)}
-            fiatToken={fiatTokenOfDescriptor(from)}
-            ocidPrefix="wallet.swap.percent_bar"
-            labelId="swap-percent-label"
-            onSelect={handlePercent}
-          />
-        </div>
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="swap-slippage">{t.slippage}</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          {SLIPPAGE_PRESETS.map((preset) => (
-            <Button
-              key={preset}
-              type="button"
-              size="sm"
-              variant={slippage === preset ? "default" : "outline"}
-              className="rounded-lg"
-              onClick={() => setSlippage(preset)}
-              disabled={running}
-              data-ocid={`wallet.swap.slippage_${preset.replace(".", "_")}_button`}
-            >
-              {`${formatDecimal(Number(preset), 1, 2, lang)} %`}
-            </Button>
-          ))}
-          <div className="flex items-center gap-1">
-            <Input
-              id="swap-slippage"
-              value={slippage}
-              onChange={(event) => setSlippage(event.target.value)}
-              inputMode="decimal"
-              className="h-9 w-20 font-mono text-sm"
-              autoComplete="off"
-              disabled={running}
-              aria-invalid={!slippageValid}
-              data-ocid="wallet.swap.slippage_input"
-            />
-            <span className="text-sm text-muted-foreground">%</span>
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">{t.slippageHint}</p>
-      </div>
-
-      {status}
-
-      {from && to && !same && (
-        <RouteCards
-          routes={routes}
-          from={from}
-          to={to}
-          amountEntered={amountEntered}
-          suggested={suggested}
-          active={activeKind}
-          disabled={running}
-          onSelect={setChosen}
-        />
-      )}
-
-      {from &&
-        to &&
-        activeState &&
-        activeState.status === "ready" &&
-        activeState.received !== null &&
-        activeState.minReceived !== null &&
-        activeState.feePct !== null &&
-        activeState.poolFee !== null &&
-        amountIn !== null && (
-          <RouteQuoteDetails
-            route={activeState.kind}
-            from={from}
-            to={to}
-            amountIn={amountIn}
-            received={activeState.received}
-            minReceived={activeState.minReceived}
-            feePct={activeState.feePct}
-            poolFee={activeState.poolFee}
-            expired={activeState.kind === "icpswap" && expired}
-            refreshing={quoteQuery.isFetching}
-            onRefresh={() => {
-              void quoteQuery.refetch();
+    <div className="flex flex-col gap-4" data-ocid="wallet.swap.panel">
+      {satellitePools.length > 0 && (
+        <div className="flex rounded-lg border border-gold bg-muted/40 p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("core");
+              setError(null);
+              setResult(null);
             }}
-          />
-        )}
-
-      {error && (
-        <SwapNotice tone="error" ocid="wallet.swap.error_state">
-          {error}
-        </SwapNotice>
+            className={`flex-1 rounded-md px-3 py-1.5 font-medium transition-smooth ${
+              mode === "core"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Core IS Pools ({livePools.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("satellite");
+              setError(null);
+              setResult(null);
+            }}
+            className={`flex-1 rounded-md px-3 py-1.5 font-medium transition-smooth ${
+              mode === "satellite"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Phase-4 Satellites ({satellitePools.length})
+          </button>
+        </div>
       )}
 
-      {received && (
-        <SwapNotice tone="success" ocid="wallet.swap.success_state">
-          <p>
-            {t.success(
-              formatSwapAmount(received.amount, received.token.decimals),
-              received.token.symbol,
-            )}
-          </p>
-          {receivedPayToken && owner && (
-            <ExplorerLink
-              target={dashboardAccountUrl(receivedPayToken, owner)}
-              label={tx.viewOnIcpDashboard}
-              className="mt-1 text-xs"
-              data-ocid="wallet.swap.explorer_link"
+      {mode === "core" ? (
+        <>
+          {/* From Asset */}
+          <div className="space-y-2 rounded-lg border border-gold/60 bg-background/60 p-3">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Label htmlFor="swap-from-amount">From</Label>
+              <span className="font-mono tabular-nums">
+                Escrow:{" "}
+                {fromInfo
+                  ? formatAmount(escrowAvailable, fromInfo.decimals)
+                  : "—"}{" "}
+                · Wallet:{" "}
+                {walletBalance !== undefined && fromInfo
+                  ? formatAmount(walletBalance, fromInfo.decimals)
+                  : "—"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Select
+                value={fromKey}
+                onValueChange={(val) => {
+                  setFromKey(val as CoreAssetKey);
+                  setError(null);
+                  setResult(null);
+                }}
+              >
+                <SelectTrigger className="w-36 border-gold bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {coreTokenInfos.map((tk) => (
+                    <SelectItem key={tk.assetKey} value={tk.assetKey}>
+                      <span className="flex items-center gap-2">
+                        <TokenLogo
+                          symbol={tk.symbol}
+                          canisterId={tk.ledgerId ?? tk.symbol}
+                          className="h-5 w-5"
+                        />
+                        <span>{tk.symbol}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Input
+                id="swap-from-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setError(null);
+                  setResult(null);
+                }}
+                disabled={running}
+                className="border-gold/50 bg-background font-mono text-right text-base tabular-nums"
+                data-ocid="wallet.swap.amount_input"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex gap-1">
+                {[25, 50, 75, 100].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={running || totalMaxInput <= 0n}
+                    onClick={() => applyPercent(pct)}
+                    className="rounded border border-gold/40 px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-smooth hover:border-gold-strong hover:text-primary disabled:opacity-40"
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+              {amountIn && amountIn > 0n && fromUsdRate && (
+                <span className="font-mono text-xs text-muted-foreground">
+                  ≈ $
+                  {formatUnits(
+                    (amountIn * fromUsdRate) /
+                      10n ** BigInt(fromInfo?.decimals ?? 8),
+                    8,
+                  )}{" "}
+                  USD
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="-my-2 flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={flip}
+              disabled={running}
+              className="h-8 w-8 rounded-full border-gold bg-card hover:border-gold-strong"
+              aria-label="Flip swap direction"
+              data-ocid="wallet.swap.flip_button"
             >
-              {tw.accountOnDashboard(received.token.symbol)}
-            </ExplorerLink>
+              <ArrowUpDown className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* To Asset */}
+          <div className="space-y-2 rounded-lg border border-gold/60 bg-background/60 p-3">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>To (estimated)</span>
+              <span className="font-mono tabular-nums">
+                {quote
+                  ? `${quote.hops.length}-hop via ${quote.pathKeys.join(" → ")}`
+                  : "dex-core CPMM (0.30% fee)"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Select
+                value={toKey}
+                onValueChange={(val) => {
+                  setToKey(val as CoreAssetKey);
+                  setError(null);
+                  setResult(null);
+                }}
+              >
+                <SelectTrigger className="w-36 border-gold bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {coreTokenInfos.map((tk) => (
+                    <SelectItem key={tk.assetKey} value={tk.assetKey}>
+                      <span className="flex items-center gap-2">
+                        <TokenLogo
+                          symbol={tk.symbol}
+                          canisterId={tk.ledgerId ?? tk.symbol}
+                          className="h-5 w-5"
+                        />
+                        <span>{tk.symbol}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <div className="flex-1 rounded-md border border-border bg-muted/30 px-3 py-2 text-right font-mono text-base font-semibold tabular-nums">
+                {quote && toInfo
+                  ? formatAmount(quote.amountOut, toInfo.decimals)
+                  : "0.00"}
+              </div>
+            </div>
+
+            {quote && toInfo && toUsdRate && (
+              <div className="text-right font-mono text-xs text-muted-foreground">
+                ≈ $
+                {formatUnits(
+                  (quote.amountOut * toUsdRate) /
+                    10n ** BigInt(toInfo.decimals),
+                  8,
+                )}{" "}
+                USD
+              </div>
+            )}
+          </div>
+
+          {/* Slippage & Escrow toggles */}
+          <div className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Max slippage</span>
+              <div className="flex items-center gap-1.5">
+                {SLIPPAGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSlippage(preset)}
+                    className={`rounded border px-2 py-0.5 font-mono transition-smooth ${
+                      slippage === preset
+                        ? "border-gold-strong bg-primary/15 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {preset}%
+                  </button>
+                ))}
+                <Input
+                  value={slippage}
+                  onChange={(e) => setSlippage(e.target.value)}
+                  className="h-7 w-16 px-2 text-right font-mono text-xs"
+                  aria-label="Custom slippage percentage"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-foreground">
+                  Auto-fund escrow shortfall from wallet
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  {needsWalletDeposit && fromInfo
+                    ? `Deposits ${formatAmount(shortfall, fromInfo.decimals)} ${fromInfo.symbol} via ICRC-2 if enabled`
+                    : "Escrow covers this trade (0 ledger approve needed)"}
+                </div>
+              </div>
+              <Switch
+                checked={fundFromWallet}
+                onCheckedChange={setFundFromWallet}
+                disabled={running}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-foreground">
+                  Withdraw output directly to wallet
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  Leave off to keep swapped output inside DEX escrow
+                </div>
+              </div>
+              <Switch
+                checked={withdrawToWallet}
+                onCheckedChange={setWithdrawToWallet}
+                disabled={running}
+              />
+            </div>
+          </div>
+
+          {/* Quote breakdown */}
+          {quote && toInfo && fromInfo && minOut !== null && (
+            <div className="space-y-1.5 rounded-lg border border-gold/40 bg-primary/5 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Route</span>
+                <span className="flex items-center gap-1 font-mono font-medium">
+                  {quote.pathKeys.map((k, idx) => (
+                    <span key={k} className="inline-flex items-center gap-1">
+                      {idx > 0 && (
+                        <ArrowRight className="h-3 w-3 text-primary" />
+                      )}
+                      {k}
+                    </span>
+                  ))}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Minimum received ({slippage}% slippage)
+                </span>
+                <span className="font-mono tabular-nums">
+                  {formatAmount(minOut, toInfo.decimals)} {toInfo.symbol}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Max hop price impact
+                </span>
+                <span className="font-mono tabular-nums">
+                  {(Number(quote.maxImpactBps) / 100).toFixed(2)}%
+                </span>
+              </div>
+              {quote.ttiFixedFee > 0n && (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    TTI protocol transfer fee
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatAmount(quote.ttiFixedFee, 8)} TTI
+                  </span>
+                </div>
+              )}
+              {needsWalletDeposit && (
+                <div className="flex items-center justify-between text-amber-400">
+                  <span>Wallet deposit required</span>
+                  <span className="font-mono tabular-nums">
+                    {formatAmount(shortfall, fromInfo.decimals)}{" "}
+                    {fromInfo.symbol}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
-        </SwapNotice>
-      )}
 
-      {unusedEntries.length > 0 && (
-        <UnusedBalance
-          entries={unusedEntries}
-          busy={withdrawing}
-          message={withdrawMessage}
-          onWithdraw={withdrawUnused}
-        />
-      )}
+          {/* Status Notices */}
+          {!isAuthenticated && (
+            <div className="rounded-lg border border-gold/50 bg-primary/5 p-3 text-xs text-muted-foreground">
+              Sign in with Internet Identity to swap on dex-core.
+            </div>
+          )}
+          {sameAsset && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Select two different assets to swap.
+            </div>
+          )}
+          {!sameAsset && isForbiddenPair(fromKey, toKey) && !quote && (
+            <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+              Direct ckUSDC/ckUSDT pool is disabled (I-06). Swaps route across a
+              2-hop hub (e.g. ckBTC / ICP / TTI) once healthy pools exist.
+            </div>
+          )}
+          {!poolsLoading &&
+            !sameAsset &&
+            amountIn !== null &&
+            amountIn > 0n &&
+            !quote && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>
+                  No healthy Core pool route currently connects {fromKey} and{" "}
+                  {toKey}. Open a pool via /buy (Path A Mint) or /pools
+                  (Bootstrap Vault).
+                </span>
+              </div>
+            )}
+          {walletShort && fromInfo && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Insufficient {fromInfo.symbol} wallet + escrow balance (including
+              ledger fees) for this swap.
+            </div>
+          )}
+          {!fundFromWallet && needsWalletDeposit && fromInfo && (
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Escrow short by {formatAmount(shortfall, fromInfo.decimals)}{" "}
+              {fromInfo.symbol}. Enable auto-funding or deposit to DEX escrow
+              first.
+            </div>
+          )}
 
-      {dexEntries.length > 0 && (
-        <UnusedBalance
-          entries={dexEntries}
-          busy={dexWithdrawing}
-          message={dexMessage}
-          onWithdraw={withdrawDexBalances}
-          title={t.dexBalanceTitle}
-          text={t.dexBalanceText}
-          panelOcid="wallet.swap.dex_balance.panel"
-          buttonOcid="wallet.swap.dex_balance.withdraw_button"
-        />
-      )}
+          {error && (
+            <div className="flex items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="break-words">{error}</span>
+            </div>
+          )}
 
-      <Button
-        type="button"
-        className="w-full rounded-lg shadow-gold transition-smooth hover:brightness-110"
-        onClick={review}
-        disabled={!canReview}
-        data-ocid="wallet.swap.review_button"
-      >
-        <ArrowLeftRight className="h-4 w-4" />
-        {reviewing && <Loader2 className="h-4 w-4 animate-spin" />}
-        {t.review}
-      </Button>
-      {!account ? (
-        <p className="text-xs text-muted-foreground">{t.connectHint}</p>
+          {result && (
+            <div className="flex items-start gap-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                Swapped for{" "}
+                <span className="font-mono font-semibold">
+                  {formatAmount(result.amountOut, result.decimalsOut)}{" "}
+                  {result.symbolOut}
+                </span>{" "}
+                (
+                {result.withdrawnToWallet
+                  ? "sent to wallet"
+                  : "held in DEX escrow"}
+                ).
+                {result.withdrawError && (
+                  <p className="mt-1 text-amber-300">
+                    Withdraw note: {result.withdrawError}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <Button
+            type="button"
+            onClick={() => void handleCoreSwap()}
+            disabled={!canExecuteCore}
+            className="w-full gap-2 border border-gold-strong bg-gradient-primary font-semibold text-primary-foreground shadow-gold"
+            data-ocid="wallet.swap.submit_button"
+          >
+            {running ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {step === "approve"
+                  ? "Approving ledger allowance..."
+                  : step === "deposit"
+                    ? "Depositing into DEX escrow..."
+                    : step === "withdraw"
+                      ? "Withdrawing output to wallet..."
+                      : "Executing dex-core swap..."}
+              </>
+            ) : (
+              <>
+                <ArrowLeftRight className="h-4 w-4" />
+                {needsWalletDeposit && fundFromWallet
+                  ? `Deposit & Swap ${fromKey} → ${toKey}`
+                  : `Instant Escrow Swap ${fromKey} → ${toKey}`}
+              </>
+            )}
+          </Button>
+        </>
       ) : (
-        !signer.kind && (
-          <p className="text-xs text-muted-foreground">{ts.noSigner}</p>
-        )
+        /* Phase-4 Satellite Pool Swap */
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-lg border border-gold/40 bg-primary/5 p-2.5 text-xs text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+            <span>
+              Phase-4 Satellite swaps trade isolated token pairs directly via
+              ICRC-2 allowance (never touches Global IS or Reserve).
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs">Satellite Pool</Label>
+            <Select value={satPoolId} onValueChange={setSatPoolId}>
+              <SelectTrigger className="border-gold bg-card">
+                <SelectValue placeholder="Choose pool" />
+              </SelectTrigger>
+              <SelectContent>
+                {satellitePools.map((p) => {
+                  const sA =
+                    rawTokens.find(
+                      (t) => t.canisterId.toText() === p.token_a.toText(),
+                    )?.symbol ?? p.token_a.toText().slice(0, 8);
+                  const sB =
+                    rawTokens.find(
+                      (t) => t.canisterId.toText() === p.token_b.toText(),
+                    )?.symbol ?? p.token_b.toText().slice(0, 8);
+                  return (
+                    <SelectItem key={p.id.toString()} value={p.id.toString()}>
+                      Pool #{p.id.toString()}: {sA} / {sB}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {activeSatPool && (
+            <>
+              <div className="flex items-center justify-between text-xs">
+                <span>
+                  {satDirection === "aToB"
+                    ? `${satMetaIn?.symbol ?? "Token A"} → ${satMetaOut?.symbol ?? "Token B"}`
+                    : `${satMetaIn?.symbol ?? "Token B"} → ${satMetaOut?.symbol ?? "Token A"}`}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setSatDirection((d) => (d === "aToB" ? "bToA" : "aToB"))
+                  }
+                >
+                  <ArrowUpDown className="mr-1 h-3.5 w-3.5" />
+                  Flip
+                </Button>
+              </div>
+              <Input
+                type="text"
+                inputMode="decimal"
+                placeholder={`Amount in (${satMetaIn?.symbol ?? "Token"})`}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                disabled={running}
+                className="font-mono"
+              />
+              {satQuote && (
+                <div className="rounded-lg border border-gold/40 bg-primary/5 p-3 text-xs">
+                  Estimated net payout:{" "}
+                  <span className="font-mono font-semibold">
+                    {formatAmount(satQuote.netOut, satDecimalsOut)}{" "}
+                    {satMetaOut?.symbol ?? "Token"}
+                  </span>{" "}
+                  (impact {(Number(satQuote.impactBps) / 100).toFixed(2)}%)
+                </div>
+              )}
+              {error && (
+                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
+                  {error}
+                </div>
+              )}
+              <Button
+                type="button"
+                disabled={
+                  !isAuthenticated || !satQuote || !slippageValid || running
+                }
+                onClick={() => void handleSatelliteSwap()}
+                className="w-full gap-2 border border-gold-strong bg-gradient-primary font-semibold text-primary-foreground"
+              >
+                {running ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Executing Satellite Swap...
+                  </>
+                ) : (
+                  "Approve & Swap Satellite Pool"
+                )}
+              </Button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

@@ -9,32 +9,21 @@ import {
   reconstruct,
 } from "@icp-sdk/core/agent";
 import type { Principal } from "@icp-sdk/core/principal";
-import type { Block, backendInterface } from "../backend";
+import type { Block } from "../backend";
+import type { IcrcLedgerService } from "../declarations/v24";
 import {
   MAX_BLOCKS_PER_CALL,
-  decodeTipHashTree,
+  decodeTipHashTreeWithTree,
+  fromV24Icrc3Block,
   hashBlockValue,
   toHex,
 } from "./icrc3Blocks";
 
 /**
- * Public audit of the TTTI-T ICRC-3 chain, computed entirely in the browser.
- * The contract only serves paginated queries (icrc3_get_blocks,
- * icrc3_get_tip_certificate, getLegacyBlockInfo); every hash and the network
- * signature are checked here, so the audit does not trust the canister.
- *
- * Steps:
- * 1. Verify the network (BLS) signature of the tip certificate against the IC
- *    root key, and that the canister's certified data equals the root hash of
- *    the served hash tree (last_block_hash, last_block_index).
- * 2. Download blocks legacyBoundary..lastBlockIndex by pages of 100, hash each
- *    block (ICRC-3 representation-independent hash) and check that every
- *    block's phash equals the hash of the block before it.
- * 3. Check that the hash of the last block equals the certified hash.
- *
- * Blocks below the legacy boundary come from the test versions (old text
- * format, not chained); they are counted apart, never verified. The link from
- * the first standard block to the last legacy block is reported separately.
+ * Public audit of a v2.4 ICRC-3 ledger chain (TTI or IS), computed entirely
+ * in the browser. The ledger only serves paginated queries
+ * (icrc3_get_blocks, icrc3_get_tip_certificate); every block hash, phash link,
+ * and BLS network signature are checked client-side.
  */
 
 export type AuditPhase = "certificate" | "blocks" | "done";
@@ -43,7 +32,7 @@ export interface AuditProgress {
   phase: AuditPhase;
   /** Standard blocks hashed and linked so far. */
   verified: bigint;
-  /** Standard blocks to verify (lastBlockIndex + 1 - boundary). */
+  /** Standard blocks to verify (lastBlockIndex + 1). */
   total: bigint;
 }
 
@@ -63,7 +52,7 @@ export type LegacyLink = "linked" | "unlinked" | "none";
 export interface AuditReport {
   ok: boolean;
   failure?: AuditFailure;
-  /** Blocks below the boundary, old format, not verified. */
+  /** Always 0n for fresh v2.4 standalone ICRC-3 ledgers. */
   legacyCount: bigint;
   /** Standard blocks whose hash and phash link were checked. */
   verified: bigint;
@@ -72,18 +61,16 @@ export interface AuditReport {
   legacyLink: LegacyLink;
 }
 
-type AuditActor = Pick<
-  backendInterface,
-  | "icrc3_get_blocks"
-  | "icrc3_get_tip_certificate"
-  | "getLegacyBlockInfo"
-  | "ledger_id"
+export type AuditLedgerActor = Pick<
+  IcrcLedgerService,
+  "icrc3_get_blocks" | "icrc3_get_tip_certificate"
 >;
 
 function hexToBytes(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2);
+  const clean = hex.trim().replace(/^0x/i, "");
+  const out = new Uint8Array(clean.length / 2);
   for (let i = 0; i < out.length; i++) {
-    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
   }
   return out;
 }
@@ -105,7 +92,7 @@ function encodeLeb128(value: bigint): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** The tip hash tree as an IC HashTree: fork of the two labelled leaves. */
+/** Fallback tip HashTree when no raw HashTree AST was decoded. */
 function tipTree(lastBlockHash: Uint8Array, lastBlockIndex: bigint): HashTree {
   const label = (text: string) => new TextEncoder().encode(text) as NodeLabel;
   const leaf = (bytes: Uint8Array): HashTree => [
@@ -129,7 +116,7 @@ function errorText(error: unknown): string {
 
 /** Fetch blocks [start, start + length) in pages; throws on a gap or archive. */
 async function fetchRange(
-  actor: AuditActor,
+  actor: AuditLedgerActor,
   start: bigint,
   length: bigint,
 ): Promise<Block[]> {
@@ -138,12 +125,13 @@ async function fetchRange(
     const first = result.archived_blocks[0]?.args[0]?.start ?? start;
     throw { audit: { kind: "archived", index: first } as AuditFailure };
   }
-  const byId = new Map(result.blocks.map((b) => [b.id, b]));
+  const byId = new Map(result.blocks.map((b) => [b.id, fromV24Icrc3Block(b)]));
   const out: Block[] = [];
   for (let i = start; i < start + length; i++) {
     const block = byId.get(i);
-    if (!block)
+    if (!block) {
       throw { audit: { kind: "blockMissing", index: i } as AuditFailure };
+    }
     out.push(block);
   }
   return out;
@@ -157,19 +145,20 @@ function auditFailureOf(error: unknown): AuditFailure {
 }
 
 /**
- * Runs the full audit. `onProgress` is called after each page; `signal`
- * stops the audit between pages (the report then carries a network failure
- * "aborted").
+ * Runs the full ICRC-3 audit on a v2.4 ledger canister.
+ * `boundaryIndex` is always 0n on v2.4 standalone TTI / IS ledgers.
  */
 export async function auditChain(
-  actor: AuditActor,
+  actor: AuditLedgerActor,
+  canisterId: Principal,
   onProgress: (progress: AuditProgress) => void,
   signal?: AbortSignal,
+  rootKey?: Uint8Array,
   verify: CertificateVerifier = verifyCertificate,
 ): Promise<AuditReport> {
-  let legacyCount = 0n;
+  const legacyCount = 0n;
   let verified = 0n;
-  let legacyLink: LegacyLink = "none";
+  const legacyLink: LegacyLink = "none";
   let lastBlockIndex: bigint | undefined;
   let lastBlockHash: string | undefined;
 
@@ -186,47 +175,38 @@ export async function auditChain(
   try {
     // 1. Certificate first: it fixes the tip the chain must reach.
     onProgress({ phase: "certificate", verified: 0n, total: 0n });
-    const [tip, legacy, canisterId] = await Promise.all([
-      actor.icrc3_get_tip_certificate(),
-      actor.getLegacyBlockInfo(),
-      actor.ledger_id(),
-    ]);
-    legacyCount = legacy.boundaryIndex;
+    const tipOpt = await actor.icrc3_get_tip_certificate();
+    const tip = tipOpt[0];
     if (!tip) return fail({ kind: "noCertificate" });
 
-    const tree = decodeTipHashTree(tip.hash_tree);
+    const tree = decodeTipHashTreeWithTree(tip.hash_tree);
     lastBlockIndex = tree.lastBlockIndex;
     lastBlockHash = toHex(tree.lastBlockHash);
 
-    const verifiedData = await verify(tip.certificate, canisterId).catch(
-      (error: unknown) => {
-        throw {
-          audit: { kind: "certificateInvalid", detail: errorText(error) },
-        };
-      },
-    );
-    const rootHash = await reconstruct(
-      tipTree(tree.lastBlockHash, tree.lastBlockIndex),
+    const verifiedData = await verify(
+      tip.certificate,
+      canisterId,
+      rootKey,
+    ).catch((error: unknown) => {
+      throw {
+        audit: { kind: "certificateInvalid", detail: errorText(error) },
+      };
+    });
+    const rootHash = new Uint8Array(
+      await reconstruct(
+        tree.hashTree ?? tipTree(tree.lastBlockHash, tree.lastBlockIndex),
+      ),
     );
     if (!verifiedData || !equalBytes(verifiedData, rootHash)) {
       return fail({ kind: "certifiedDataMismatch" });
     }
 
-    // 2. Hash and link every standard block up to the certified tip.
-    const boundary = legacy.boundaryIndex;
-    const total =
-      tree.lastBlockIndex + 1n > boundary
-        ? tree.lastBlockIndex + 1n - boundary
-        : 0n;
+    // 2. Hash and link every block from 0..lastBlockIndex up to the certified tip.
+    const total = tree.lastBlockIndex + 1n;
     onProgress({ phase: "blocks", verified: 0n, total });
 
     let previous: Uint8Array | undefined;
-    if (boundary > 0n && total > 0n) {
-      const [lastLegacy] = await fetchRange(actor, boundary - 1n, 1n);
-      if (lastLegacy) previous = await hashBlockValue(lastLegacy.block);
-    }
-
-    for (let start = boundary; start <= tree.lastBlockIndex; ) {
+    for (let start = 0n; start <= tree.lastBlockIndex; ) {
       if (signal?.aborted) return fail({ kind: "network", detail: "aborted" });
       const remaining = tree.lastBlockIndex + 1n - start;
       const length =
@@ -234,21 +214,15 @@ export async function auditChain(
       const blocks = await fetchRange(actor, start, length);
       for (const block of blocks) {
         const phash = phashOf(block);
-        if (block.id === boundary) {
-          // First standard block: its phash points to the last legacy block.
-          legacyLink =
-            previous && phash && equalBytes(phash, previous)
-              ? "linked"
-              : boundary > 0n
-                ? "unlinked"
-                : "none";
-        } else if (!previous || !phash || !equalBytes(phash, previous)) {
-          return fail({
-            kind: "brokenLink",
-            index: block.id,
-            expected: previous ? toHex(previous) : "",
-            found: phash ? toHex(phash) : "",
-          });
+        if (block.id > 0n) {
+          if (!previous || !phash || !equalBytes(phash, previous)) {
+            return fail({
+              kind: "brokenLink",
+              index: block.id,
+              expected: previous ? toHex(previous) : "",
+              found: phash ? toHex(phash) : "",
+            });
+          }
         }
         previous = await hashBlockValue(block.block);
         verified += 1n;
@@ -257,7 +231,7 @@ export async function auditChain(
       onProgress({ phase: "blocks", verified, total });
     }
 
-    // 3. The last hash must be the certified one.
+    // 3. The last hash must match the certified last_block_hash.
     if (total > 0n && previous && !equalBytes(previous, tree.lastBlockHash)) {
       return fail({
         kind: "tipMismatch",
@@ -295,23 +269,26 @@ function phashOf(block: Block): Uint8Array | undefined {
 export type CertificateVerifier = (
   certificate: Uint8Array,
   canisterId: Principal,
+  rootKey?: Uint8Array,
 ) => Promise<Uint8Array | undefined>;
 
 /**
- * Verifies the BLS signature of the certificate against the IC root key and
- * returns the canister's certified data from it.
+ * Verifies the BLS signature of the certificate against `rootKey` (or IC_ROOT_KEY)
+ * and returns the canister's certified data from it.
  */
 export async function verifyCertificate(
   certificate: Uint8Array,
   canisterId: Principal,
+  rootKey?: Uint8Array,
 ): Promise<Uint8Array | undefined> {
   const cert = await Certificate.create({
     certificate,
-    rootKey: hexToBytes(IC_ROOT_KEY),
+    rootKey: rootKey ?? hexToBytes(IC_ROOT_KEY),
     principal: { canisterId },
     maxAgeInMinutes: 30,
   });
-  return lookupResultToBuffer(
+  const buf = lookupResultToBuffer(
     cert.lookup_path(["canister", canisterId.toUint8Array(), "certified_data"]),
   );
+  return buf ? new Uint8Array(buf) : undefined;
 }

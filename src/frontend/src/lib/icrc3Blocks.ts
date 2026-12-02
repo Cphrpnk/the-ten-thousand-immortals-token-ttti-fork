@@ -1,9 +1,42 @@
+import {
+  Cbor,
+  type HashTree,
+  lookupResultToBuffer,
+  lookup_path,
+} from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import type { Block, LegacyBlockInfo, Value__1 } from "../backend";
+import type { Icrc3Value } from "../declarations/v24";
 import { LEGACY_TTTI_DECIMALS, TTTI_DECIMALS } from "./token";
 
 /** ICRC-3 generic block value as returned by icrc3_get_blocks. */
 export type BlockValue = Value__1;
+
+/** Convert a v2.4 Candid Icrc3Value into the shared BlockValue AST. */
+export function fromIcrc3Value(value: Icrc3Value): BlockValue {
+  if ("Nat" in value) return { __kind__: "Nat", Nat: value.Nat };
+  if ("Int" in value) return { __kind__: "Int", Int: value.Int };
+  if ("Text" in value) return { __kind__: "Text", Text: value.Text };
+  if ("Blob" in value) return { __kind__: "Blob", Blob: value.Blob };
+  if ("Array" in value) {
+    return { __kind__: "Array", Array: value.Array.map(fromIcrc3Value) };
+  }
+  return {
+    __kind__: "Map",
+    Map: value.Map.map(([key, inner]) => [key, fromIcrc3Value(inner)]),
+  };
+}
+
+/** Convert a v2.4 icrc3_get_blocks entry into the shared Block shape. */
+export function fromV24Icrc3Block(entry: {
+  id: bigint;
+  block: Icrc3Value;
+}): Block {
+  return {
+    id: entry.id,
+    block: fromIcrc3Value(entry.block),
+  };
+}
 
 /** Maximum number of blocks the ledger serves per icrc3_get_blocks call. */
 export const MAX_BLOCKS_PER_CALL = 100n;
@@ -519,8 +552,33 @@ function readLeb128(bytes: Uint8Array): bigint {
   throw new Error("Unterminated LEB128 value");
 }
 
-/** Decode the ICRC-3 tip hash tree: d9d9f7 83 01 <leaf> <leaf>. */
-export function decodeTipHashTree(bytes: Uint8Array): DecodedHashTree {
+export interface DecodedHashTreeWithTree extends DecodedHashTree {
+  hashTree?: HashTree;
+}
+
+/** Decode any standard ICRC-3 tip HashTree CBOR, preserving access to the parsed HashTree. */
+export function decodeTipHashTreeWithTree(
+  bytes: Uint8Array,
+): DecodedHashTreeWithTree {
+  try {
+    const hashTree = Cbor.decode<HashTree>(bytes);
+    const hashBuf = lookupResultToBuffer(
+      lookup_path(["last_block_hash"], hashTree),
+    );
+    const indexBuf = lookupResultToBuffer(
+      lookup_path(["last_block_index"], hashTree),
+    );
+    if (hashBuf && indexBuf) {
+      return {
+        lastBlockHash: new Uint8Array(hashBuf),
+        lastBlockIndex: readLeb128(new Uint8Array(indexBuf)),
+        hashTree,
+      };
+    }
+  } catch {
+    // Fall back to the legacy strict 2-leaf CBOR decoder below.
+  }
+
   let pos = expectBytes(bytes, 0, SELF_DESCRIBE);
   pos = expectBytes(bytes, pos, [0x83, 0x01]);
   const left = readLabeledLeaf(bytes, pos);
@@ -533,4 +591,10 @@ export function decodeTipHashTree(bytes: Uint8Array): DecodedHashTree {
   const index = leaves.get("last_block_index");
   if (!hash || !index) throw new Error("Missing tip labels");
   return { lastBlockHash: hash, lastBlockIndex: readLeb128(index) };
+}
+
+/** Decode the ICRC-3 tip hash tree. */
+export function decodeTipHashTree(bytes: Uint8Array): DecodedHashTree {
+  const { lastBlockHash, lastBlockIndex } = decodeTipHashTreeWithTree(bytes);
+  return { lastBlockHash, lastBlockIndex };
 }

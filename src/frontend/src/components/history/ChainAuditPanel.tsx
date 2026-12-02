@@ -1,6 +1,7 @@
+import { Principal } from "@icp-sdk/core/principal";
 import { ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
-import { useActor } from "../../hooks/useActor";
+import { useEffect, useRef, useState } from "react";
+import { useV24 } from "../../hooks/useV24";
 import { useDict, useLanguage } from "../../i18n/core";
 import { CHAIN_AUDIT_TEXT } from "../../i18n/pages/chainAudit";
 import {
@@ -11,6 +12,7 @@ import {
 } from "../../lib/chainAudit";
 import { shortHex } from "../../lib/icrc3Blocks";
 import { formatInteger } from "../../lib/token";
+import { getV24Agent, resolveLedgerId } from "../../lib/v24";
 import { Button } from "../ui/button";
 import {
   Card,
@@ -22,6 +24,15 @@ import {
 import { Progress } from "../ui/progress";
 
 type AuditText = (typeof CHAIN_AUDIT_TEXT)["en"];
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim().replace(/^0x/i, "");
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
 
 function failureText(
   failure: AuditFailure,
@@ -55,29 +66,57 @@ function failureText(
 }
 
 /**
- * Public, no sign-in: verifies the TTTI-T ICRC-3 chain in the browser (every
- * hash, every phash link, the network signature on the tip). The contract
- * only serves paginated queries; nothing is computed or stored by it.
+ * Public, no sign-in: verifies a v2.4 ICRC-3 chain (TTI or IS) in the browser:
+ * every block hash, every phash link, and the BLS network signature on the tip.
  */
-export function ChainAuditPanel() {
+export function ChainAuditPanel({
+  ledgerKey = "TTI",
+}: {
+  ledgerKey?: "TTI" | "IS";
+}) {
   const t = useDict(CHAIN_AUDIT_TEXT);
   const { lang } = useLanguage();
-  const { actor } = useActor();
+  const { config, getLedgerActor } = useV24();
   const [progress, setProgress] = useState<AuditProgress | null>(null);
   const [report, setReport] = useState<AuditReport | null>(null);
   const [running, setRunning] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const fmt = (n: bigint) => formatInteger(n, lang);
 
+  const ledgerId = config ? resolveLedgerId(config, ledgerKey) : undefined;
+
+  useEffect(() => {
+    return () => {
+      abort.current?.abort();
+    };
+  }, []);
+
   const start = async () => {
-    if (!actor || running) return;
+    if (!config || !ledgerId || running) return;
     const controller = new AbortController();
     abort.current = controller;
     setRunning(true);
     setReport(null);
     setProgress(null);
     try {
-      setReport(await auditChain(actor, setProgress, controller.signal));
+      const ledger = await getLedgerActor(ledgerId, false);
+      let rootKey: Uint8Array | undefined;
+      if (config.isLocal) {
+        if (config.icRootKeyHex) {
+          rootKey = hexToBytes(config.icRootKeyHex);
+        } else {
+          const agent = await getV24Agent(config);
+          rootKey = agent.rootKey ?? new Uint8Array(await agent.fetchRootKey());
+        }
+      }
+      const nextReport = await auditChain(
+        ledger,
+        Principal.fromText(ledgerId),
+        setProgress,
+        controller.signal,
+        rootKey,
+      );
+      setReport(nextReport);
     } finally {
       setRunning(false);
       abort.current = null;
@@ -98,7 +137,9 @@ export function ChainAuditPanel() {
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-          <CardTitle className="font-display text-lg">{t.title}</CardTitle>
+          <CardTitle className="font-display text-lg">
+            {t.title} ({ledgerKey})
+          </CardTitle>
         </div>
         <CardDescription>{t.description}</CardDescription>
       </CardHeader>
@@ -107,7 +148,7 @@ export function ChainAuditPanel() {
           <Button
             type="button"
             onClick={() => void start()}
-            disabled={!actor || running}
+            disabled={!ledgerId || running}
             className="min-h-11 sm:min-h-9"
             data-ocid="history.chain_audit.start_button"
           >

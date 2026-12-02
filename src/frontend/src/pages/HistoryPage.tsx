@@ -1,6 +1,6 @@
-import { loadConfig } from "@caffeineai/core-infrastructure";
 import { useLocation } from "@tanstack/react-router";
 import {
+  Activity,
   ArrowDownLeft,
   ArrowUpRight,
   Check,
@@ -14,6 +14,7 @@ import {
   History,
   Link2,
   PiggyBank,
+  RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -24,9 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { DataCertificate, GetBlocksArgs } from "../backend";
 import { ExplorerLink } from "../components/ExplorerLink";
-import { FiatAmount } from "../components/FiatAmount";
 import { ChainAuditPanel } from "../components/history/ChainAuditPanel";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -37,6 +36,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
+import { Input } from "../components/ui/input";
 import { Skeleton } from "../components/ui/skeleton";
 import {
   Table,
@@ -46,13 +46,21 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../components/ui/tabs";
+import type { GetBlocksArgs, Icrc3DataCertificate } from "../declarations/v24";
 import { useIsMobile } from "../hooks/use-mobile";
 import {
-  useGetLegacyBlockInfo,
-  useIcrc3GetBlocks,
-  useIcrc3GetTipCertificate,
-  useTechnicalDetails,
-} from "../hooks/useQueries";
+  useV24,
+  useV24AuditEvents,
+  useV24LedgerBlocks,
+  useV24LedgerTipCertificate,
+  useV24Valuation,
+} from "../hooks/useV24";
 import { EXPLORER_TEXT } from "../i18n/common/explorer";
 import { type Lang, getLang, toIntlLocale, useDict } from "../i18n/core";
 import {
@@ -74,16 +82,15 @@ import {
   MAX_BLOCKS_PER_CALL,
   decodeBlock,
   decodeTipHashTree,
+  fromV24Icrc3Block,
   hashBlockValue,
   shortHex,
   toHex,
 } from "../lib/icrc3Blocks";
-import {
-  TTTI_DECIMALS,
-  TTTI_SYMBOL,
-  formatInteger,
-  formatUnits,
-} from "../lib/token";
+import { formatInteger, formatUnits } from "../lib/token";
+import { V24_ASSETS, resolveLedgerId } from "../lib/v24";
+
+type LedgerKey = "TTI" | "IS";
 
 /** Blocks shown per page (always below the 100-block per-call cap). */
 const PAGE_SIZE = 50n;
@@ -99,34 +106,35 @@ function formatAmount(amount: bigint | null | undefined, decimals: number) {
   return formatUnits(amount, decimals);
 }
 
-/**
- * Discreet USD equivalent of a ledger amount. Legacy blocks may use another
- * number of decimals, so the amount is first rescaled to TTTI-T base units.
- */
 function HistoryFiat({
   amount,
   decimals,
+  usdPriceE8,
   className,
   ocid,
 }: {
   amount: bigint | null | undefined;
   decimals: number;
+  usdPriceE8: bigint | null | undefined;
   className?: string;
   ocid?: string;
 }) {
-  const units =
-    amount === null || amount === undefined
-      ? null
-      : decimals === TTTI_DECIMALS
-        ? amount
-        : (amount * 10n ** BigInt(TTTI_DECIMALS)) / 10n ** BigInt(decimals);
+  if (
+    amount === null ||
+    amount === undefined ||
+    !usdPriceE8 ||
+    usdPriceE8 <= 0n
+  ) {
+    return null;
+  }
+  const usdE8 = (amount * usdPriceE8) / 10n ** BigInt(decimals);
   return (
-    <FiatAmount
-      token="ttti"
-      amount={units}
-      className={className}
-      ocid={ocid ?? "history.fiat"}
-    />
+    <span
+      className={`whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground ${className ?? ""}`}
+      data-ocid={ocid ?? "history.fiat"}
+    >
+      ≈ ${formatUnits(usdE8, 8, 2)}
+    </span>
   );
 }
 
@@ -157,10 +165,12 @@ function TipPanel({
   certificate,
   isLoading,
   logLength,
+  ledgerKey,
 }: {
-  certificate: DataCertificate | null | undefined;
+  certificate: Icrc3DataCertificate | null | undefined;
   isLoading: boolean;
   logLength: bigint | undefined;
+  ledgerKey: LedgerKey;
 }) {
   const t = useDict(HISTORY_TEXT);
   const isCertified = !!certificate && certificate.certificate.length > 0;
@@ -185,7 +195,9 @@ function TipPanel({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-            <CardTitle className="font-display text-lg">{t.tipTitle}</CardTitle>
+            <CardTitle className="font-display text-lg">
+              {t.tipTitle} ({ledgerKey})
+            </CardTitle>
           </div>
           {!isLoading && (
             <Badge
@@ -209,7 +221,7 @@ function TipPanel({
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-5 w-full" />
           </div>
-        ) : !certificate ? (
+        ) : !certificate || logLength === 0n ? (
           <div
             className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
             data-ocid="history.tip_empty_state"
@@ -332,7 +344,13 @@ function KindBadge({ kind }: { kind: BlockKind }) {
   );
 }
 
-function FeeDetail({ entry }: { entry: DecodedBlock }) {
+function FeeDetail({
+  entry,
+  usdPriceE8,
+}: {
+  entry: DecodedBlock;
+  usdPriceE8: bigint | null | undefined;
+}) {
   const t = useDict(HISTORY_TEXT);
   if (entry.kind === "burn") {
     return <span className="text-muted-foreground">{t.noFee}</span>;
@@ -348,6 +366,7 @@ function FeeDetail({ entry }: { entry: DecodedBlock }) {
       <HistoryFiat
         amount={entry.fee}
         decimals={entry.decimals}
+        usdPriceE8={usdPriceE8}
         ocid="history.fee_fiat"
       />
       {entry.feeCollector && (
@@ -385,8 +404,12 @@ interface DetailItem {
   value: ReactNode;
 }
 
-/** Optional ICRC-3 fields shown beneath a block. */
-function detailItems(entry: DecodedBlock, t: HistoryText): DetailItem[] {
+function detailItems(
+  entry: DecodedBlock,
+  t: HistoryText,
+  symbol: string,
+  usdPriceE8: bigint | null | undefined,
+): DetailItem[] {
   const items: DetailItem[] = [];
   if (entry.kind === "transferFrom" && entry.spender) {
     items.push({
@@ -422,10 +445,11 @@ function detailItems(entry: DecodedBlock, t: HistoryText): DetailItem[] {
       label: t.detailExpectedAllowance,
       value: (
         <>
-          {formatAmount(entry.expectedAllowance, entry.decimals)} {TTTI_SYMBOL}{" "}
+          {formatAmount(entry.expectedAllowance, entry.decimals)} {symbol}{" "}
           <HistoryFiat
             amount={entry.expectedAllowance}
             decimals={entry.decimals}
+            usdPriceE8={usdPriceE8}
             ocid="history.expected_allowance_fiat"
           />
         </>
@@ -458,15 +482,6 @@ function BlockId({
         >
           #{entry.id.toString()}
         </ExplorerLink>
-        {entry.legacy && (
-          <Badge
-            variant="outline"
-            className="px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
-            title={t.legacyBadgeTitle(String(entry.decimals))}
-          >
-            {t.legacyBadge}
-          </Badge>
-        )}
       </span>
       {entry.phash && entry.id > 0n && (
         <button
@@ -488,7 +503,6 @@ function BlockId({
   );
 }
 
-/** The block's own hash: shortened toggle to the full hex, plus a copy icon. */
 function BlockHash({ hash, index }: { hash: string; index: number }) {
   const t = useDict(HISTORY_TEXT);
   const [expanded, setExpanded] = useState(false);
@@ -586,10 +600,10 @@ interface EntryProps {
   entry: DecodedBlock;
   index: number;
   highlighted: boolean;
-  /** Carries the block anchor id (visible layout only, so ids stay unique). */
   anchored: boolean;
-  /** Lowercase hex of the block's own ICRC-3 hash, once computed. */
   hash?: string;
+  symbol: string;
+  usdPriceE8: bigint | null | undefined;
   onJump: (id: bigint) => void;
 }
 
@@ -599,10 +613,12 @@ function EntryRow({
   highlighted,
   anchored,
   hash,
+  symbol,
+  usdPriceE8,
   onJump,
 }: EntryProps) {
   const t = useDict(HISTORY_TEXT);
-  const details = detailItems(entry, t);
+  const details = detailItems(entry, t, symbol, usdPriceE8);
   const rowTone = highlighted ? "bg-primary/10" : "";
   return (
     <>
@@ -641,12 +657,13 @@ function EntryRow({
             <HistoryFiat
               amount={entry.amount}
               decimals={entry.decimals}
+              usdPriceE8={usdPriceE8}
               ocid="history.amount_fiat"
             />
           </span>
         </TableCell>
         <TableCell className="align-top text-right text-xs">
-          <FeeDetail entry={entry} />
+          <FeeDetail entry={entry} usdPriceE8={usdPriceE8} />
         </TableCell>
         <TableCell className="align-top text-right text-xs text-muted-foreground whitespace-nowrap tabular-nums">
           {formatTimestamp(entry.ts)}
@@ -676,6 +693,8 @@ function EntryCard({
   highlighted,
   anchored,
   hash,
+  symbol,
+  usdPriceE8,
   onJump,
 }: EntryProps) {
   const t = useDict(HISTORY_TEXT);
@@ -699,10 +718,11 @@ function EntryCard({
           </span>
           <span className="font-mono text-lg font-semibold tabular-nums text-primary">
             {entry.kind === "burn" && entry.amount !== null ? "−" : ""}
-            {formatAmount(entry.amount, entry.decimals)} {TTTI_SYMBOL}{" "}
+            {formatAmount(entry.amount, entry.decimals)} {symbol}{" "}
             <HistoryFiat
               amount={entry.amount}
               decimals={entry.decimals}
+              usdPriceE8={usdPriceE8}
               ocid="history.amount_fiat"
             />
           </span>
@@ -724,7 +744,7 @@ function EntryCard({
           </dd>
           <dt className="text-muted-foreground">{t.fee}</dt>
           <dd className="text-right">
-            <FeeDetail entry={entry} />
+            <FeeDetail entry={entry} usdPriceE8={usdPriceE8} />
           </dd>
           {entry.feeCollector && (
             <>
@@ -734,7 +754,7 @@ function EntryCard({
               </dd>
             </>
           )}
-          {detailItems(entry, t).map((item) => (
+          {detailItems(entry, t, symbol, usdPriceE8).map((item) => (
             <div key={item.key} className="contents">
               <dt className="text-muted-foreground">{item.label}</dt>
               <dd className="min-w-0 font-mono text-right">{item.value}</dd>
@@ -886,33 +906,159 @@ function PaginationBar({
   );
 }
 
+function filterAuditEvents(events: Array<string>, filterText: string) {
+  const q = filterText.trim().toLowerCase();
+  const indexed = events.map((msg, idx) => ({ idx, msg })).reverse();
+  if (!q) return indexed;
+  return indexed.filter((item) => item.msg.toLowerCase().includes(q));
+}
+
+function ProtocolAuditTrailSection() {
+  const auditQuery = useV24AuditEvents();
+  const [filterText, setFilterText] = useState("");
+  const dexEvents = auditQuery.data?.dexEvents ?? [];
+  const reserveEvents = auditQuery.data?.reserveEvents ?? [];
+
+  const filteredDex = useMemo(
+    () => filterAuditEvents(dexEvents, filterText),
+    [dexEvents, filterText],
+  );
+  const filteredReserve = useMemo(
+    () => filterAuditEvents(reserveEvents, filterText),
+    [reserveEvents, filterText],
+  );
+
+  return (
+    <Card className={GOLD_CARD} data-ocid="history.protocol_audit_trail">
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
+            <CardTitle className="font-display text-lg">
+              v2.4 Protocol Audit Trail
+            </CardTitle>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void auditQuery.refetch()}
+            disabled={auditQuery.isFetching}
+            className="gap-1.5"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${auditQuery.isFetching ? "animate-spin" : ""}`}
+            />
+            Refresh Events
+          </Button>
+        </div>
+        <CardDescription>
+          On-chain event logs emitted by <code>dex-core</code> and{" "}
+          <code>reserve-core</code>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Input
+          value={filterText}
+          onChange={(e) => setFilterText(e.target.value)}
+          placeholder="Filter audit log events (e.g. mint, swap, pledge, quarantine)…"
+          className="max-w-md text-xs"
+        />
+
+        <Tabs defaultValue="dex">
+          <TabsList>
+            <TabsTrigger value="dex">DEX Core ({dexEvents.length})</TabsTrigger>
+            <TabsTrigger value="reserve">
+              Reserve Core ({reserveEvents.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dex" className="mt-3">
+            {auditQuery.isLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : filteredDex.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+                No DEX Core audit events recorded yet.
+              </p>
+            ) : (
+              <div className="max-h-80 overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/40">
+                {filteredDex.map((ev) => (
+                  <div
+                    key={`dex-${ev.idx}`}
+                    className="flex gap-3 px-3 py-2 font-mono text-xs"
+                  >
+                    <span className="shrink-0 text-muted-foreground">
+                      #{ev.idx}
+                    </span>
+                    <span className="break-all">{ev.msg}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="reserve" className="mt-3">
+            {auditQuery.isLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : filteredReserve.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+                No Reserve Core audit events recorded yet.
+              </p>
+            ) : (
+              <div className="max-h-80 overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/40">
+                {filteredReserve.map((ev) => (
+                  <div
+                    key={`res-${ev.idx}`}
+                    className="flex gap-3 px-3 py-2 font-mono text-xs"
+                  >
+                    <span className="shrink-0 text-muted-foreground">
+                      #{ev.idx}
+                    </span>
+                    <span className="break-all">{ev.msg}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function HistoryPage() {
   const t = useDict(HISTORY_TEXT);
   const tx = useDict(HISTORY_EXPLORER_TEXT);
   const te = useDict(EXPLORER_TEXT);
   const isMobile = useIsMobile();
+  const { config, isLoadingConfig } = useV24();
+  const { data: valuation } = useV24Valuation();
+
   const locationHash = useLocation({ select: (loc) => loc.hash });
   const hashBlockId = useMemo(
     () => blockIndexFromHash(locationHash),
     [locationHash],
   );
 
-  // TTTI-T ledger canister ID: technical details, else the frontend config.
-  const { data: technicalDetails } = useTechnicalDetails();
-  const [configCanisterId, setConfigCanisterId] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    loadConfig()
-      .then((config) => {
-        if (active) setConfigCanisterId(config.backend_canister_id);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-  const ledgerCanisterId =
-    technicalDetails?.ledgerCanisterId.toText() ?? configCanisterId;
+  const [ledgerKey, setLedgerKey] = useState<LedgerKey>("TTI");
+  const ledgerMeta = V24_ASSETS[ledgerKey];
+  const ledgerCanisterId = config
+    ? resolveLedgerId(config, ledgerKey)
+    : undefined;
+  const usdPriceE8 = valuation?.ratesByAsset[ledgerKey] ?? null;
+
+  const [requestedPage, setRequestedPage] = useState(0);
+  const [focusId, setFocusId] = useState<bigint | null>(null);
+  const [highlightId, setHighlightId] = useState<bigint | null>(null);
+
+  const handleSelectLedger = (nextKey: string) => {
+    const key = nextKey === "IS" ? "IS" : "TTI";
+    setLedgerKey(key);
+    setRequestedPage(0);
+    setFocusId(null);
+    setHighlightId(null);
+  };
+
   // Probe the log so we know its total length before paging from the tip.
   const probeArgs = useMemo<GetBlocksArgs[]>(
     () => [{ start: 0n, length: 1n }],
@@ -923,11 +1069,7 @@ export function HistoryPage() {
     isLoading: isProbeLoading,
     isError: isProbeError,
     refetch: refetchProbe,
-  } = useIcrc3GetBlocks(probeArgs);
-
-  const [requestedPage, setRequestedPage] = useState(0);
-  const [focusId, setFocusId] = useState<bigint | null>(null);
-  const [highlightId, setHighlightId] = useState<bigint | null>(null);
+  } = useV24LedgerBlocks(ledgerKey, probeArgs);
 
   const logLength = probe?.log_length;
   const totalPages =
@@ -956,48 +1098,55 @@ export function HistoryPage() {
     isLoading: isPageLoading,
     isError: isPageError,
     refetch: refetchPage,
-  } = useIcrc3GetBlocks(pageArgs);
+  } = useV24LedgerBlocks(ledgerKey, pageArgs);
 
   const {
     data: tipCertificate,
     isLoading: isTipLoading,
     refetch: refetchTip,
-  } = useIcrc3GetTipCertificate();
+  } = useV24LedgerTipCertificate(ledgerKey);
 
-  const {
-    data: legacyInfo,
-    isLoading: isLegacyLoading,
-    isError: isLegacyError,
-    refetch: refetchLegacy,
-  } = useGetLegacyBlockInfo();
-
-  const isLoading = isProbeLoading || isLegacyLoading;
+  const isLoading = isLoadingConfig || isProbeLoading;
   const isListLoading = pageArgs.length > 0 && isPageLoading;
-  const isError = isProbeError || isPageError || isLegacyError;
+  const isError = isProbeError || isPageError;
   const refetch = useCallback(async () => {
-    await refetchLegacy();
     await refetchProbe();
     await refetchPage();
     await refetchTip();
-  }, [refetchLegacy, refetchProbe, refetchPage, refetchTip]);
+  }, [refetchProbe, refetchPage, refetchTip]);
+
+  const legacyInfo = useMemo(
+    () => ({
+      boundaryIndex: 0n,
+      currentDecimals: ledgerMeta.decimals,
+      legacyDecimals: ledgerMeta.decimals,
+    }),
+    [ledgerMeta.decimals],
+  );
+
+  const convertedBlocks = useMemo(
+    () => (data?.blocks ?? []).map(fromV24Icrc3Block),
+    [data],
+  );
 
   const entries = useMemo<DecodedBlock[]>(() => {
-    if (!data?.blocks || !legacyInfo) return [];
-    return data.blocks
+    return convertedBlocks
       .map((block) => decodeBlock(block, legacyInfo))
       .sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
-  }, [data, legacyInfo]);
+  }, [convertedBlocks, legacyInfo]);
 
   // Each block's own hash over the raw Value (before decoding), by block id.
   const [blockHashes, setBlockHashes] = useState<ReadonlyMap<string, string>>(
     () => new Map(),
   );
   useEffect(() => {
-    const blocks = data?.blocks;
-    if (!blocks) return;
     let active = true;
+    if (convertedBlocks.length === 0) {
+      setBlockHashes(new Map());
+      return;
+    }
     Promise.all(
-      blocks.map(
+      convertedBlocks.map(
         async (block) =>
           [
             block.id.toString(),
@@ -1012,7 +1161,7 @@ export function HistoryPage() {
     return () => {
       active = false;
     };
-  }, [data]);
+  }, [convertedBlocks]);
 
   // Follow a phash link: switch to the page holding the parent, then scroll.
   const jumpToBlock = useCallback(
@@ -1072,7 +1221,7 @@ export function HistoryPage() {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-10 md:gap-14"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-10 md:gap-12"
       data-ocid="history.page"
     >
       <header className="flex flex-wrap items-end justify-between gap-6 pb-3">
@@ -1087,26 +1236,36 @@ export function HistoryPage() {
             <p className="text-sm text-muted-foreground">{t.subtitle}</p>
           </div>
         </div>
+
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          {logLength !== undefined && (
-            <Badge
-              variant="outline"
-              className="border-gold bg-primary/10 font-mono text-primary tabular-nums"
-              data-ocid="history.total_count"
-            >
-              {t.totalBlocks(formatInteger(total))}
-            </Badge>
-          )}
-          {ledgerCanisterId && (
-            <ExplorerLink
-              target={icpDashboardCanisterUrl(ledgerCanisterId)}
-              label={te.viewCanisterOnIcpDashboard}
-              className="text-xs text-muted-foreground"
-              data-ocid="history.canister_link"
-            >
-              {ledgerCanisterId}
-            </ExplorerLink>
-          )}
+          <Tabs value={ledgerKey} onValueChange={handleSelectLedger}>
+            <TabsList>
+              <TabsTrigger value="TTI">TTI Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="IS">IS Ledger (ICRC-3)</TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {logLength !== undefined && (
+              <Badge
+                variant="outline"
+                className="border-gold bg-primary/10 font-mono text-primary tabular-nums"
+                data-ocid="history.total_count"
+              >
+                {t.totalBlocks(formatInteger(total))}
+              </Badge>
+            )}
+            {ledgerCanisterId && (
+              <ExplorerLink
+                target={icpDashboardCanisterUrl(ledgerCanisterId)}
+                label={te.viewCanisterOnIcpDashboard}
+                className="text-xs text-muted-foreground"
+                data-ocid="history.canister_link"
+              >
+                {ledgerCanisterId}
+              </ExplorerLink>
+            )}
+          </div>
         </div>
       </header>
 
@@ -1141,9 +1300,12 @@ export function HistoryPage() {
             certificate={tipCertificate}
             isLoading={isTipLoading}
             logLength={logLength}
+            ledgerKey={ledgerKey}
           />
 
-          {logLength !== undefined && logLength > 0n && <ChainAuditPanel />}
+          {logLength !== undefined && logLength > 0n && (
+            <ChainAuditPanel key={ledgerKey} ledgerKey={ledgerKey} />
+          )}
 
           {logLength === 0n ? (
             <EmptyState />
@@ -1189,7 +1351,7 @@ export function HistoryPage() {
                             <TableHead>{t.colFrom}</TableHead>
                             <TableHead>{t.colTo}</TableHead>
                             <TableHead className="text-right">
-                              {t.colAmount(TTTI_SYMBOL)}
+                              {t.colAmount(ledgerMeta.symbol)}
                             </TableHead>
                             <TableHead className="text-right">
                               {t.colFee}
@@ -1208,6 +1370,8 @@ export function HistoryPage() {
                               highlighted={entry.id === highlightId}
                               anchored={!isMobile}
                               hash={blockHashes.get(entry.id.toString())}
+                              symbol={ledgerMeta.symbol}
+                              usdPriceE8={usdPriceE8}
                               onJump={jumpToBlock}
                             />
                           ))}
@@ -1226,6 +1390,8 @@ export function HistoryPage() {
                         highlighted={entry.id === highlightId}
                         anchored={isMobile}
                         hash={blockHashes.get(entry.id.toString())}
+                        symbol={ledgerMeta.symbol}
+                        usdPriceE8={usdPriceE8}
                         onJump={jumpToBlock}
                       />
                     ))}
@@ -1243,24 +1409,12 @@ export function HistoryPage() {
                   setRequestedPage(next);
                 }}
               />
-
-              {legacyInfo && legacyInfo.boundaryIndex > 0n && (
-                <p className="text-center text-xs text-muted-foreground">
-                  {t.legacyNote(
-                    legacyInfo.boundaryIndex.toString(),
-                    String(legacyInfo.legacyDecimals),
-                    String(legacyInfo.currentDecimals),
-                  )}{" "}
-                  {t.legacyChainNote(
-                    legacyInfo.boundaryIndex.toString(),
-                    (legacyInfo.boundaryIndex - 1n).toString(),
-                  )}
-                </p>
-              )}
             </>
           )}
         </>
       )}
+
+      <ProtocolAuditTrailSection />
     </div>
   );
 }
