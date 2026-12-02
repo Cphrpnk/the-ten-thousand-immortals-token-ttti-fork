@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/tti-types",
+  "crates/tti-math",
+  "crates/tti-ic",
+  "canisters/dex-core",
+  "canisters/reserve-core",
+  "canisters/lending-core",
+  "canisters/xrc-mock",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "PROPRIETARY"
+
+[workspace.dependencies]
+candid = "0.10.41"
+ic-cdk = "0.20.3"
+ic-cdk-timers = "1.0.1"
+ic-stable-structures = "0.7.2"
+icrc-ledger-types = "0.2.0"
+serde = { version = "1.0.219", features = ["derive"] }
+
+tti-types = { path = "crates/tti-types" }
+tti-math = { path = "crates/tti-math" }
+tti-ic = { path = "crates/tti-ic" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

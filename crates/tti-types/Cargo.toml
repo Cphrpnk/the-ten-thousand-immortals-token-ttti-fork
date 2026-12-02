@@ -1,0 +1,10 @@
+[package]
+name = "tti-types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+candid.workspace = true
+icrc-ledger-types.workspace = true
+serde.workspace = true

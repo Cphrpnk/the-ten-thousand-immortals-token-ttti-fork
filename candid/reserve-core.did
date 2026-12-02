@@ -1,0 +1,421 @@
+type AcquisitionCoverageView = record {
+  reserve_value_in_ckbtc_e8s : nat;
+  active_acquired_ckbtc_basis_e8s : nat;
+  coverage_bps : nat;
+};
+// Canonical Core assets supported at Phase 1 launch (D-01 / W2.3).
+// Excludes TTI itself when representing non-TTI Reserve/pair rules; Tti included for pair taxonomy.
+type AssetKind = variant { Icp; Tti; CkUsdc; CkUsdt; CkBtc; CkEth };
+// Registry entry for a Core (or IS) ledger canister.
+type AssetRegistryEntry = record {
+  decimals : nat8;
+  asset : AssetKind;
+  transfer_fee : nat;
+  enabled : bool;
+  ledger : principal;
+};
+type AuctionStatusView = record {
+  id : nat64;
+  status : TtiAuctionStatus;
+  closes_at_ns : nat64;
+  opened_at_ns : nat64;
+  bids_count : nat64;
+  reserve_price_usd_e8s : opt nat;
+  total_lot_e8s : nat;
+  lot_from_vault_e8s : nat;
+  bids_visible : bool;
+  visible_bids : vec SealedBid;
+  lot_mint_remainder_e8s : nat;
+  settled_tti_e8s : nat;
+};
+// Basic canister status / health summary shared across v2.4 protocol canisters.
+type CanisterHealth = record {
+  version : text;
+  canister : text;
+  phase : ProtocolPhase;
+  governance : principal;
+  paused : bool;
+};
+// Caller-supplied idempotency key to prevent duplicate execution across async boundaries (I-25).
+type ClientTxKey = record {
+  caller : principal;
+  client_created_at_ns : nat64;
+  client_nonce : nat64;
+};
+type ConversionQueueEntryView = record {
+  a_liquid : nat;
+  asset : AssetKind;
+  a_transit : nat;
+  usd_value_e8s : nat;
+  a_free : nat;
+};
+type ConversionRunResult = record {
+  ckbtc_out : opt nat;
+  asset : AssetKind;
+  slice_in : nat;
+  deferred_reason : opt text;
+};
+type DefaultRecord = record {
+  id : nat64;
+  pending_revival_amount : nat;
+  status : DefaultRecordStatus;
+  base_deficit_usd_e8s : nat;
+  loan_id : nat64;
+  pending_revival_sigma : nat;
+  debt_asset : AssetKind;
+  recovered_cash_e8s : nat;
+  locked_shares : nat;
+  pending_revival_memo : opt blob;
+  borrower : principal;
+  seizure_epoch : nat64;
+  guarantor : opt principal;
+  fee_seized_is : nat;
+  recovered_cash_usd_e8s : nat;
+  shares_remaining : nat;
+  base_deficit_e8s : nat;
+  initial_is : nat;
+};
+type DefaultRecordStatus = variant { Open; PaymentPending; Revived; Expired };
+type InitArgs = record {
+  tti_ledger : principal;
+  is_ledger : principal;
+  core_assets : opt vec AssetRegistryEntry;
+  xrc_canister : principal;
+  dex_core : principal;
+  governance : principal;
+  creator_fee_account : principal;
+};
+type IntrinsicValuationView = record {
+  r_eff_usd_e8s : nat;
+  primary_mint_closed : bool;
+  c_active_e8s : nat;
+  liabilities_op_usd_e8s : nat;
+  a_free_usd_e8s : nat;
+  r_redeem_usd_e8s : nat;
+  l_net_usd_e8s : nat;
+  a_liquid_usd_e8s : nat;
+  alpha_res_scaled : nat;
+  b_usd_e8s : nat;
+  a_transit_usd_e8s : nat;
+  snapshot_age_ns : nat64;
+  returned_tti_vault_e8s : nat;
+  c_eff_e8s : nat;
+};
+type IsAuctionStatus = variant { Open; Cancelled; Settled };
+type IsValuationView = record {
+  v_is_reserve_usd_e8s : nat;
+  committed_total_is : nat;
+  r_redeem_usd_e8s : nat;
+  non_tti_per_is_usd_e8s : nat;
+  v_is_recoverable_usd_e8s : nat;
+};
+// Shared valuation and risk snapshot served by `reserve-core` to `lending-core` (`I-13`, `I-24`, `§16.8`).
+type LendingRiskContext = record {
+  r_eff_usd_e8s : nat;
+  v_is_reserve_usd_e8s : nat;
+  committed_total_is : nat;
+  headroom_usd_e8s : nat;
+  current_epoch : nat64;
+  asset : AssetKind;
+  tti_ledger : principal;
+  asset_prices_usd_e8s : vec record { AssetKind; nat };
+  is_ledger : principal;
+  excess_e_usd_e8s : nat;
+  epoch_duration_ns : nat64;
+  epoch_start_ns : nat64;
+  a_free_usd_e8s : nat;
+  lending_enabled : bool;
+  xrc_fresh : bool;
+  r_redeem_usd_e8s : nat;
+  core_assets : vec AssetRegistryEntry;
+  excess_is_deficit : bool;
+  pool_tti_safe_total_e8s : nat;
+  v_is_recoverable_usd_e8s : nat;
+};
+type MintQuoteView = record {
+  pool_is_live : bool;
+  q_tti_e8s : nat;
+  reserve_amount : nat;
+  remaining_mintable_e8s : nat;
+  liquidity_amount_a : nat;
+  liquidity_amount_b : nat;
+  max_conversion_slippage_amount : nat;
+  reserve_asset : AssetKind;
+  liquidity_pair : PoolPair;
+  reserve_usd_e8s : nat;
+  creator_margin_amount : nat;
+  creator_margin_usd_e8s : nat;
+};
+type MintReceipt = record {
+  total_minted_e8s : nat;
+  primary_mint_closed : bool;
+  converted_to_ckbtc : bool;
+  q_tti_e8s : nat;
+  path : text;
+  ckbtc_credited_e8s : nat;
+  reserve_asset : AssetKind;
+  reserve_principal_usd_e8s : nat;
+  held_in_asset_amount : nat;
+  creator_margin_amount : nat;
+  minted_is : nat;
+  creator_margin_usd_e8s : nat;
+};
+// Ordered canonical pool pair `(asset_a < asset_b)` for the 14-pair Phase-1 blueprint.
+// Invariant I-04 / I-06 permanently forbids a direct `ckUSDC/ckUSDT` pool.
+type PoolPair = record { asset_a : AssetKind; asset_b : AssetKind };
+// Typed protocol errors shared by `dex-core`, `reserve-core`, and `lending-core`.
+type ProtocolError = variant {
+  PhaseNotActive : text;
+  CapReached : text;
+  Overflow : text;
+  Paused : text;
+  InvalidInput : text;
+  Busy : text;
+  LiquidityLimit : text;
+  DuplicateTx : record { key : text };
+  CooldownActive : text;
+  NotFound : text;
+  InsufficientEscrowBalance : record { available : nat; required : nat };
+  NotRevivable : text;
+  BelowThreshold : text;
+  LedgerError : text;
+  Unauthorized : text;
+  MachineCapacity : text;
+  OffParity : text;
+  PaymentPending : text;
+  ForbiddenPair : text;
+  WindowClosed : text;
+  OracleStaleOrUnavailable : text;
+  ImpactExceeded : text;
+  NotImplemented : text;
+  Quarantined : text;
+  SlippageExceeded : text;
+  Pending : text;
+};
+// Protocol rollout phases defined in TTI_Spec_v2.4.
+type ProtocolPhase = variant {
+  Phase3Credit;
+  Phase2Auctions;
+  Phase4YieldAssets;
+  PhaseEMachines;
+  Phase1Launch;
+};
+type QueuedRedemption = record {
+  id : text;
+  payout_asset : AssetKind;
+  created_at_ns : nat64;
+  remaining_ckbtc_e8s : nat;
+  caller : principal;
+};
+type RecoveryReleaseItem = record {
+  guarantor : principal;
+  fully_recovered : bool;
+  released_is : nat;
+};
+type RedemptionQueueView = record {
+  entries : vec QueuedRedemption;
+  total_queued_ckbtc_e8s : nat;
+};
+type RedemptionReceipt = record {
+  id : text;
+  payout_asset : AssetKind;
+  tti_amount_e8s : nat;
+  paid_ckbtc_e8s : nat;
+  total_owed_ckbtc_e8s : nat;
+  queued_ckbtc_e8s : nat;
+  created_at_ns : nat64;
+  rate_usd_e8s : nat;
+  caller : principal;
+};
+type ReserveConfig = record {
+  lending_core : opt principal;
+  total_minted_e8s : nat;
+  max_conversion_slippage_bps : nat;
+  tti_ledger : principal;
+  primary_mint_closed : bool;
+  c_active_e8s : nat;
+  is_ledger : principal;
+  epoch_duration_ns : nat64;
+  epoch_start_ns : nat64;
+  stressed_24h_horizon_bps : nat;
+  aggregate_cap_bps : nat;
+  lending_enabled : bool;
+  buffer_d13_bps : nat;
+  xrc_canister : principal;
+  lending_cap_bps : nat;
+  max_deferred_slice_impact_bps : nat;
+  primary_mint_remainder_e8s : nat;
+  dex_core : principal;
+  phase : ProtocolPhase;
+  governance : principal;
+  paused : bool;
+  auto_convert_mint_reserve_to_ckbtc : bool;
+  returned_tti_vault_e8s : nat;
+  creator_fee_account : principal;
+  xrc_max_age_ns : nat64;
+};
+type ReserveExcessView = record {
+  buffer_d13_usd_e8s : nat;
+  q_usd_e8s : nat;
+  excess_e_usd_e8s : nat;
+  a_free_usd_e8s : nat;
+  is_deficit : bool;
+};
+type Result = variant { Ok; Err : ProtocolError };
+type Result_1 = variant { Ok : nat; Err : ProtocolError };
+type Result_10 = variant { Ok : IntrinsicValuationView; Err : ProtocolError };
+type Result_11 = variant { Ok : opt RevivalQuoteView; Err : ProtocolError };
+type Result_12 = variant { Ok : vec ConversionRunResult; Err : ProtocolError };
+type Result_2 = variant { Ok : AuctionStatusView; Err : ProtocolError };
+type Result_3 = variant { Ok : RevivalQuoteView; Err : ProtocolError };
+type Result_4 = variant { Ok : MintQuoteView; Err : ProtocolError };
+type Result_5 = variant { Ok : SeizedIsAuction; Err : ProtocolError };
+type Result_6 = variant { Ok : MintReceipt; Err : ProtocolError };
+type Result_7 = variant { Ok : nat64; Err : ProtocolError };
+type Result_8 = variant { Ok : vec RecoveryReleaseItem; Err : ProtocolError };
+type Result_9 = variant { Ok : RedemptionReceipt; Err : ProtocolError };
+type RevivalQuoteView = record {
+  penalty_usd_e8s : nat;
+  default_id : nat64;
+  debt_asset : AssetKind;
+  refund_guarantor_usd_e8s : nat;
+  debt_base_usd_e8s : nat;
+  total_pay_debt_asset : nat;
+  billable_epochs : nat64;
+  shares_quoted : nat;
+  survived_is : nat;
+  total_pay_usd_e8s : nat;
+  survived_debt_usd_e8s : nat;
+  sigma_scaled : nat;
+};
+type SealedBid = record {
+  deposit_asset : AssetKind;
+  settled : bool;
+  price_usd_e8s : nat;
+  deposit_amount : nat;
+  refunded : bool;
+  created_at_ns : nat64;
+  bid_order : nat64;
+  qty_tti_e8s : nat;
+  bid_id : nat64;
+  bidder : principal;
+};
+type SeizedIsAuction = record {
+  id : nat64;
+  status : IsAuctionStatus;
+  highest_bid_usd_e8s : nat;
+  closes_at_ns : nat64;
+  highest_bid_asset : opt AssetKind;
+  opened_at_ns : nat64;
+  highest_bid_amount : nat;
+  highest_bidder : opt principal;
+  amount_is_e8s : nat;
+  min_price_usd_e8s : nat;
+};
+type SeizureVaultStatsView = record {
+  open_defaults_count : nat64;
+  sigma_borrower_scaled : nat;
+  lender_recovery_vault_shares : nat;
+  sigma_lender_scaled : nat;
+  borrower_default_vault_is : nat;
+  borrower_default_vault_shares : nat;
+  lender_recovery_vault_is : nat;
+  reserve_free_is : nat;
+  fifo_len : nat64;
+};
+type TtiAuctionStatus = variant { Open; Closed; Settled };
+service : (InitArgs) -> {
+  bid_seized_is_auction : (nat64, AssetKind, nat) -> (Result);
+  compute_new_loan_headroom : (AssetKind) -> (nat) query;
+  credit_loan_repayment_to_reserve : (
+      nat64,
+      AssetKind,
+      nat,
+      nat,
+      nat,
+      bool,
+    ) -> (Result);
+  disburse_loan_from_reserve : (
+      nat64,
+      principal,
+      AssetKind,
+      nat,
+      nat,
+      nat,
+      bool,
+    ) -> (Result_1);
+  fund_redemption_fee_buffer : (AssetKind, nat) -> (Result);
+  get_a_liquid_summary : () -> (vec record { AssetKind; nat; nat; nat }) query;
+  get_acquisition_coverage : () -> (AcquisitionCoverageView) query;
+  get_auction_status : (nat64) -> (Result_2) query;
+  get_audit_events : (nat64, nat64) -> (vec text) query;
+  get_borrower_revival_quote : (nat64, nat) -> (Result_3) query;
+  get_claimable : (principal, AssetKind) -> (nat) query;
+  get_config : () -> (ReserveConfig) query;
+  get_conversion_queue : () -> (vec ConversionQueueEntryView) query;
+  get_intrinsic_b : () -> (IntrinsicValuationView) query;
+  get_is_valuations : () -> (IsValuationView) query;
+  get_lending_risk_context : (AssetKind) -> (LendingRiskContext) query;
+  get_mint_quote : (nat, AssetKind, AssetKind, AssetKind) -> (Result_4) query;
+  get_redemption_queue : () -> (RedemptionQueueView) query;
+  get_redemption_rate : () -> (nat) query;
+  get_redemption_receipt : (text) -> (opt RedemptionReceipt) query;
+  get_reserve_excess_e : () -> (ReserveExcessView) query;
+  get_seized_is_auction : (nat64) -> (Result_5) query;
+  get_seizure_vault_stats : () -> (SeizureVaultStatsView) query;
+  governance_toggle_auto_convert : (bool) -> (Result);
+  health : () -> (CanisterHealth) query;
+  list_borrower_defaults : () -> (vec DefaultRecord) query;
+  list_seized_is_auctions : () -> (vec SeizedIsAuction) query;
+  lock_is_for_machine : (principal, nat, nat) -> (Result);
+  mint_tti_pooled_path_a : (AssetKind, AssetKind, nat, ClientTxKey) -> (
+      Result_6,
+    );
+  mint_tti_unpooled_path_b : (
+      AssetKind,
+      AssetKind,
+      AssetKind,
+      nat,
+      ClientTxKey,
+    ) -> (Result_6);
+  open_returned_tti_auction : () -> (Result_7);
+  open_seized_is_auction : (nat, opt nat64) -> (Result_7);
+  place_sealed_bid : (nat64, nat, nat, AssetKind, nat) -> (Result_7);
+  pop_expired_defaults_fifo : (nat64) -> (nat64);
+  process_redemption_queue : (nat64) -> (Result_7);
+  record_guarantor_recovery : (nat64, vec record { AssetKind; nat }) -> (
+      Result_8,
+    );
+  redeem_tti : (nat, AssetKind, ClientTxKey) -> (Result_9);
+  refresh_valuation : () -> (Result_10);
+  register_core_asset : (AssetRegistryEntry) -> (Result);
+  register_machine : (principal, text, nat64) -> (Result);
+  remaining_mintable_e8s : () -> (nat) query;
+  reserve_seize_on_default : (
+      nat64,
+      principal,
+      opt principal,
+      AssetKind,
+      vec record { AssetKind; nat },
+      nat,
+      nat,
+      nat,
+      nat64,
+    ) -> (Result_7);
+  resolve_revival : (nat64) -> (Result_11);
+  retry_claim : (AssetKind) -> (Result_1);
+  revive_defaulted_position : (nat64, nat, nat) -> (Result_3);
+  run_deferred_conversion : () -> (Result_12);
+  set_lending_core : (principal) -> (Result);
+  set_lending_enabled : (bool) -> (Result);
+  set_paused : (bool) -> (Result);
+  set_phase : (ProtocolPhase) -> (Result);
+  set_tti_auction_duration_ns : (nat64) -> (Result);
+  set_xrc_max_age_ns : (nat64) -> (Result);
+  settle_auction : (nat64) -> (Result_7);
+  settle_seized_is_auction : (nat64) -> (Result);
+  sync_loan_lock : (nat64, nat, nat, bool) -> (Result);
+  total_minted_e8s : () -> (nat) query;
+  unlock_is_for_machine : (principal, nat, nat) -> (Result);
+  withdraw_bid_deposit : (nat64, nat64) -> (Result_1);
+}

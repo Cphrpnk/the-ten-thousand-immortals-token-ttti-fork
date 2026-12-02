@@ -1,0 +1,19 @@
+[package]
+name = "reserve-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+candid.workspace = true
+ic-cdk.workspace = true
+ic-cdk-timers.workspace = true
+ic-stable-structures.workspace = true
+icrc-ledger-types.workspace = true
+serde.workspace = true
+tti-types.workspace = true
+tti-math.workspace = true
+tti-ic.workspace = true

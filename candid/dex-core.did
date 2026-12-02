@@ -1,0 +1,316 @@
+type AccountKey = record { owner : principal; subaccount : opt blob };
+// Canonical Core assets supported at Phase 1 launch (D-01 / W2.3).
+// Excludes TTI itself when representing non-TTI Reserve/pair rules; Tti included for pair taxonomy.
+type AssetKind = variant { Icp; Tti; CkUsdc; CkUsdt; CkBtc; CkEth };
+// Registry entry for a Core (or IS) ledger canister.
+type AssetRegistryEntry = record {
+  decimals : nat8;
+  asset : AssetKind;
+  transfer_fee : nat;
+  enabled : bool;
+  ledger : principal;
+};
+type AutoCompoundPositionView = record {
+  shares : nat;
+  estimated_is : nat;
+  total_shares : nat;
+  total_vault_is : nat;
+};
+type BootstrapStatusView = record {
+  is_live : bool;
+  total_a : nat;
+  total_b : nat;
+  pair : PoolPair;
+  contributors_count : nat64;
+  val_b_usd_e8s : nat;
+  val_a_usd_e8s : nat;
+  ready_to_finalize : bool;
+};
+type CachedXrcRate = record {
+  fetched_at_ns : nat64;
+  price_usd_e8s : nat;
+  xrc_timestamp : nat64;
+};
+// Basic canister status / health summary shared across v2.4 protocol canisters.
+type CanisterHealth = record {
+  version : text;
+  canister : text;
+  phase : ProtocolPhase;
+  governance : principal;
+  paused : bool;
+};
+// Caller-supplied idempotency key to prevent duplicate execution across async boundaries (I-25).
+type ClientTxKey = record {
+  caller : principal;
+  client_created_at_ns : nat64;
+  client_nonce : nat64;
+};
+type ClosedEpochRecord = record {
+  start_ns : nat64;
+  fee_pot : vec record { AssetKind; nat };
+  epoch : nat64;
+  account_integrals : vec record { AccountKey; nat };
+  synced_block_tip : nat64;
+  total_integral : nat;
+  distributed_totals : vec record { AssetKind; nat };
+  end_ns : nat64;
+};
+// Snapshot of a live Core pool returned by `dex-core` queries & valuation snapshots.
+type CorePoolView = record {
+  tvl_usd_e8s : nat;
+  pair : PoolPair;
+  delisting_deadline_ns : opt nat64;
+  weight_bps : nat64;
+  safe_tvl_usd_e8s : nat;
+  created_at_ns : nat64;
+  reserve_a : nat;
+  reserve_b : nat;
+  safe_reserve_a : nat;
+  safe_reserve_b : nat;
+  quarantine : QuarantineStatus;
+};
+type DexConfig = record {
+  lending_core : opt principal;
+  committed_total_is : nat;
+  tti_ledger : principal;
+  is_ledger : principal;
+  epoch_duration_ns : nat64;
+  lending_enabled : bool;
+  max_core_pools : nat64;
+  xrc_canister : principal;
+  auto_compound_enabled : bool;
+  reserve_core : opt principal;
+  phase : ProtocolPhase;
+  governance : principal;
+  paused : bool;
+  creator_fee_account : principal;
+  xrc_max_age_ns : nat64;
+  max_zap_impact_bps : nat;
+};
+// Snapshot passed from `dex-core` to `reserve-core` for look-through `b`, `V_IS_reserve`, `alpha_res`, etc.
+type DexValuationSnapshot = record {
+  committed_total_is : nat;
+  current_epoch : nat64;
+  auto_compound_is_balance : nat;
+  ppl_is_balance : nat;
+  total_is_supply : nat;
+  p_bar_tti_usd_e8s : opt nat;
+  twap_tti_24h_usd_e8s : opt nat;
+  pools : vec CorePoolView;
+  xrc_prices_usd_e8s : vec record { AssetKind; nat; nat64 };
+};
+// Escrow asset identifier supporting Core assets, Global IS, and Phase-4 Satellite tokens.
+type EscrowAsset = variant { Is; Core : AssetKind; Satellite : principal };
+// Custodial clearinghouse escrow balance for a `(user, asset)` pair inside `dex-core` (W2.19).
+type EscrowBalance = record { locked : nat; available : nat };
+// Account epoch fee routing preference (§9.2).
+type FeeRoutingMode = variant {
+  ManualClaim;
+  AutoRecoveryThenCompound;
+  AutoCompound;
+};
+type FeeStats = record {
+  total_tti_fixed_fees : nat;
+  total_ppl_fees : vec record { AssetKind; nat };
+  total_lp_fees : vec record { AssetKind; nat };
+  total_creator_fees : vec record { AssetKind; nat };
+};
+type GlobalIsMetadata = record {
+  committed_total_is : nat;
+  live_pools_count : nat64;
+  current_epoch : nat64;
+  auto_compound_is_balance : nat;
+  is_ledger : principal;
+  ppl_is_balance : nat;
+  epoch_duration_ns : nat64;
+  v_is_market_usd_e8s : nat;
+};
+type InitArgs = record {
+  tti_ledger : principal;
+  is_ledger : principal;
+  core_assets : opt vec AssetRegistryEntry;
+  xrc_canister : principal;
+  reserve_core : opt principal;
+  governance : principal;
+  creator_fee_account : opt principal;
+};
+// Sub-machine obligation lock key for forward-compatible Phase-E / Phase-3 escrow reservations (D-03).
+type ObligationLockKey = record {
+  obligation_id : nat64;
+  machine_id : principal;
+};
+// Out-Zap burn mode (§7, T-21, T-25).
+type OutZapMode = variant {
+  // Mode A: deliver exact pro-rata pool token slices in-kind into user escrow.
+  RawBasket;
+  // Mode C: bounded <= 6 ledger transfers (reduces multi-pool slices cleanly to <= 6 outputs).
+  BoundedTransfers : record { preferred_asset : AssetKind };
+  // Mode B: swap healthy slices in RAM into `target_asset`, deliver quarantined slices in-kind.
+  SingleAsset : record { min_out : nat; target_asset : AssetKind };
+};
+// Ordered canonical pool pair `(asset_a < asset_b)` for the 14-pair Phase-1 blueprint.
+// Invariant I-04 / I-06 permanently forbids a direct `ckUSDC/ckUSDT` pool.
+type PoolPair = record { asset_a : AssetKind; asset_b : AssetKind };
+type PplStatusView = record {
+  ppl_is_balance : nat;
+  ppl_account : AccountKey;
+  pending_basket_usd_e8s : nat;
+  pending_basket : vec record { AssetKind; nat };
+};
+// Typed protocol errors shared by `dex-core`, `reserve-core`, and `lending-core`.
+type ProtocolError = variant {
+  PhaseNotActive : text;
+  CapReached : text;
+  Overflow : text;
+  Paused : text;
+  InvalidInput : text;
+  Busy : text;
+  LiquidityLimit : text;
+  DuplicateTx : record { key : text };
+  CooldownActive : text;
+  NotFound : text;
+  InsufficientEscrowBalance : record { available : nat; required : nat };
+  NotRevivable : text;
+  BelowThreshold : text;
+  LedgerError : text;
+  Unauthorized : text;
+  MachineCapacity : text;
+  OffParity : text;
+  PaymentPending : text;
+  ForbiddenPair : text;
+  WindowClosed : text;
+  OracleStaleOrUnavailable : text;
+  ImpactExceeded : text;
+  NotImplemented : text;
+  Quarantined : text;
+  SlippageExceeded : text;
+  Pending : text;
+};
+// Protocol rollout phases defined in TTI_Spec_v2.4.
+type ProtocolPhase = variant {
+  Phase3Credit;
+  Phase2Auctions;
+  Phase4YieldAssets;
+  PhaseEMachines;
+  Phase1Launch;
+};
+// Pool quarantine state (D-07, D-11).
+type QuarantineStatus = variant {
+  Healthy;
+  Quarantined : record { triggered_at_ns : nat64; reason : text };
+};
+type Result = variant { Ok : nat; Err : ProtocolError };
+type Result_1 = variant { Ok : nat64; Err : ProtocolError };
+type Result_2 = variant { Ok; Err : ProtocolError };
+type Result_3 = variant {
+  Ok : vec record { AssetKind; nat };
+  Err : ProtocolError;
+};
+type Result_4 = variant { Ok : record { nat; nat }; Err : ProtocolError };
+type Result_5 = variant { Ok : BootstrapStatusView; Err : ProtocolError };
+type Result_6 = variant { Ok : ClosedEpochRecord; Err : ProtocolError };
+type Result_7 = variant { Ok : QuarantineStatus; Err : ProtocolError };
+type SatellitePool = record {
+  id : nat64;
+  token_a : principal;
+  token_b : principal;
+  total_shares : nat;
+  reserve_a : nat;
+  reserve_b : nat;
+  lp_shares : vec record { principal; nat };
+};
+service : (InitArgs) -> {
+  add_satellite_liquidity : (nat64, nat, nat) -> (Result);
+  announce_pair_delisting : (PoolPair) -> (Result_1);
+  attempt_burn_or_transfer_ppl_is : () -> (Result_2);
+  burn_global_is : (nat, OutZapMode, ClientTxKey) -> (Result_3);
+  burn_reserve_is_in_kind : (opt blob, nat, blob) -> (Result_3);
+  claim_creator_fees : (ClientTxKey) -> (Result_3);
+  claim_delisted_pool : (PoolPair) -> (Result_4);
+  claim_fee_basket : () -> (Result_3);
+  claim_fees_as : (AssetKind, nat) -> (Result_3);
+  create_satellite_pool : (principal, principal) -> (Result_1);
+  credit_recovery_interest : (principal, AssetKind, nat) -> (Result_2);
+  deposit : (AssetKind, nat, ClientTxKey) -> (Result);
+  deposit_is : (nat, ClientTxKey) -> (Result);
+  execute_pair_delisting : (PoolPair) -> (Result_2);
+  finalize_bootstrap_pool : (PoolPair) -> (Result_5);
+  get_asset_registry : () -> (vec AssetRegistryEntry) query;
+  get_audit_events : () -> (vec text) query;
+  get_auto_compound_position : (principal) -> (AutoCompoundPositionView) query;
+  get_bootstrap_status : (PoolPair) -> (Result_5) query;
+  get_claimable_balance : (principal, EscrowAsset) -> (nat) query;
+  get_closed_epoch_proof : (nat64) -> (Result_6) query;
+  get_config : () -> (DexConfig) query;
+  get_dex_valuation_snapshot : () -> (DexValuationSnapshot) query;
+  get_escrow_balance : (principal, AssetKind) -> (EscrowBalance) query;
+  get_fee_split_stats : () -> (FeeStats) query;
+  get_global_is_metadata : () -> (GlobalIsMetadata) query;
+  get_is_escrow_balance : (principal) -> (EscrowBalance) query;
+  get_pool_quarantine_status : (PoolPair) -> (Result_7) query;
+  get_pool_weights_and_twaps : () -> (vec CorePoolView) query;
+  get_ppl_status : () -> (PplStatusView) query;
+  get_xrc_prices : () -> (vec record { AssetKind; CachedXrcRate }) query;
+  health : () -> (CanisterHealth) query;
+  list_dormant_whitelisted_pairs : () -> (vec PoolPair) query;
+  list_live_core_is_pools : () -> (vec CorePoolView) query;
+  list_satellite_pools : () -> (vec SatellitePool) query;
+  lock_for_obligation : (ObligationLockKey, principal, AssetKind, nat) -> (
+      Result_2,
+    );
+  mint_is_with_5050_netted_zap : (
+      AssetKind,
+      AssetKind,
+      nat,
+      nat,
+      nat,
+      ClientTxKey,
+    ) -> (Result);
+  pledge_bootstrap_pool : (PoolPair, nat, nat, ClientTxKey) -> (Result_5);
+  quote_max_conversion_slice : (AssetKind, nat64) -> (Result_4) query;
+  refresh_xrc_now : () -> (Result_2);
+  register_core_asset : (AssetRegistryEntry) -> (Result_2);
+  remove_satellite_liquidity : (nat64, nat) -> (Result_4);
+  reserve_mint_is_for_user : (
+      principal,
+      AssetKind,
+      AssetKind,
+      nat,
+      nat,
+      bool,
+      blob,
+    ) -> (Result);
+  reserve_recover_tti : (nat, blob) -> (Result);
+  reserve_swap_exact_in : (AssetKind, nat, AssetKind, nat, nat64, blob) -> (
+      Result,
+    );
+  reserve_swap_exact_out : (AssetKind, nat, AssetKind, nat, blob) -> (Result_4);
+  retry_claim_internal_subaccount : (EscrowAsset) -> (Result);
+  set_auto_compound_enabled : (bool) -> (Result_2);
+  set_creator_fee_account : (principal) -> (Result_2);
+  set_epoch_duration_ns : (nat64) -> (Result_2);
+  set_fee_routing_mode : (FeeRoutingMode) -> (Result_2);
+  set_guarantor_impairment : (principal, bool) -> (Result_2);
+  set_lending_core : (principal) -> (Result_2);
+  set_lending_enabled : (bool) -> (Result_2);
+  set_paused : (bool) -> (Result_2);
+  set_phase : (ProtocolPhase) -> (Result_2);
+  set_quarantine_status : (PoolPair, QuarantineStatus) -> (Result_2);
+  set_reserve_core : (principal) -> (Result_2);
+  set_xrc_max_age_ns : (nat64) -> (Result_2);
+  settle_obligation : (ObligationLockKey, principal, nat) -> (Result_2);
+  swap_exact_in_core : (AssetKind, AssetKind, nat, nat, ClientTxKey) -> (
+      Result,
+    );
+  swap_exact_out_core : (AssetKind, AssetKind, nat, nat, ClientTxKey) -> (
+      Result,
+    );
+  swap_satellite_exact_in : (nat64, principal, nat, nat) -> (Result);
+  sync_epochs_and_route : () -> (Result_1);
+  unlock_obligation : (ObligationLockKey) -> (Result_2);
+  whitelist_extra_asset : (principal) -> (Result_2);
+  withdraw : (AssetKind, nat, ClientTxKey) -> (Result);
+  withdraw_auto_compound_is : (nat) -> (Result);
+  withdraw_bootstrap_pledge : (PoolPair, AssetKind, nat) -> (Result_5);
+  withdraw_is : (nat, ClientTxKey) -> (Result);
+}

@@ -1,0 +1,49 @@
+type Asset = record { class : AssetClass; symbol : text };
+type AssetClass = variant { Cryptocurrency; FiatCurrency };
+type ExchangeRate = record {
+  metadata : ExchangeRateMetadata;
+  rate : nat64;
+  timestamp : nat64;
+  quote_asset : Asset;
+  base_asset : Asset;
+};
+type ExchangeRateError = variant {
+  AnonymousPrincipalNotAllowed;
+  CryptoQuoteAssetNotFound;
+  FailedToAcceptCycles;
+  ForexBaseAssetNotFound;
+  CryptoBaseAssetNotFound;
+  StablecoinRateTooFewRates;
+  ForexAssetsNotFound;
+  InconsistentRatesReceived;
+  RateLimited;
+  StablecoinRateZeroRate;
+  Other : record { code : nat32; description : text };
+  ForexInvalidTimestamp;
+  NotEnoughCycles;
+  ForexQuoteAssetNotFound;
+  StablecoinRateNotFound;
+  Pending;
+};
+type ExchangeRateMetadata = record {
+  decimals : nat32;
+  forex_timestamp : opt nat64;
+  quote_asset_num_received_rates : nat64;
+  base_asset_num_received_rates : nat64;
+  base_asset_num_queried_sources : nat64;
+  standard_deviation : nat64;
+  quote_asset_num_queried_sources : nat64;
+};
+type GetExchangeRateRequest = record {
+  timestamp : opt nat64;
+  quote_asset : Asset;
+  base_asset : Asset;
+};
+type GetExchangeRateResult = variant {
+  Ok : ExchangeRate;
+  Err : ExchangeRateError;
+};
+service : (opt principal) -> {
+  get_exchange_rate : (GetExchangeRateRequest) -> (GetExchangeRateResult) query;
+  set_rate : (text, text, nat64, nat32) -> ();
+}

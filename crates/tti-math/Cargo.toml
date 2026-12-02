@@ -1,0 +1,8 @@
+[package]
+name = "tti-math"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tti-types.workspace = true

@@ -1,33 +1,199 @@
 # yaml-language-server: $schema=https://github.com/dfinity/icp-cli/raw/refs/tags/v1.8.0/docs/schemas/icp-yaml-schema.json
 
-# Deployment configuration for icp-cli (https://cli.internetcomputer.org).
+# TTI v2.4 Deployment Configuration for icp-cli (https://cli.internetcomputer.org).
 #
-#   icp network start -d     # local replica + gateway on http://127.0.0.1:8000
-#   icp deploy               # build + deploy to the local environment
-#   icp deploy -e ic         # build + deploy to mainnet (requires identity + cycles)
+# Standard ICRC token canisters (prebuilt DFINITY ledger-suite-icrc-2026-03-09):
+#   - tti-ledger / tti-index  (archives auto-spawned via archive_options)
+#   - is-ledger  / is-index   (archives auto-spawned via archive_options)
 #
-# The local network enables Internet Identity (`ii: true`). Environments are
-# declared explicitly so local and mainnet deployments cannot be confused.
+# Rust protocol canisters (@dfinity/rust@v3.4.0):
+#   - dex-core     (Phase 1: custodial clearinghouse escrow, pools, zaps, fee epochs, router)
+#   - reserve-core (Phase 1+: mint, ckBTC conversion, valuation b, redemption, auctions)
+#   - lending-core (Phase 3: second-loss credit, seizure, revival, self-financed loans)
+#   - xrc-mock     (local/test only: deterministic Exchange Rate Canister mock)
+#   - frontend     (Phase 1+: React UI via @dfinity/static-site@v1.0.0, added when ready)
+#
+# NOTE on first install:
+#   Because ICRC ledger `minting_account` is immutable after Init, create all target
+#   canisters first (create all 8 canisters) and run:
+#     node scripts/render-init-args.mjs --env <local|ic> ...
+#   before `icp deploy` / `icp canister install`.
 
 canisters:
-  - name: backend
-    recipe:
-      # Runs `mops build backend` (see mops.toml) and installs the resulting wasm.
-      type: "@dfinity/motoko@v5.1.0"
+  - name: tti-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/tti-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
 
-  - name: frontend
+  - name: tti-index
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-index-ng.wasm.gz
+          sha256: dab6808d0dfc06e5e88336d0c3d3e45e5448c6e36c2a781f3e9e09bd450f528c
+    init_args:
+      path: ./candid/init/tti-index.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = record { ledger_id = null; retrieve_blocks_from_ledger_interval_seconds = null; min_retrieve_blocks_from_ledger_interval_seconds = null; max_retrieve_blocks_from_ledger_interval_seconds = null; } })"
+      format: candid
+
+  - name: is-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/is-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
+
+  - name: is-index
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-index-ng.wasm.gz
+          sha256: dab6808d0dfc06e5e88336d0c3d3e45e5448c6e36c2a781f3e9e09bd450f528c
+    init_args:
+      path: ./candid/init/is-index.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = record { ledger_id = null; retrieve_blocks_from_ledger_interval_seconds = null; min_retrieve_blocks_from_ledger_interval_seconds = null; max_retrieve_blocks_from_ledger_interval_seconds = null; } })"
+      format: candid
+
+  - name: dex-core
     recipe:
-      # Certified assets canister + sync plugin (https://github.com/dfinity/certified-assets).
-      type: "@dfinity/static-site@v1.0.0"
+      type: "@dfinity/rust@v3.4.0"
       configuration:
-        build:
-          - pnpm install --frozen-lockfile
-          - pnpm build
-        dir: src/frontend/dist
-        presync:
-          # Rewrites dist/env.json with the canister IDs that only exist after
-          # the canisters are created.
-          - node scripts/write-env.mjs
+        package: dex-core
+        shrink: true
+        compress: true
+    init_args:
+      path: ./candid/init/dex-core.did
+      format: candid
+    upgrade_args:
+      value: "(null)"
+      format: candid
+
+  - name: reserve-core
+    recipe:
+      type: "@dfinity/rust@v3.4.0"
+      configuration:
+        package: reserve-core
+        shrink: true
+        compress: true
+    init_args:
+      path: ./candid/init/reserve-core.did
+      format: candid
+    upgrade_args:
+      value: "(null)"
+      format: candid
+
+  - name: lending-core
+    recipe:
+      type: "@dfinity/rust@v3.4.0"
+      configuration:
+        package: lending-core
+        shrink: true
+        compress: true
+    init_args:
+      path: ./candid/init/lending-core.did
+      format: candid
+    upgrade_args:
+      value: "(null)"
+      format: candid
+
+  - name: xrc-mock
+    recipe:
+      type: "@dfinity/rust@v3.4.0"
+      configuration:
+        package: xrc-mock
+        shrink: true
+        compress: true
+    init_args:
+      path: ./candid/init/xrc-mock.did
+      format: candid
+    upgrade_args:
+      value: "(null)"
+      format: candid
+
+  # Local/test NNS & chain-key ICRC mocks (deployed only in `local` environment;
+  # `ic` environment connects directly to mainnet NNS/ck ledger canisters).
+  - name: ckbtc-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/ckbtc-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
+
+  - name: cketh-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger-u256.wasm.gz
+          sha256: 390e22377640748f5a63fc35d50680d27a05d3e9a05c1c25c4061cacebda4c56
+    init_args:
+      path: ./candid/init/cketh-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
+
+  - name: ckusdc-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/ckusdc-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
+
+  - name: ckusdt-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/ckusdt-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
+
+  - name: icp-ledger
+    build:
+      steps:
+        - type: pre-built
+          url: https://github.com/dfinity/ic/releases/download/ledger-suite-icrc-2026-03-09/ic-icrc1-ledger.wasm.gz
+          sha256: 354dd6ecfdc72b5409805b31dea22c9db11df6e14095a5a68924eb63535e6d8a
+    init_args:
+      path: ./candid/init/icp-ledger.did
+      format: candid
+    upgrade_args:
+      value: "(variant { Upgrade = null })"
+      format: candid
 
 networks:
   - name: local
@@ -40,7 +206,27 @@ networks:
 environments:
   - name: local
     network: local
-    canisters: [backend, frontend]
+    canisters:
+      - tti-ledger
+      - tti-index
+      - is-ledger
+      - is-index
+      - dex-core
+      - reserve-core
+      - lending-core
+      - xrc-mock
+      - ckbtc-ledger
+      - cketh-ledger
+      - ckusdc-ledger
+      - ckusdt-ledger
+      - icp-ledger
   - name: ic
     network: ic
-    canisters: [backend, frontend]
+    canisters:
+      - tti-ledger
+      - tti-index
+      - is-ledger
+      - is-index
+      - dex-core
+      - reserve-core
+      - lending-core

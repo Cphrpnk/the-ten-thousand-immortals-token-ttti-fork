@@ -1,0 +1,208 @@
+// Canonical Core assets supported at Phase 1 launch (D-01 / W2.3).
+// Excludes TTI itself when representing non-TTI Reserve/pair rules; Tti included for pair taxonomy.
+type AssetKind = variant { Icp; Tti; CkUsdc; CkUsdt; CkBtc; CkEth };
+// Registry entry for a Core (or IS) ledger canister.
+type AssetRegistryEntry = record {
+  decimals : nat8;
+  asset : AssetKind;
+  transfer_fee : nat;
+  enabled : bool;
+  ledger : principal;
+};
+// Basic canister status / health summary shared across v2.4 protocol canisters.
+type CanisterHealth = record {
+  version : text;
+  canister : text;
+  phase : ProtocolPhase;
+  governance : principal;
+  paused : bool;
+};
+// Caller-supplied idempotency key to prevent duplicate execution across async boundaries (I-25).
+type ClientTxKey = record {
+  caller : principal;
+  client_created_at_ns : nat64;
+  client_nonce : nat64;
+};
+type GuarantorStatusView = record {
+  committed_is : nat;
+  available_is : nat;
+  claimable_payouts : vec record { AssetKind; nat };
+  guarantor : principal;
+};
+type InitArgs = record {
+  dex_core : principal;
+  reserve_core : principal;
+  governance : principal;
+};
+type LendingConfig = record {
+  origin_max_ltv_bps : nat;
+  tti_ledger : opt principal;
+  is_ledger : opt principal;
+  yellow_zone_ltv_bps : nat;
+  dex_core : principal;
+  reserve_core : principal;
+  phase : ProtocolPhase;
+  seizure_ltv_bps : nat;
+  governance : principal;
+  default_fee_bps : nat;
+  paused : bool;
+};
+type LoanHealthView = record {
+  status : LoanStatus;
+  loan_id : nat64;
+  ltv_bps : nat;
+  collateral_usd_e8s : nat;
+  liquidatable : bool;
+  yellow_zone : bool;
+  total_debt_usd_e8s : nat;
+};
+type LoanKind = variant {
+  SelfFinanced : record { tranche_b_usd_e8s : nat; tranche_a_usd_e8s : nat };
+  Standard;
+};
+type LoanRecord = record {
+  id : nat64;
+  status : LoanStatus;
+  principal_amount : nat;
+  yellow_zone_flagged : bool;
+  maturity_ns : nat64;
+  borrower_pledged_is : nat;
+  tranche_a_amount : nat;
+  debt_asset : AssetKind;
+  kind : LoanKind;
+  collateral_non_is : vec record { AssetKind; nat };
+  guarantor_pledged_is : nat;
+  tranche_b_amount : nat;
+  apr_bps : nat64;
+  borrower : principal;
+  created_at_ns : nat64;
+  guarantor : opt principal;
+  last_accrual_ns : nat64;
+  uses_lending_machine : bool;
+  tti_locked_e8s : nat;
+  accrued_interest_amount : nat;
+  principal_usd_e8s : nat;
+};
+type LoanStatus = variant {
+  Repaid;
+  Active;
+  YellowZoneMarginCall;
+  Defaulted : record { default_id : nat64 };
+};
+type MachineStatusView = record {
+  exit_queue_len : nat64;
+  outstanding_tranche_b_usd_e8s : nat;
+  user_accrued_interest : vec record { AssetKind; nat };
+  total_shares : nat;
+  total_is : nat;
+  user_shares : nat;
+  user_is_equivalent : nat;
+};
+// Typed protocol errors shared by `dex-core`, `reserve-core`, and `lending-core`.
+type ProtocolError = variant {
+  PhaseNotActive : text;
+  CapReached : text;
+  Overflow : text;
+  Paused : text;
+  InvalidInput : text;
+  Busy : text;
+  LiquidityLimit : text;
+  DuplicateTx : record { key : text };
+  CooldownActive : text;
+  NotFound : text;
+  InsufficientEscrowBalance : record { available : nat; required : nat };
+  NotRevivable : text;
+  BelowThreshold : text;
+  LedgerError : text;
+  Unauthorized : text;
+  MachineCapacity : text;
+  OffParity : text;
+  PaymentPending : text;
+  ForbiddenPair : text;
+  WindowClosed : text;
+  OracleStaleOrUnavailable : text;
+  ImpactExceeded : text;
+  NotImplemented : text;
+  Quarantined : text;
+  SlippageExceeded : text;
+  Pending : text;
+};
+// Protocol rollout phases defined in TTI_Spec_v2.4.
+type ProtocolPhase = variant {
+  Phase3Credit;
+  Phase2Auctions;
+  Phase4YieldAssets;
+  PhaseEMachines;
+  Phase1Launch;
+};
+type Result = variant { Ok : LoanHealthView; Err : ProtocolError };
+type Result_1 = variant { Ok : nat; Err : ProtocolError };
+type Result_2 = variant { Ok : SelfFinancedQuoteView; Err : ProtocolError };
+type Result_3 = variant { Ok : nat64; Err : ProtocolError };
+type Result_4 = variant { Ok : LoanRecord; Err : ProtocolError };
+type Result_5 = variant { Ok; Err : ProtocolError };
+type SelfFinancedQuoteView = record {
+  beyond_usd_e8s : nat;
+  contained_tti_e8s : nat;
+  external_machine_capacity_usd_e8s : nat;
+  cap_a_usd_e8s : nat;
+  reserve_excess_e_usd_e8s : nat;
+  is_pledged : nat;
+  neutral_usd_e8s : nat;
+  b_usd_e8s : nat;
+  cap_ab_usd_e8s : nat;
+  a_usd_e8s : nat;
+};
+service : (InitArgs) -> {
+  check_loan_health : (nat64) -> (Result);
+  claim_is_payout : () -> (Result_1);
+  claim_lending_payout : (AssetKind) -> (Result_1);
+  claim_machine_interest : (AssetKind) -> (Result_1);
+  deposit_collateral : (AssetKind, nat, ClientTxKey) -> (Result_1);
+  deposit_is : (nat, bool, ClientTxKey) -> (Result_1);
+  get_audit_events : (nat64, nat64) -> (vec text) query;
+  get_claimable : (principal, AssetKind) -> (nat) query;
+  get_claimable_is : (principal) -> (nat) query;
+  get_collateral_balance : (principal, AssetKind) -> (nat) query;
+  get_config : () -> (LendingConfig) query;
+  get_guarantor_status : (principal) -> (GuarantorStatusView) query;
+  get_is_escrow_balance : (principal) -> (nat) query;
+  get_loan : (nat64) -> (opt LoanRecord) query;
+  get_machine_status : (opt principal) -> (MachineStatusView) query;
+  get_scarcity_apr_bps : (nat64) -> (nat64) query;
+  get_self_financed_quote : (nat, nat, nat) -> (Result_2);
+  health : () -> (CanisterHealth) query;
+  join_lending_machine : (nat, ClientTxKey) -> (Result_1);
+  liquidate_or_seize_loan : (nat64) -> (Result_3);
+  list_loans : (opt principal) -> (vec LoanRecord) query;
+  originate_loan : (
+      AssetKind,
+      nat,
+      vec record { AssetKind; nat },
+      nat,
+      opt principal,
+      nat64,
+      ClientTxKey,
+    ) -> (Result_4);
+  originate_self_financed_loan : (
+      nat,
+      nat,
+      AssetKind,
+      nat,
+      AssetKind,
+      nat64,
+      ClientTxKey,
+    ) -> (Result_4);
+  process_guarantor_exit_queue : (nat64) -> (Result_3);
+  process_machine_exit_queue : (nat64) -> (Result_3);
+  register_core_asset : (AssetRegistryEntry) -> (Result_5);
+  repay_loan : (nat64, AssetKind, nat, ClientTxKey) -> (Result_4);
+  request_guarantor_exit : (nat) -> (Result_3);
+  request_machine_exit : (nat) -> (Result_3);
+  set_dex_core : (principal) -> (Result_5);
+  set_paused : (bool) -> (Result_5);
+  set_phase : (ProtocolPhase) -> (Result_5);
+  set_reserve_core : (principal) -> (Result_5);
+  withdraw_collateral : (AssetKind, nat) -> (Result_1);
+  withdraw_is : (nat) -> (Result_1);
+}
