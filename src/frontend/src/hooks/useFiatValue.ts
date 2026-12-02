@@ -1,18 +1,20 @@
-import { Principal } from "@icp-sdk/core/principal";
 import { useMemo } from "react";
-import type { PayToken } from "../backend";
-import {
-  usdValueE8,
-  useConsolidatedTttiUsdE8,
-  useTokenUsdRates,
-} from "../components/wallet/valuation";
+import { PayToken } from "../backend";
+import { NO_VALUE, usdValueE8 } from "../components/wallet/valuation";
 import { type Lang, useLanguage } from "../i18n/core";
-import { PAY_TOKENS, PAY_TOKEN_ORDER, TTTI_DECIMALS } from "../lib/token";
-import type { TokenDescriptor } from "../lib/tokenRegistry";
+import {
+  IS_DECIMALS,
+  PAY_TOKENS,
+  PRICE_SCALE,
+  TTTI_DECIMALS,
+} from "../lib/token";
 import { type FxConverter, formatFxValue, useFxRates } from "./useFxRates";
+import { useV24Valuation } from "./useV24";
 
-/** Token whose amount can be shown in USD: ICP, ckBTC, ckETH, ckUSDC, ckUSDT or TTTI-T. */
-export type FiatToken = PayToken | "ttti";
+export { NO_VALUE };
+
+/** Token whose amount can be shown in USD: ICP, ckBTC, ckETH, ckUSDC, ckUSDT, TTI, or IS. */
+export type FiatToken = PayToken | "ttti" | "is";
 
 /** USD unit prices (usdE8 per whole token) of the supported tokens. */
 export interface FiatRates {
@@ -30,41 +32,45 @@ export interface FiatValue {
   text: string;
 }
 
-/** Pay-token descriptors, built once: the rate hook is keyed by ledger ID. */
-const PAY_DESCRIPTORS: Array<TokenDescriptor> = PAY_TOKEN_ORDER.map((token) => {
-  const pay = PAY_TOKENS[token];
-  return {
-    canisterId: Principal.fromText(pay.ledgerCanisterId),
-    name: pay.name,
-    symbol: pay.symbol,
-    decimals: pay.decimals,
-    fee: pay.fee,
-  };
-});
-
 /** Decimals of the ledger unit of `token`. */
 function decimalsOf(token: FiatToken): number {
-  return token === "ttti" ? TTTI_DECIMALS : PAY_TOKENS[token].decimals;
+  if (token === "ttti") return TTTI_DECIMALS;
+  if (token === "is") return IS_DECIMALS;
+  return PAY_TOKENS[token].decimals;
 }
 
 /**
- * Current USD unit prices of every supported token. ICP, ckBTC, ckETH and the
- * stablecoins come from `useTokenUsdRates`; TTTI-T comes from the
- * consolidated price. A missing or expired rate is null, never a guess.
+ * Current USD unit prices of every supported v2.4 token (TTI, IS, ICP, ckBTC,
+ * ckETH, ckUSDC, ckUSDT) from dex-core / reserve-core / xrc-mock.
  */
 export function useFiatRates(): FiatRates {
-  const payRates = useTokenUsdRates(PAY_DESCRIPTORS);
-  const tttiUsdE8 = useConsolidatedTttiUsdE8();
+  const { data: valuation } = useV24Valuation();
   const fx = useFxRates();
+
   return useMemo(
     () => ({
-      usdE8PerToken: (token: FiatToken) =>
-        token === "ttti"
-          ? tttiUsdE8
-          : (payRates.get(PAY_TOKENS[token].ledgerCanisterId) ?? null),
+      usdE8PerToken: (token: FiatToken) => {
+        const rates = valuation?.ratesByAsset;
+        switch (token) {
+          case "ttti":
+            return rates?.TTI ?? null;
+          case "is":
+            return rates?.IS ?? null;
+          case PayToken.icp:
+            return rates?.ICP ?? null;
+          case PayToken.ckbtc:
+            return rates?.ckBTC ?? null;
+          case PayToken.cketh:
+            return rates?.ckETH ?? null;
+          case PayToken.ckusdc:
+            return rates?.ckUSDC ?? PRICE_SCALE;
+          case PayToken.ckusdt:
+            return rates?.ckUSDT ?? PRICE_SCALE;
+        }
+      },
       fx,
     }),
-    [payRates, tttiUsdE8, fx],
+    [valuation, fx],
   );
 }
 
@@ -83,9 +89,7 @@ export function fiatUsdE8(
 /**
  * Plain-text equivalent of `amount` base units of `token` in the selected
  * currency, in `lang`'s number format; a dash when a rate or the amount is
- * missing. For places a
- * component cannot be used: tooltips, input hints, aria labels.
- * Get `rates` from `useFiatRates()`.
+ * missing.
  */
 export function formatFiatText(
   rates: FiatRates,

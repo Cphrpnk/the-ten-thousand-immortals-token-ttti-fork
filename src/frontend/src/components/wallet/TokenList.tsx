@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { type Account, PayToken } from "../../backend";
-import { PAY_TOKEN_LEDGER_IDS } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
 import { TokenRow } from "./TokenRow";
 import { payTokenForLedger } from "./valuation";
@@ -72,6 +71,7 @@ export function TokenList({
     >
       {tokens.map((token, i) => {
         const id = token.canisterId.toText();
+        const payToken = payTokenForLedger(id);
         return (
           <TokenRow
             key={id}
@@ -87,9 +87,7 @@ export function TokenList({
             onReceive={() => onReceive(id)}
             onHistory={() => onHistory(id)}
             onBuy={
-              onBuy &&
-              PAY_TOKEN_LEDGER_IDS.includes(id) &&
-              payTokenForLedger(id) !== PayToken.cketh
+              onBuy && payToken !== null && payToken !== PayToken.cketh
                 ? () => onBuy(id)
                 : undefined
             }

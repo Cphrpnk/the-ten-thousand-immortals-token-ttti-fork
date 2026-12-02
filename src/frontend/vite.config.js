@@ -39,7 +39,7 @@ const localDescriptorPath = fileURLToPath(
 function localIds() {
   if (!existsSync(localIdsPath)) return null;
   const ids = JSON.parse(readFileSync(localIdsPath, "utf8"));
-  return ids.backend ? ids : null;
+  return ids.backend || ids["dex-core"] ? ids : null;
 }
 
 function localEnvJson() {
@@ -47,7 +47,8 @@ function localEnvJson() {
   if (!ids) return null;
   return JSON.stringify({
     backend_host: process.env.BACKEND_HOST || "http://localhost:8000",
-    backend_canister_id: ids.backend,
+    backend_canister_id: ids.backend || ids["dex-core"],
+    canisters: ids,
     project_id: "undefined",
     ii_derivation_origin: "undefined",
     storage_gateway_url: "undefined",
@@ -60,11 +61,11 @@ function localEnvCookie() {
   const descriptor = JSON.parse(readFileSync(localDescriptorPath, "utf8"));
   const rootKey = descriptor["root-key"];
   if (!rootKey) return null;
-  const value = [
-    `ic_root_key=${rootKey}`,
-    `PUBLIC_CANISTER_ID:backend=${ids.backend}`,
-    `PUBLIC_CANISTER_ID:frontend=${ids.frontend}`,
-  ].join("&");
+  const parts = [`ic_root_key=${rootKey}`];
+  for (const [name, id] of Object.entries(ids)) {
+    if (id) parts.push(`PUBLIC_CANISTER_ID:${name}=${id}`);
+  }
+  const value = parts.join("&");
   return `ic_env=${encodeURIComponent(value)}; Path=/; SameSite=Lax`;
 }
 

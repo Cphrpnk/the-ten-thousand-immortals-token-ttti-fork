@@ -17,11 +17,12 @@ import {
   Wallet,
   WalletCards,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useBuyFunnel } from "../hooks/useBuyFunnel";
 import { useConnectedWallet } from "../hooks/useConnectedWallet";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import { useGetSaleStatus, useIsCallerAdmin } from "../hooks/useQueries";
+import { useV24, useV24Health } from "../hooks/useV24";
 import { LAYOUT_TEXT } from "../i18n/common/layout";
 import { useDict } from "../i18n/core";
 import { SETUP_TEXT } from "../i18n/pages/setup";
@@ -95,44 +96,54 @@ const authButtonClass =
   "gap-2 border-border bg-transparent text-foreground transition-smooth hover:border-primary/50 hover:bg-secondary hover:text-foreground";
 
 export function Header() {
-  const { login, clear, loginStatus, identity } = useInternetIdentity();
+  const { login, clear, loginStatus, loginError, identity } =
+    useInternetIdentity();
   const { principal: walletPrincipal, disconnect: disconnectWallet } =
     useConnectedWallet();
-  const { data: isAdmin } = useIsCallerAdmin();
+  const { principal: v24Principal } = useV24();
+  const { data: v24Health } = useV24Health();
   const queryClient = useQueryClient();
   const { openSetup, startBuy } = useBuyFunnel();
-  const { data: saleStatus } = useGetSaleStatus();
   const { status: termsStatus, open: openWalletTerms } = useWalletTerms();
   const [menuOpen, setMenuOpen] = useState(false);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
+  const authAttemptedRef = useRef(false);
   const t = useDict(LAYOUT_TEXT);
   const setupText = useDict(SETUP_TEXT);
 
   const isAuthenticated = !!identity || !!walletPrincipal;
   const isLoggingIn = loginStatus === "logging-in";
-  const mintEnded = saleStatus?.mintEnded === true;
+  const govPrincipal = v24Health?.dex?.governance?.[0]?.toText();
+  const isAdmin = Boolean(
+    v24Principal && govPrincipal && v24Principal.toText() === govPrincipal,
+  );
+  const mintEnded = Boolean(
+    v24Health?.dex && "Phase2_Auction" in v24Health.dex.phase,
+  );
   const navItems = isAdmin ? [...SECONDARY_NAV, ADMIN_NAV] : SECONDARY_NAV;
 
-  const handleAuth = async () => {
+  useEffect(() => {
+    if (!authAttemptedRef.current) return;
+    if (loginStatus === "success") {
+      authAttemptedRef.current = false;
+    } else if (loginStatus === "loginError") {
+      authAttemptedRef.current = false;
+      toast.error(loginError?.message || "Internet Identity sign-in failed.");
+    }
+  }, [loginStatus, loginError]);
+
+  const handleAuth = () => {
     if (isAuthenticated) {
-      await clear();
-      if (walletPrincipal) {
-        await disconnectWallet();
-      }
-      queryClient.clear();
-    } else {
-      try {
-        await login();
-      } catch (error) {
-        console.error("Login error:", error);
-        if (
-          error instanceof Error &&
-          error.message === "User is already authenticated"
-        ) {
-          await clear();
-          setTimeout(() => login(), 300);
+      void (async () => {
+        await clear();
+        if (walletPrincipal) {
+          await disconnectWallet();
         }
-      }
+        queryClient.clear();
+      })();
+    } else {
+      authAttemptedRef.current = true;
+      login();
     }
   };
 
@@ -157,7 +168,7 @@ export function Header() {
           />
           <span className="min-w-0">
             <span className="text-imperial block truncate text-lg leading-none text-gradient-gold 2xl:hidden">
-              TTTI
+              TTI
             </span>
             <span className="text-imperial hidden truncate text-[0.95rem] leading-none text-gradient-gold 2xl:block">
               The Ten Thousand Immortals

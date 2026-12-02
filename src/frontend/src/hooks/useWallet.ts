@@ -1,124 +1,101 @@
-import { loadConfig } from "@caffeineai/core-infrastructure";
 import { Principal } from "@icp-sdk/core/principal";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import type {
-  Account,
-  Backend,
-  BtcUsdRate,
-  EthUsdRate,
-  GetTransactions,
-  PayToken,
-} from "../backend";
-import { createLedgerActor } from "../lib/icpLedger";
-import { PAY_TOKENS } from "../lib/token";
 import {
-  type TokenDescriptor,
-  tokenRegistry,
-  withMetadata,
-} from "../lib/tokenRegistry";
-import { useActor } from "./useActor";
+  type Account,
+  type BtcUsdRate,
+  type EthUsdRate,
+  type GetTransactions,
+  PayToken,
+  PriceSource,
+} from "../backend";
+import type { IcrcAccount } from "../declarations/v24";
+import { PAY_TOKENS } from "../lib/token";
+import { type TokenDescriptor, withMetadata } from "../lib/tokenRegistry";
+import { type CoreAssetKey, resolveIndexId, resolveLedgerId } from "../lib/v24";
+import { useV24, useV24Tokens, useV24Valuation } from "./useV24";
 
 export type { TokenDescriptor };
 
-/** True when `canisterId` is the TTTI-T ledger, i.e. this app's backend. */
-async function isAppLedger(canisterId: Principal): Promise<boolean> {
-  const config = await loadConfig();
-  return canisterId.toText() === config.backend_canister_id;
-}
-
-/** Query a ledger's icrc1_metadata directly with an anonymous agent. */
-async function readMetadata(canisterId: Principal, backend: Backend) {
-  if (await isAppLedger(canisterId)) return backend.icrc1_metadata();
-  const ledger = await createLedgerActor(canisterId.toText());
-  return ledger.icrc1_metadata();
-}
-
-/** Query a ledger's icrc1_balance_of directly with an anonymous agent. */
-async function readBalance(
-  canisterId: Principal,
-  account: Account,
-  backend: Backend,
-): Promise<bigint> {
-  if (await isAppLedger(canisterId)) return backend.icrc1_balance_of(account);
-  const ledger = await createLedgerActor(canisterId.toText());
-  return ledger.icrc1_balance_of({
-    owner: account.owner,
-    subaccount: account.subaccount ? [account.subaccount] : [],
-  });
-}
-
-async function describe(
-  token: TokenDescriptor,
-  backend: Backend,
-): Promise<TokenDescriptor> {
-  try {
-    return withMetadata(token, await readMetadata(token.canisterId, backend));
-  } catch {
-    return token;
+function payTokenToCoreAsset(token: PayToken): CoreAssetKey {
+  switch (token) {
+    case PayToken.icp:
+      return "ICP";
+    case PayToken.ckbtc:
+      return "ckBTC";
+    case PayToken.ckusdc:
+      return "ckUSDC";
+    case PayToken.ckusdt:
+      return "ckUSDT";
+    case PayToken.cketh:
+      return "ckETH";
   }
 }
 
-/** Wallet tokens from the frontend registry, described by each ledger. */
-export function useListTokens() {
-  const { actor, isFetching } = useActor();
+function toIcrcAccount(account: Account): IcrcAccount {
+  return {
+    owner: account.owner,
+    subaccount: account.subaccount ? [account.subaccount] : [],
+  };
+}
 
-  return useQuery<Array<TokenDescriptor>>({
-    queryKey: ["listTokens"],
-    queryFn: async () => {
-      if (!actor) return [];
-      const config = await loadConfig();
-      return Promise.all(
-        tokenRegistry(config.backend_canister_id).map((token) =>
-          describe(token, actor),
-        ),
-      );
-    },
-    enabled: !!actor && !isFetching,
-    staleTime: 10 * 60_000,
-  });
+/** Wallet tokens from the v2.4 runtime registry, described by each ledger. */
+export function useListTokens() {
+  return useV24Tokens();
 }
 
 /** Read a single registry token's metadata from its ledger. */
 export function useTokenMetadata(canisterId: Principal | undefined) {
-  const { actor, isFetching } = useActor();
+  const { data: tokens } = useV24Tokens();
+  const { config, getLedgerActor } = useV24();
 
   return useQuery<TokenDescriptor | null>({
-    queryKey: ["tokenMetadata", canisterId?.toText()],
+    queryKey: ["tokenMetadata", canisterId?.toText(), config?.canisters],
     queryFn: async () => {
-      if (!actor || !canisterId) throw new Error("Actor not initialized");
-      const config = await loadConfig();
-      const token = tokenRegistry(config.backend_canister_id).find(
+      if (!canisterId) return null;
+      const existing = tokens?.find(
         (t) => t.canisterId.toText() === canisterId.toText(),
       );
-      return token ? describe(token, actor) : null;
+      if (existing) return existing;
+      const ledger = await getLedgerActor(canisterId.toText(), false);
+      const rawMeta = await ledger.icrc1_metadata();
+      const base: TokenDescriptor = {
+        canisterId,
+        name: canisterId.toText(),
+        symbol: "TOKEN",
+        decimals: 8,
+        fee: 0n,
+      };
+      return withMetadata(base, rawMeta as Parameters<typeof withMetadata>[1]);
     },
-    enabled: !!actor && !isFetching && !!canisterId,
+    enabled: !!config && !!canisterId,
     staleTime: 10 * 60_000,
   });
 }
 
-/** Read a token balance for an account directly from its ledger. */
+/** Read a token balance for an account directly from its ledger via v2.4 runtime config. */
 export function useWalletBalance(
   canisterId: Principal | undefined,
   account: Account | undefined,
 ) {
-  const { actor, isFetching } = useActor();
+  const { config, getLedgerActor } = useV24();
 
   return useQuery<bigint>({
     queryKey: [
       "walletBalance",
       canisterId?.toText(),
       account?.owner.toText(),
-      account?.subaccount,
+      account?.subaccount ? Array.from(account.subaccount) : null,
     ],
     queryFn: async () => {
-      if (!actor || !canisterId || !account) {
-        throw new Error("Actor not initialized");
+      if (!canisterId || !account) {
+        throw new Error("Account or ledger not initialized");
       }
-      return readBalance(canisterId, account, actor);
+      const ledger = await getLedgerActor(canisterId.toText(), false);
+      return ledger.icrc1_balance_of(toIcrcAccount(account));
     },
-    enabled: !!actor && !isFetching && !!canisterId && !!account,
+    enabled: !!config && !!canisterId && !!account,
+    staleTime: 15_000,
   });
 }
 
@@ -130,7 +107,7 @@ export function useWalletBalances(
   canisterIds: Array<Principal>,
   account: Account | undefined,
 ) {
-  const { actor, isFetching } = useActor();
+  const { config, getLedgerActor } = useV24();
 
   return useQueries({
     queries: canisterIds.map((canisterId) => ({
@@ -138,18 +115,20 @@ export function useWalletBalances(
         "walletBalance",
         canisterId.toText(),
         account?.owner.toText(),
-        account?.subaccount,
+        account?.subaccount ? Array.from(account.subaccount) : null,
       ],
       queryFn: async (): Promise<bigint> => {
-        if (!actor || !account) throw new Error("Actor not initialized");
-        return readBalance(canisterId, account, actor);
+        if (!account) throw new Error("Account not initialized");
+        const ledger = await getLedgerActor(canisterId.toText(), false);
+        return ledger.icrc1_balance_of(toIcrcAccount(account));
       },
-      enabled: !!actor && !isFetching && !!account,
+      enabled: !!config && !!account,
+      staleTime: 15_000,
     })),
   });
 }
 
-/** The backend never uses a rate beyond validUntil + 5 minutes. */
+/** Rates are valid until fetchedAt + grace window; kept compatible with legacy checks. */
 const BTC_RATE_GRACE_MS = 5 * 60_000;
 
 /**
@@ -162,82 +141,185 @@ export function usableBtcUsdE8(
 ): bigint | null {
   if (!rate || rate.usdE8 <= 0n) return null;
   const validUntilMs = Number(rate.validUntil / 1_000_000n);
-  if (validUntilMs <= 0 || validUntilMs + BTC_RATE_GRACE_MS < nowMs)
+  if (validUntilMs <= 0 || validUntilMs + BTC_RATE_GRACE_MS < nowMs) {
     return null;
+  }
   return rate.usdE8;
 }
 
-/** Stored BTC/USD rate (usdE8 = USD × 1e8); null before the first fetch. */
+/** Stored BTC/USD rate sourced from dex-core / xrc-mock v2.4 valuation. */
 export function useBtcUsdRate() {
-  const { actor, isFetching } = useActor();
+  const valuation = useV24Valuation();
+  const usdE8 = valuation.data?.ratesByAsset.ckBTC ?? null;
+  const xrcEntry = valuation.data?.xrcPrices.find(
+    (entry) => entry.assetKey === "ckBTC",
+  );
+  const data: BtcUsdRate | null =
+    usdE8 && usdE8 > 0n
+      ? {
+          usdE8,
+          source: PriceSource.none,
+          fetchedAt: xrcEntry?.fetchedAtNs ?? 0n,
+          validUntil: BigInt(Date.now() + 10 * 60_000) * 1_000_000n,
+        }
+      : null;
 
-  return useQuery<BtcUsdRate | null>({
-    queryKey: ["btcUsdRate"],
-    queryFn: async () => {
-      if (!actor) throw new Error("Actor not initialized");
-      return actor.getBtcUsdRate();
-    },
-    enabled: !!actor && !isFetching,
-    staleTime: 60_000,
-  });
+  return {
+    data,
+    isLoading: valuation.isLoading,
+    isError: valuation.isError,
+    isFetching: valuation.isFetching,
+    refetch: valuation.refetch,
+  };
 }
 
-/** Stored ETH/USD rate (usdE8 = USD × 1e8); null before the first fetch. */
+/** Stored ETH/USD rate sourced from dex-core / xrc-mock v2.4 valuation. */
 export function useEthUsdRate() {
-  const { actor, isFetching } = useActor();
+  const valuation = useV24Valuation();
+  const usdE8 = valuation.data?.ratesByAsset.ckETH ?? null;
+  const xrcEntry = valuation.data?.xrcPrices.find(
+    (entry) => entry.assetKey === "ckETH",
+  );
+  const data: EthUsdRate | null =
+    usdE8 && usdE8 > 0n
+      ? {
+          usdE8,
+          source: PriceSource.none,
+          fetchedAt: xrcEntry?.fetchedAtNs ?? 0n,
+          validUntil: BigInt(Date.now() + 10 * 60_000) * 1_000_000n,
+        }
+      : null;
 
-  return useQuery<EthUsdRate | null>({
-    queryKey: ["ethUsdRate"],
-    queryFn: async () => {
-      if (!actor) throw new Error("Actor not initialized");
-      return actor.getEthUsdRate();
-    },
-    enabled: !!actor && !isFetching,
-    staleTime: 60_000,
-  });
+  return {
+    data,
+    isLoading: valuation.isLoading,
+    isError: valuation.isError,
+    isFetching: valuation.isFetching,
+    refetch: valuation.refetch,
+  };
 }
 
 /** Entries per wallet history page. */
 export const WALLET_HISTORY_PAGE_SIZE = 25;
 
 /**
- * One page of TTTI-T ledger transactions involving `account`, newest first,
- * from the canister's index-ng interface. `start` is an exclusive upper
- * bound block index (undefined for the newest page).
+ * One page of TTI ledger transactions involving `account`, newest first,
+ * from the standalone v2.4 `tti-index` canister.
  */
 export function useTttiAccountTransactions(
   account: Account | undefined,
   start: bigint | undefined,
 ) {
-  const { actor, isFetching } = useActor();
+  const { config, getIndexActor } = useV24();
+  const ttiIndexId = config ? resolveIndexId(config, "TTI") : undefined;
 
   return useQuery<GetTransactions>({
     queryKey: [
       "tttiAccountTransactions",
+      ttiIndexId,
       account?.owner.toText(),
-      account?.subaccount,
+      account?.subaccount ? Array.from(account.subaccount) : null,
       start?.toString() ?? "latest",
     ],
     queryFn: async () => {
-      if (!actor || !account) throw new Error("Actor not initialized");
-      const result = await actor.get_account_transactions({
-        account,
-        start,
+      if (!ttiIndexId || !account) {
+        throw new Error("TTI index canister not configured");
+      }
+      const index = await getIndexActor(ttiIndexId);
+      const res = await index.get_account_transactions({
+        account: toIcrcAccount(account),
+        start: start !== undefined ? [start] : [],
         max_results: BigInt(WALLET_HISTORY_PAGE_SIZE),
       });
-      if (result.__kind__ === "Err") throw new Error(result.Err.message);
-      return result.Ok;
+      if ("Err" in res) throw new Error(res.Err.message);
+
+      const convertAcc = (a: IcrcAccount): Account => ({
+        owner: a.owner,
+        subaccount: a.subaccount[0],
+      });
+
+      return {
+        balance: res.Ok.balance,
+        oldest_tx_id: res.Ok.oldest_tx_id[0],
+        transactions: res.Ok.transactions.map(({ id, transaction: tx }) => {
+          const transfer = tx.transfer[0];
+          const approve = tx.approve[0];
+          const mint = tx.mint[0];
+          const burn = tx.burn[0];
+          return {
+            id,
+            transaction: {
+              kind: tx.kind,
+              timestamp: tx.timestamp,
+              transfer: transfer
+                ? {
+                    from: convertAcc(transfer.from),
+                    to: convertAcc(transfer.to),
+                    amount: transfer.amount,
+                    fee: transfer.fee[0],
+                    memo: transfer.memo[0],
+                    created_at_time: transfer.created_at_time[0],
+                    spender: transfer.spender[0]
+                      ? convertAcc(transfer.spender[0])
+                      : undefined,
+                  }
+                : undefined,
+              approve: approve
+                ? {
+                    from: convertAcc(approve.from),
+                    spender: convertAcc(approve.spender),
+                    amount: approve.amount,
+                    fee: approve.fee[0],
+                    memo: approve.memo[0],
+                    created_at_time: approve.created_at_time[0],
+                    expected_allowance: approve.expected_allowance[0],
+                    expires_at: approve.expires_at[0],
+                  }
+                : undefined,
+              mint: mint
+                ? {
+                    to: convertAcc(mint.to),
+                    amount: mint.amount,
+                    memo: mint.memo[0],
+                    created_at_time: mint.created_at_time[0],
+                  }
+                : undefined,
+              burn: burn
+                ? {
+                    from: convertAcc(burn.from),
+                    amount: burn.amount,
+                    memo: burn.memo[0],
+                    created_at_time: burn.created_at_time[0],
+                    spender: burn.spender[0]
+                      ? convertAcc(burn.spender[0])
+                      : undefined,
+                  }
+                : undefined,
+            },
+          };
+        }),
+      };
     },
-    enabled: !!actor && !isFetching && !!account,
+    enabled: !!ttiIndexId && !!account,
+    staleTime: 10_000,
   });
 }
 
-/** Balance of a pay token (ICP, ckBTC, ckETH, ckUSDC, ckUSDT) read from its ledger. */
+/** Balance of a pay token (ICP, ckBTC, ckETH, ckUSDC, ckUSDT) read from its active ledger. */
 export function usePayTokenBalance(
   token: PayToken,
   account: Account | undefined,
 ) {
-  const ledgerId = PAY_TOKENS[token].ledgerCanisterId;
-  const canisterId = useMemo(() => Principal.fromText(ledgerId), [ledgerId]);
+  const { config } = useV24();
+  const ledgerId = useMemo(() => {
+    if (config) {
+      return resolveLedgerId(config, payTokenToCoreAsset(token));
+    }
+    return PAY_TOKENS[token].ledgerCanisterId;
+  }, [config, token]);
+  const canisterId = useMemo(
+    () => (ledgerId ? Principal.fromText(ledgerId) : undefined),
+    [ledgerId],
+  );
   return useWalletBalance(canisterId, account);
 }

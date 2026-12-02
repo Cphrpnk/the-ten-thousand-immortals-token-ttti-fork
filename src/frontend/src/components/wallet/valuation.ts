@@ -1,13 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { PayToken } from "../../backend";
-import { useConsolidatedTttiPrice } from "../../hooks/useDex";
 import type { FiatToken } from "../../hooks/useFiatValue";
-import { useGetIcpPrice } from "../../hooks/useQueries";
-import {
-  usableBtcUsdE8,
-  useBtcUsdRate,
-  useEthUsdRate,
-} from "../../hooks/useWallet";
+import { useV24, useV24Valuation } from "../../hooks/useV24";
 import type { Lang } from "../../i18n/core";
 import {
   PAY_TOKENS,
@@ -16,33 +10,58 @@ import {
   formatUsdE8,
 } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
-import { isTttiToken } from "../../lib/ttti-token";
+import { isIsToken, isTttiToken } from "../../lib/ttti-token";
+import {
+  type V24RuntimeConfig,
+  getCachedV24Config,
+  resolveLedgerId,
+} from "../../lib/v24";
 
-/** Pay token whose ledger is `canisterId`; null for TTTI-T or any other. */
-export function payTokenForLedger(canisterId: string): PayToken | null {
-  return (
-    PAY_TOKEN_ORDER.find(
-      (token) => PAY_TOKENS[token].ledgerCanisterId === canisterId,
-    ) ?? null
+/** Pay token whose ledger is `canisterId`; null for TTI, IS, or unknown ledgers. */
+export function payTokenForLedger(
+  canisterId: string,
+  config?: V24RuntimeConfig | null,
+): PayToken | null {
+  const mainnet = PAY_TOKEN_ORDER.find(
+    (token) => PAY_TOKENS[token].ledgerCanisterId === canisterId,
   );
+  if (mainnet) return mainnet;
+
+  const cfg = config ?? getCachedV24Config();
+  if (!cfg) return null;
+  if (canisterId === resolveLedgerId(cfg, "ICP")) return PayToken.icp;
+  if (canisterId === resolveLedgerId(cfg, "ckBTC")) return PayToken.ckbtc;
+  if (canisterId === resolveLedgerId(cfg, "ckUSDC")) return PayToken.ckusdc;
+  if (canisterId === resolveLedgerId(cfg, "ckUSDT")) return PayToken.ckusdt;
+  if (canisterId === resolveLedgerId(cfg, "ckETH")) return PayToken.cketh;
+  return null;
 }
 
-/** Fiat token of a wallet token (pay token or TTTI-T); null when it has no USD rate. */
+/** Fiat token of a wallet token (pay token, TTI, or IS); null when unmapped. */
 export function fiatTokenOfDescriptor(
   token: TokenDescriptor,
+  config?: V24RuntimeConfig | null,
 ): FiatToken | null {
   if (isTttiToken(token)) return "ttti";
-  return payTokenForLedger(token.canisterId.toText());
+  if (isIsToken(token)) return "is";
+  return payTokenForLedger(token.canisterId.toText(), config);
 }
 
 /**
- * The single TTTI-T USD price (usdE8 per whole token): the consolidated hourly
- * average. Null while it is absent or expired, never a guess.
+ * Current TTI USD unit price (usdE8 per whole token):
+ * DEX p_bar if available, otherwise Reserve redemption parity r_redeem / B.
  */
 export function useConsolidatedTttiUsdE8(): bigint | null {
-  const { data: consolidated } = useConsolidatedTttiPrice();
-  const average = consolidated?.hourlyAverageUsdE8;
-  return average !== undefined && average > 0n ? average : null;
+  const { data } = useV24Valuation();
+  const rate = data?.ratesByAsset.TTI;
+  return rate !== undefined && rate !== null && rate > 0n ? rate : null;
+}
+
+/** Current IS USD unit price (usdE8 per whole token): DEX v_is or Reserve v_is_reserve. */
+export function useIsUsdE8(): bigint | null {
+  const { data } = useV24Valuation();
+  const rate = data?.ratesByAsset.IS;
+  return rate !== undefined && rate !== null && rate > 0n ? rate : null;
 }
 
 /**
@@ -52,38 +71,36 @@ export function useConsolidatedTttiUsdE8(): bigint | null {
 export function useTokenUsdRates(
   tokens: Array<TokenDescriptor>,
 ): Map<string, bigint | null> {
-  const { data: icpPrice } = useGetIcpPrice();
-  const { data: btcRate } = useBtcUsdRate();
-  const tttiUsdE8 = useConsolidatedTttiUsdE8();
-  const icpUsdE8 =
-    icpPrice?.usable && icpPrice.usdE8 > 0n ? icpPrice.usdE8 : null;
-  // Re-check expiry every minute so a rate that lapses turns into a dash.
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  const btcUsdE8 = usableBtcUsdE8(btcRate, nowMs);
-  const { data: ethRate } = useEthUsdRate();
-  const ethUsdE8 = usableBtcUsdE8(ethRate, nowMs);
+  const { config } = useV24();
+  const { data: valuation } = useV24Valuation();
 
   return useMemo(() => {
     const rates = new Map<string, bigint | null>();
+    const v24Rates = valuation?.ratesByAsset;
     for (const token of tokens) {
       const id = token.canisterId.toText();
       if (isTttiToken(token)) {
-        rates.set(id, tttiUsdE8);
+        rates.set(id, v24Rates?.TTI ?? null);
         continue;
       }
-      switch (payTokenForLedger(id)) {
+      if (isIsToken(token)) {
+        rates.set(id, v24Rates?.IS ?? null);
+        continue;
+      }
+      const byCid = valuation?.ratesByCanisterId.get(id);
+      if (byCid !== undefined) {
+        rates.set(id, byCid);
+        continue;
+      }
+      switch (payTokenForLedger(id, config)) {
         case PayToken.icp:
-          rates.set(id, icpUsdE8);
+          rates.set(id, v24Rates?.ICP ?? null);
           break;
         case PayToken.ckbtc:
-          rates.set(id, btcUsdE8);
+          rates.set(id, v24Rates?.ckBTC ?? null);
           break;
         case PayToken.cketh:
-          rates.set(id, ethUsdE8);
+          rates.set(id, v24Rates?.ckETH ?? null);
           break;
         case PayToken.ckusdc:
         case PayToken.ckusdt:
@@ -94,7 +111,7 @@ export function useTokenUsdRates(
       }
     }
     return rates;
-  }, [tokens, icpUsdE8, btcUsdE8, ethUsdE8, tttiUsdE8]);
+  }, [tokens, valuation, config]);
 }
 
 /** USD value (usdE8) of a base-unit balance at a usdE8 unit price. */

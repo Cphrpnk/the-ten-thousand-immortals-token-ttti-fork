@@ -12,7 +12,12 @@ export const TTTI_DIVISOR = 10n ** BigInt(TTTI_DECIMALS);
 /** Precision used by blocks written before the 8-decimal upgrade. */
 export const LEGACY_TTTI_DECIMALS = 4;
 export const TTTI_SYMBOL = "TTTI-T";
+export const TTI_V24_SYMBOL = "TTI";
 export const TOKEN_NAME = "The Ten Thousand Immortals";
+
+export const IS_SYMBOL = "IS";
+export const IS_NAME = "Immortal Soul";
+export const IS_DECIMALS = 8;
 
 export const ICP_DECIMALS = 8;
 export const ICP_DIVISOR = 10n ** BigInt(ICP_DECIMALS);

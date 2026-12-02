@@ -1,9 +1,6 @@
 import { Landmark } from "lucide-react";
 import type { Account } from "../../backend";
-import {
-  useContractPrincipalText,
-  useDexCustodyAccounts,
-} from "../../hooks/useLedgerCounterparties";
+import { useV24Config } from "../../hooks/useV24";
 import { useDict } from "../../i18n/core";
 import { WALLET_TEXT } from "../../i18n/pages/wallet";
 import { subaccountHex } from "../../lib/token";
@@ -12,9 +9,18 @@ import { appAccountLabel } from "./recipientAccount";
 /** Decoded recipient (owner, sub-account, app-account label) shown before sending. */
 export function RecipientPreview({ account }: { account: Account }) {
   const t = useDict(WALLET_TEXT);
-  const { data: contractText } = useContractPrincipalText();
-  const { data: custody } = useDexCustodyAccounts();
-  const label = appAccountLabel(account, contractText, custody ?? [], t);
+  const config = useV24Config();
+  const ownerText = account.owner.toText();
+
+  let label = appAccountLabel(account, config?.canisters["dex-core"], [], t);
+  if (!label && config) {
+    if (ownerText === config.canisters["reserve-core"]) {
+      label = "TTI Reserve Core";
+    } else if (ownerText === config.canisters["lending-core"]) {
+      label = "TTI Lending Core";
+    }
+  }
+
   const sub = account.subaccount;
   const hasSub = !!sub && sub.some((b) => b !== 0);
 

@@ -14,7 +14,7 @@ import { useDict, useLanguage } from "../../i18n/core";
 import { WALLET_TEXT } from "../../i18n/pages/wallet";
 import { formatUnits } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
-import { isTttiToken } from "../../lib/ttti-token";
+import { isIsToken, isTttiToken } from "../../lib/ttti-token";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
@@ -92,6 +92,11 @@ export function TokenRow({
               <span className="font-semibold text-foreground">
                 {token.symbol}
               </span>
+              {isIsToken(token) && (
+                <span className="rounded border border-gold/50 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
+                  IS
+                </span>
+              )}
               <span className="text-xs text-muted-foreground tabular-nums">
                 {formatFxUnitPrice(rateUsdE8)}
                 {isTttiToken(token) && rateUsdE8 !== null && (

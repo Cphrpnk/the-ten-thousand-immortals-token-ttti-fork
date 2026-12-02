@@ -290,7 +290,7 @@ async function buildAgent(
   host: string | undefined,
 ): Promise<HttpAgent> {
   const agent = new HttpAgent({ identity, host });
-  if (host?.includes("localhost")) {
+  if (host?.includes("localhost") || host?.includes("127.0.0.1")) {
     await agent.fetchRootKey().catch(() => undefined);
   }
   return agent;

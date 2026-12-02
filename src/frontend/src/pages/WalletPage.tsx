@@ -13,9 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type Account, Erc20Token } from "../backend";
-import { Erc20DepositHistory } from "../components/erc20/Erc20DepositHistory";
-import { Erc20WalletPanel } from "../components/erc20/Erc20WalletPanel";
+import { type Account, PayToken } from "../backend";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import {
@@ -27,9 +25,8 @@ import {
 } from "../components/ui/card";
 import { Separator } from "../components/ui/separator";
 import { Skeleton } from "../components/ui/skeleton";
-import { BtcToCkbtcPanel } from "../components/wallet/BtcToCkbtcPanel";
-import { DeliveryAddressReminder } from "../components/wallet/DeliveryAddressReminder";
-import { PurchaseHistorySection } from "../components/wallet/PurchaseHistorySection";
+import { DexEscrowPanel } from "../components/wallet/DexEscrowPanel";
+import { LocalDevHelper } from "../components/wallet/LocalDevHelper";
 import { TokenList } from "../components/wallet/TokenList";
 import { TttiMovements } from "../components/wallet/TttiMovements";
 import {
@@ -37,31 +34,20 @@ import {
   WalletDialogs,
 } from "../components/wallet/WalletDialogs";
 import { WalletSummary } from "../components/wallet/WalletSummary";
-import { useTokenUsdRates } from "../components/wallet/valuation";
+import {
+  payTokenForLedger,
+  useTokenUsdRates,
+} from "../components/wallet/valuation";
 import { useConnectedWallet } from "../hooks/useConnectedWallet";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import {
-  useBtcWalletDepositsFor,
-  useGetBtcWalletAddress,
-  useGetBtcWalletAddressFor,
-  useMyBtcDeposits,
-} from "../hooks/useQueries";
+import { useV24Config } from "../hooks/useV24";
 import { useListTokens } from "../hooks/useWallet";
 import { pickDict, useDict } from "../i18n/core";
 import { WALLET_BUY_TEXT } from "../i18n/pages/swap";
 import { WALLET_TEXT } from "../i18n/pages/wallet";
-import {
-  WALLET_BTC_HASH,
-  WALLET_RECEIVE_HASH_PREFIX,
-} from "../lib/funnel-exit";
-import { ONRAMPER_BUY_URL, copyAddressAndOpenOnramper } from "../lib/onramper";
-import {
-  CKBTC_LEDGER_CANISTER_ID,
-  CKUSDC_LEDGER_CANISTER_ID,
-  CKUSDT_LEDGER_CANISTER_ID,
-  ICP_LEDGER_ID,
-  encodeAccountText,
-} from "../lib/token";
+import { WALLET_RECEIVE_HASH_PREFIX } from "../lib/funnel-exit";
+import { copyAddressAndOpenOnramper } from "../lib/onramper";
+import { ICP_LEDGER_ID, encodeAccountText } from "../lib/token";
 import type { TokenDescriptor } from "../lib/tokenRegistry";
 
 const NO_TOKENS: Array<TokenDescriptor> = [];
@@ -79,6 +65,7 @@ function truncatePrincipal(principal: string): string {
 export function WalletPage() {
   const t = useDict(WALLET_TEXT);
   const tbuy = useDict(WALLET_BUY_TEXT);
+  const config = useV24Config();
   const { identity, login, clear, loginStatus } = useInternetIdentity();
   const {
     kind: walletKind,
@@ -91,7 +78,10 @@ export function WalletPage() {
   } = useConnectedWallet();
   const walletConnecting = connectingKind !== null;
 
-  const iiPrincipal = identity?.getPrincipal() ?? null;
+  const iiPrincipal =
+    identity && !identity.getPrincipal().isAnonymous()
+      ? identity.getPrincipal()
+      : null;
   const activePrincipal: Principal | null = walletPrincipal ?? iiPrincipal;
   const activeSource =
     walletPrincipal && walletName
@@ -119,22 +109,13 @@ export function WalletPage() {
   const [dialog, setDialog] = useState<WalletDialogState>(null);
   const [copied, setCopied] = useState(false);
   const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
-  const [btcArrival, setBtcArrival] = useState(false);
   const [stableNote, setStableNote] = useState<string | null>(null);
   const navigate = useNavigate();
   const hash = useLocation({ select: (loc) => loc.hash });
 
-  // Arrival signals: wallet-tokens (kept in the URL), wallet-btc and
-  // receive-<ledgerId> (from setup step 3, consumed then cleared).
   useEffect(() => {
     if (hash === "wallet-tokens") {
       setScrollTarget({ id: "wallet-tokens" });
-      return;
-    }
-    if (hash === WALLET_BTC_HASH) {
-      setBtcArrival(true);
-      setScrollTarget({ id: WALLET_BTC_HASH });
-      void navigate({ to: "/wallet", replace: true });
       return;
     }
     if (!hash.startsWith(WALLET_RECEIVE_HASH_PREFIX)) return;
@@ -172,53 +153,11 @@ export function WalletPage() {
     });
   };
 
-  // Personal BTC address (stable), when already known for the active account.
-  const iiBtc = useMyBtcDeposits(!walletPrincipal);
-  const externalBtc = useBtcWalletDepositsFor(walletPrincipal ?? undefined);
-  const iiGetBtc = useGetBtcWalletAddress();
-  const externalGetBtc = useGetBtcWalletAddressFor(
-    walletPrincipal ?? undefined,
-  );
-  const knownBtcAddress = walletPrincipal
-    ? (externalBtc.data?.btcAddress ?? externalGetBtc.data?.btcAddress)
-    : (iiBtc.data?.wallet?.btcAddress ?? iiGetBtc.data?.btcAddress);
-
-  // Fetch the (stable) personal BTC address ahead of the Buy click, so the
-  // clipboard write can happen inside the click gesture.
-  const prefetchBtcAddress = () => {
-    if (knownBtcAddress) return;
-    if (walletPrincipal) {
-      if (!externalGetBtc.isPending) externalGetBtc.mutate();
-    } else if (iiPrincipal && !iiGetBtc.isPending) {
-      iiGetBtc.mutate();
-    }
-  };
-
-  const handleSelectToken = (tokenId: string | null) => {
-    if (tokenId === CKBTC_LEDGER_CANISTER_ID) prefetchBtcAddress();
-  };
-
   const handleBuy = (tokenId: string) => {
-    if (tokenId === CKBTC_LEDGER_CANISTER_ID) {
-      setStableNote(null);
-      if (knownBtcAddress) {
-        void copyAddressAndOpenOnramper(knownBtcAddress).then((ok) => {
-          if (ok) toast.success(pickDict(WALLET_BUY_TEXT).btcCopied);
-          else toast.error(pickDict(WALLET_TEXT).toastCopyFailed);
-        });
-      } else {
-        prefetchBtcAddress();
-        window.open(ONRAMPER_BUY_URL, "_blank", "noopener,noreferrer");
-        toast.info(pickDict(WALLET_BUY_TEXT).btcPending);
-      }
-      setBtcArrival(true);
-      setScrollTarget({ id: WALLET_BTC_HASH });
-      return;
-    }
+    const payToken = payTokenForLedger(tokenId, config);
     handleBuyIcp();
     setStableNote(
-      tokenId === CKUSDC_LEDGER_CANISTER_ID ||
-        tokenId === CKUSDT_LEDGER_CANISTER_ID
+      payToken === PayToken.ckusdc || payToken === PayToken.ckusdt
         ? tokenId
         : null,
     );
@@ -227,20 +166,6 @@ export function WalletPage() {
   const stableToken = stableNote
     ? tokenList.find((tk) => tk.canisterId.toText() === stableNote)
     : undefined;
-
-  // Receive view of ckETH → the Ethereum deposit panel, set on ETH.
-  const handleOpenEthDeposit = () => {
-    setDialog(null);
-    // Let the dialog unmount (and release its scroll lock) before scrolling.
-    window.setTimeout(() => {
-      document
-        .querySelector<HTMLInputElement>(
-          `[data-ocid="wallet.erc20.token.radio.${Erc20Token.eth}"]`,
-        )
-        ?.click();
-      setScrollTarget({ id: "wallet-erc20" });
-    }, 200);
-  };
 
   const handleCopy = async () => {
     if (!accountText) return;
@@ -302,8 +227,6 @@ export function WalletPage() {
         onSend={() => setDialog({ kind: "send" })}
         onSwap={() => setDialog({ kind: "swap" })}
       />
-
-      <DeliveryAddressReminder enabled={!!activePrincipal} />
 
       <Card className="rounded-lg border-gold bg-card shadow-subtle">
         <CardHeader>
@@ -461,7 +384,7 @@ export function WalletPage() {
         ) : tokensLoading ? (
           <Card className="rounded-lg border-gold bg-card shadow-subtle">
             <CardContent className="flex flex-col gap-2 p-2 sm:p-3">
-              {Array.from({ length: 5 }, (_, i) => `wallet-skeleton-${i}`).map(
+              {Array.from({ length: 7 }, (_, i) => `wallet-skeleton-${i}`).map(
                 (id) => (
                   <Skeleton key={id} className="h-16 w-full rounded-lg" />
                 ),
@@ -487,8 +410,7 @@ export function WalletPage() {
                 onSend={(tokenId) => setDialog({ kind: "send", tokenId })}
                 onReceive={(tokenId) => setDialog({ kind: "receive", tokenId })}
                 onHistory={(tokenId) => setDialog({ kind: "history", tokenId })}
-                onBuy={accountText ? handleBuy : undefined}
-                onSelect={handleSelectToken}
+                onBuy={!config?.isLocal && accountText ? handleBuy : undefined}
               />
             </CardContent>
           </Card>
@@ -532,16 +454,7 @@ export function WalletPage() {
         )}
       </section>
 
-      {activePrincipal ? (
-        <BtcToCkbtcPanel
-          key={activePrincipal.toText()}
-          requestAddress={btcArrival}
-        />
-      ) : null}
-
-      {activePrincipal ? (
-        <Erc20WalletPanel key={`erc20-${activePrincipal.toText()}`} />
-      ) : null}
+      <DexEscrowPanel owner={activePrincipal ?? undefined} />
 
       <section
         className="flex flex-col gap-4 md:gap-6"
@@ -551,9 +464,9 @@ export function WalletPage() {
           {t.walletHistoryTitle}
         </h2>
         <TttiMovements account={account} />
-        {iiPrincipal && <PurchaseHistorySection />}
-        {activePrincipal ? <Erc20DepositHistory /> : null}
       </section>
+
+      <LocalDevHelper owner={activePrincipal ?? undefined} />
 
       <WalletDialogs
         state={dialog}
@@ -561,7 +474,6 @@ export function WalletPage() {
         tokens={tokenList}
         account={account}
         hasIi={!!iiPrincipal}
-        onOpenEthDeposit={activePrincipal ? handleOpenEthDeposit : undefined}
       />
     </div>
   );

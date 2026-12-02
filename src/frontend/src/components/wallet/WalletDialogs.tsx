@@ -1,10 +1,10 @@
 import type { Account } from "../../backend";
+import { useV24Config } from "../../hooks/useV24";
 import { useDict } from "../../i18n/core";
 import { SWAP_TEXT } from "../../i18n/pages/swap";
 import { WALLET_EXPLORER_TEXT, WALLET_TEXT } from "../../i18n/pages/wallet";
-import { payTokenSymbol } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
-import { isTttiToken } from "../../lib/ttti-token";
+import { isIsToken, isTttiToken } from "../../lib/ttti-token";
 import { ExplorerLink } from "../ExplorerLink";
 import {
   Dialog,
@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
-import { PurchaseHistorySection } from "./PurchaseHistorySection";
 import { ReceivePanel } from "./ReceivePanel";
 import { SendPanel } from "./SendPanel";
 import { SwapPanel } from "./SwapPanel";
@@ -45,7 +44,7 @@ export function WalletDialogs({
   onClose,
   tokens,
   account,
-  hasIi,
+  hasIi: _hasIi,
   onOpenEthDeposit,
 }: WalletDialogsProps) {
   const t = useDict(WALLET_TEXT);
@@ -55,7 +54,6 @@ export function WalletDialogs({
     state?.kind === "history"
       ? tokens.find((tk) => tk.canisterId.toText() === state.tokenId)
       : undefined;
-  // A new key per opening resets the form to the chosen token.
   const key = !state
     ? "closed"
     : state.kind === "swap"
@@ -107,11 +105,7 @@ export function WalletDialogs({
                 {t.tokenHistoryTitle(historyToken.symbol)}
               </DialogDescription>
             </DialogHeader>
-            <TokenHistory
-              token={historyToken}
-              account={account}
-              hasIi={hasIi}
-            />
+            <TokenHistory token={historyToken} account={account} />
           </>
         )}
         {state?.kind === "swap" && (
@@ -137,48 +131,46 @@ export function WalletDialogs({
 function TokenHistory({
   token,
   account,
-  hasIi,
 }: {
   token: TokenDescriptor;
   account: Account | undefined;
-  hasIi: boolean;
 }) {
   const t = useDict(WALLET_TEXT);
   const tx = useDict(WALLET_EXPLORER_TEXT);
-  const payToken = payTokenForLedger(token.canisterId.toText());
+  const config = useV24Config();
+  const payToken = payTokenForLedger(token.canisterId.toText(), config);
 
-  if (isTttiToken(token)) {
+  if (isTttiToken(token) || isIsToken(token)) {
     return (
-      <div className="flex flex-col gap-4">
-        <TttiMovements account={account} />
-        {hasIi ? (
-          <PurchaseHistorySection />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.purchasesNeedIi}</p>
-        )}
-      </div>
+      <TttiMovements
+        key={token.symbol}
+        account={account}
+        initialAsset={isIsToken(token) ? "IS" : "TTI"}
+        hideAssetSwitch
+      />
     );
   }
 
+  const dashboardUrl =
+    payToken && account ? dashboardAccountUrl(payToken, account.owner) : null;
+
   return (
     <div className="flex flex-col gap-4">
-      {payToken && account && (
+      {dashboardUrl ? (
         <ExplorerLink
-          target={dashboardAccountUrl(payToken, account.owner)}
+          target={dashboardUrl}
           label={tx.viewOnIcpDashboard}
           className="self-start text-sm"
           data-ocid="wallet.token_history.dashboard_link"
         >
           {t.accountOnDashboard(token.symbol)}
         </ExplorerLink>
-      )}
-      {payToken && hasIi ? (
-        <PurchaseHistorySection
-          payToken={payToken}
-          title={t.purchasesPaidWith(payTokenSymbol(payToken))}
-        />
       ) : (
-        <p className="text-sm text-muted-foreground">{t.purchasesNeedIi}</p>
+        <p className="rounded-lg border border-dashed border-gold py-6 text-center text-sm text-muted-foreground">
+          {config?.isLocal
+            ? `${token.symbol} account history is available via ICP Dashboard on mainnet.`
+            : t.purchasesNeedIi}
+        </p>
       )}
     </div>
   );

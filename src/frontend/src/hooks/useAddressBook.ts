@@ -77,9 +77,9 @@ function useIiPrincipal(): Principal | undefined {
   return principal && !principal.isAnonymous() ? principal : undefined;
 }
 
-/** Address book enabled: signed in with a non-anonymous Internet Identity. */
+/** Address book enabled: disabled on v2.4 until on-chain contacts exist. */
 export function useAddressBookEnabled(): boolean {
-  return !!useIiPrincipal();
+  return false;
 }
 
 export function addressBookKey(owner: string | undefined) {
@@ -88,7 +88,7 @@ export function addressBookKey(owner: string | undefined) {
 
 /** The caller's contacts, sorted by nickname. */
 export function useMyContacts() {
-  const { actor, isFetching } = useActor();
+  const { actor } = useActor();
   const owner = useIiPrincipal();
 
   return useQuery<Array<Contact>>({
@@ -101,7 +101,7 @@ export function useMyContacts() {
         a.nickname.localeCompare(b.nickname),
       );
     },
-    enabled: !!actor && !isFetching && !!owner,
+    enabled: false,
   });
 }
 

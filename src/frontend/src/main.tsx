@@ -1,9 +1,9 @@
-import { InternetIdentityProvider } from "@caffeineai/core-infrastructure";
 import { safeGetCanisterEnv } from "@icp-sdk/core/agent/canister-env";
 import { QueryClientProvider } from "@tanstack/react-query";
 import ReactDOM from "react-dom/client";
 import App, { queryClient } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { InternetIdentityProvider } from "./hooks/useInternetIdentity";
 import "./index.css";
 
 BigInt.prototype.toJSON = function () {

@@ -1,19 +1,19 @@
-import { loadConfig } from "@caffeineai/core-infrastructure";
 import type { Principal } from "@icp-sdk/core/principal";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Account__3, DexToken } from "../backend";
+import type { IcrcIndexActor, IcrcLedgerActor } from "../declarations/v24";
 import {
   INDEX_BY_LEDGER,
+  INDEX_MAX_RESULTS,
   type LedgerCounterparty,
   mergeCounterparties,
   readIcpCounterparties,
   readIcrcIndexCounterparties,
-  readTttiCounterparties,
 } from "../lib/ledgerIndex";
 import { ICP_LEDGER_ID } from "../lib/token";
-import { tokenRegistry } from "../lib/tokenRegistry";
-import { useActor } from "./useActor";
+import { resolveIndexId, resolveLedgerId } from "../lib/v24";
+import { useV24, useV24Config } from "./useV24";
 
 export type { LedgerCounterparty };
 
@@ -27,40 +27,111 @@ export interface LedgerCounterpartiesState {
   isLoading: boolean;
   /** At least one index failed; `counterparties` holds the rest. */
   isError: boolean;
-  /** Ledgers whose index failed: canister IDs, "ttti" for TTTI-T. */
+  /** Ledgers whose index failed: canister IDs, "ttti" / "is". */
   failedLedgers: Array<string>;
   refetch: () => void;
 }
 
+async function readStandaloneIndexCounterparties(
+  index: IcrcIndexActor,
+  ledger: IcrcLedgerActor,
+  ledgerId: string,
+  owner: Principal,
+): Promise<Array<LedgerCounterparty>> {
+  const [res, mintingOpt] = await Promise.all([
+    index.get_account_transactions({
+      account: { owner, subaccount: [] },
+      start: [],
+      max_results: INDEX_MAX_RESULTS,
+    }),
+    ledger.icrc1_minting_account().catch(() => [] as []),
+  ]);
+  if ("Err" in res) throw new Error(res.Err.message);
+
+  const mintingOwner = mintingOpt[0]?.owner.toText();
+  const self = owner.toText();
+  const out = new Map<string, LedgerCounterparty>();
+
+  const collect = (p: Principal, ts: bigint) => {
+    const text = p.toText();
+    if (text === self || text === mintingOwner || p.isAnonymous()) return;
+    const existing = out.get(text);
+    if (!existing) {
+      out.set(text, { principal: p, lastTimestamp: ts, tokens: [ledgerId] });
+      return;
+    }
+    if (ts > existing.lastTimestamp) existing.lastTimestamp = ts;
+    if (!existing.tokens.includes(ledgerId)) existing.tokens.push(ledgerId);
+  };
+
+  for (const { transaction } of res.Ok.transactions) {
+    const transfer = transaction.transfer[0];
+    if (!transfer) continue;
+    const fromSelf = transfer.from.owner.toText() === self;
+    const toSelf = transfer.to.owner.toText() === self;
+    if (fromSelf && !toSelf) collect(transfer.to.owner, transaction.timestamp);
+    else if (toSelf && !fromSelf) {
+      collect(transfer.from.owner, transaction.timestamp);
+    }
+  }
+
+  return [...out.values()];
+}
+
 /**
- * Recent counterparties of `owner` on ICP, TTTI-T, ckBTC, ckETH, ckUSDC and ckUSDT,
- * read from each official index. ICP account identifiers are attributed to
- * `knownPrincipals` (e.g. contacts) and to principals found on the other
- * ledgers. The owner is excluded, and the contract (TTTI-T minting) address,
- * the backend canister principal with any subaccount, is excluded on every
- * ledger.
+ * Recent counterparties of `owner` read from standalone v2.4 `tti-index` and
+ * `is-index`, plus mainnet pay-token indexes when not on local replica.
  */
 export function useLedgerCounterparties(
   owner: Principal | undefined,
   knownPrincipals: Array<Principal> = [],
 ): LedgerCounterpartiesState {
-  const { actor, isFetching } = useActor();
+  const { config, getIndexActor, getLedgerActor } = useV24();
   const ownerText = owner?.toText();
-  const enabled = !!owner;
+  const enabled = !!owner && !!config;
+  const isLocal = Boolean(config?.isLocal);
+
+  const ttiIndexId = config ? resolveIndexId(config, "TTI") : undefined;
+  const ttiLedgerId = config ? resolveLedgerId(config, "TTI") : undefined;
+  const isIndexId = config ? resolveIndexId(config, "IS") : undefined;
+  const isLedgerId = config ? resolveLedgerId(config, "IS") : undefined;
 
   const icrcResults = useQueries({
     queries: [
       {
-        queryKey: ["ledgerCounterparties", "ttti", ownerText],
+        queryKey: ["ledgerCounterparties", "tti", ttiIndexId, ownerText],
         queryFn: async () => {
-          if (!actor || !owner) throw new Error("Actor not initialized");
-          const config = await loadConfig();
-          const ledgerId = tokenRegistry(
-            config.backend_canister_id,
-          )[1].canisterId.toText();
-          return readTttiCounterparties(actor, ledgerId, owner);
+          if (!ttiIndexId || !ttiLedgerId || !owner) return [];
+          const [index, ledger] = await Promise.all([
+            getIndexActor(ttiIndexId),
+            getLedgerActor(ttiLedgerId, false),
+          ]);
+          return readStandaloneIndexCounterparties(
+            index,
+            ledger,
+            ttiLedgerId,
+            owner,
+          );
         },
-        enabled: enabled && !!actor && !isFetching,
+        enabled: enabled && !!ttiIndexId && !!ttiLedgerId,
+        staleTime: 60_000,
+      },
+      {
+        queryKey: ["ledgerCounterparties", "is", isIndexId, ownerText],
+        queryFn: async () => {
+          if (!isIndexId || !isLedgerId || !owner) return [];
+          const [index, ledger] = await Promise.all([
+            getIndexActor(isIndexId),
+            getLedgerActor(isLedgerId, false),
+          ]);
+          return readStandaloneIndexCounterparties(
+            index,
+            ledger,
+            isLedgerId,
+            owner,
+          );
+        },
+        enabled: enabled && !!isIndexId && !!isLedgerId,
         staleTime: 60_000,
       },
       ...CK_LEDGERS.map((ledgerId) => ({
@@ -69,17 +140,16 @@ export function useLedgerCounterparties(
           if (!owner) throw new Error("No account");
           return readIcrcIndexCounterparties(ledgerId, owner);
         },
-        enabled,
+        // Mainnet ck* index canisters do not exist on local replica.
+        enabled: enabled && !isLocal,
         staleTime: 60_000,
       })),
     ],
   });
 
-  // The backend canister owns the TTTI-T minting account and receives every
-  // purchase on ICP/ckBTC/ckETH/ckUSDC/ckUSDT: never suggest it, on any ledger.
   const { data: contractText } = useContractPrincipalText();
   const notContract = (p: Principal) =>
-    contractText !== undefined && p.toText() !== contractText;
+    contractText === undefined || p.toText() !== contractText;
 
   const icrcPrincipals = icrcResults
     .flatMap((r) => (r.data ?? []).map((c) => c.principal))
@@ -107,17 +177,14 @@ export function useLedgerCounterparties(
           const icp = await readIcpCounterparties(owner, knownForIcp);
           return icp.filter((c) => notContract(c.principal));
         },
-        enabled:
-          enabled &&
-          contractText !== undefined &&
-          icrcResults.every((r) => !r.isLoading),
+        enabled: enabled && !isLocal && icrcResults.every((r) => !r.isLoading),
         staleTime: 60_000,
       },
     ],
   });
 
   const all = [...icrcResults, icpResult];
-  const ledgerOrder = ["ttti", ...CK_LEDGERS, ICP_LEDGER_ID];
+  const ledgerOrder = ["tti", "is", ...CK_LEDGERS, ICP_LEDGER_ID];
   const dataStamp = all.map((r) => r.dataUpdatedAt).join(",");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when any query's data or the contract principal changes
@@ -144,13 +211,12 @@ export function useLedgerCounterparties(
   };
 }
 
-/** Text of the backend canister principal (the contract / mint address). */
+/** Text of the primary v2.4 dex-core canister principal. */
 export function useContractPrincipalText() {
-  return useQuery({
-    queryKey: ["ledgerCounterparties", "contractPrincipal"],
-    queryFn: async () => (await loadConfig()).backend_canister_id,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const config = useV24Config();
+  return {
+    data: config?.canisters["dex-core"],
+  };
 }
 
 /** One DEX token's custody account held by the contract. */
@@ -159,16 +225,12 @@ export interface DexCustodyAccount {
   account: Account__3;
 }
 
-/** The contract's DEX custody account per token (public query). */
+/** Legacy custody account list; unused in v2.4 where escrow lives in dex-core. */
 export function useDexCustodyAccounts() {
-  const { actor, isFetching } = useActor();
   return useQuery<Array<DexCustodyAccount>>({
     queryKey: ["ledgerCounterparties", "dexCustodyAccounts"],
-    queryFn: async () => {
-      if (!actor) throw new Error("Actor not initialized");
-      return actor.getDexCustodyAccounts();
-    },
-    enabled: !!actor && !isFetching,
+    queryFn: async () => [],
+    enabled: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

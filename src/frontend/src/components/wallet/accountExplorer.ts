@@ -1,5 +1,6 @@
 import type { Principal } from "@icp-sdk/core/principal";
 import { PayToken } from "../../backend";
+import { isLocalExplorerHost } from "../../lib/explorer";
 import { PAY_TOKENS } from "../../lib/token";
 
 /**
@@ -106,8 +107,12 @@ export function icpAccountIdentifier(owner: Principal): string {
   return Array.from(out, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** ICP Dashboard page of the user's account on a pay-token ledger. */
-export function dashboardAccountUrl(token: PayToken, owner: Principal): string {
+/** ICP Dashboard page of the user's account on a pay-token ledger (null on local replica). */
+export function dashboardAccountUrl(
+  token: PayToken,
+  owner: Principal,
+): string | null {
+  if (isLocalExplorerHost()) return null;
   const text = encodeURIComponent(owner.toText());
   switch (token) {
     case PayToken.icp:

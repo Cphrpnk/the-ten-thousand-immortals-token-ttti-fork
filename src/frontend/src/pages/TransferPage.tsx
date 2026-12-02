@@ -1,15 +1,16 @@
 import { Principal } from "@icp-sdk/core/principal";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowRightLeft,
   CheckCircle2,
+  Flame,
   Loader2,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { Account } from "../backend";
 import { ExplorerLink } from "../components/ExplorerLink";
 import { FiatAmount } from "../components/FiatAmount";
 import { FlatTokenIcon } from "../components/FlatTokenIcon";
@@ -33,16 +34,14 @@ import {
   TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import {
-  useGetBurnAccount,
-  useIcrc1BalanceOf,
-  useIcrc1Transfer,
-  useIcrc2Allowance,
-  useIcrc2TransferFrom,
-  useTokenInfo,
-  useTttiIcrc2Approve,
-} from "../hooks/useQueries";
+import type {
+  ApproveError,
+  IcrcAccount,
+  TransferError,
+  TransferFromError,
+} from "../declarations/v24";
+import { useLedgerMintingAccount, useV24, useV24Tokens } from "../hooks/useV24";
+import { useWalletBalance } from "../hooks/useWallet";
 import { pickDict, useDict } from "../i18n/core";
 import {
   TRANSFER_EXPLORER_TEXT,
@@ -50,22 +49,20 @@ import {
   TRANSFER_TEXT,
   type TransferText,
 } from "../i18n/pages/transfer";
-import { tttiBlockTarget } from "../lib/explorer";
+import { blockLinkTarget } from "../lib/explorer";
 import {
+  TTI_V24_SYMBOL,
   TTTI_DECIMALS,
-  TTTI_SYMBOL,
   amountForSendPercent,
   encodeAccountText,
-  formatTtti,
   formatUnits,
-  parseTtti,
+  parseUnits,
   percentForTypedSendAmount,
   unitsInputValue,
 } from "../lib/token";
+import { isMintingAccountTarget, resolveLedgerId } from "../lib/v24";
 
-/** Open form sections let the page's spacing carry the hierarchy. */
 const FORM_SECTION = "surface-open rounded-none";
-/** Gold primary action with a soft glow. */
 const PRIMARY_GOLD =
   "w-full shadow-gold transition-smooth hover:brightness-110";
 const TAB_TRIGGER =
@@ -84,13 +81,8 @@ function truncatePrincipal(principal: string): string {
   return `${principal.slice(0, 11)}…${principal.slice(-6)}`;
 }
 
-/**
- * A form message resolved at render time, so a stored error or success
- * message follows a language switch.
- */
 type FormMessage = {
   text: (t: TransferText) => string;
-  /** TTTI-T block index of a successful operation. */
   block?: bigint;
 };
 
@@ -98,95 +90,72 @@ function msg(text: (t: TransferText) => string, block?: bigint): FormMessage {
   return { text, block };
 }
 
-function feeText(fee: bigint | undefined): string {
-  return fee === undefined ? "—" : formatUnits(fee, TTTI_DECIMALS, 0);
+function feeText(fee: bigint | undefined, decimals: number): string {
+  return fee === undefined ? "—" : formatUnits(fee, decimals, 0);
 }
 
-/** The contract's refusal for transfers to its own (minting) address. */
 const CONTRACT_ADDRESS_REFUSED = msg((t) => t.contractAddressRefused);
 
-function describeTransferError(error: {
-  __kind__: string;
-  [key: string]: unknown;
-}): FormMessage {
-  switch (error.__kind__) {
-    case "BadFee":
-      return msg((t) => t.badFee);
-    case "InsufficientFunds": {
-      const detail = error.InsufficientFunds as
-        | { balance?: bigint }
-        | undefined;
-      const balance =
-        detail?.balance !== undefined ? formatTtti(detail.balance) : null;
-      return balance
-        ? msg((t) => t.insufficientFundsBalance(balance, TTTI_SYMBOL))
-        : msg((t) => t.insufficientFunds);
-    }
-    case "InsufficientAllowance": {
-      const detail = error.InsufficientAllowance as
-        | { allowance?: bigint }
-        | undefined;
-      const allowance =
-        detail?.allowance !== undefined ? formatTtti(detail.allowance) : null;
-      return allowance
-        ? msg((t) => t.insufficientAllowanceAmount(allowance, TTTI_SYMBOL))
-        : msg((t) => t.insufficientAllowance);
-    }
-    case "Duplicate":
-      return msg((t) => t.duplicateTransfer);
-    case "TemporarilyUnavailable":
-      return msg((t) => t.temporarilyUnavailable);
-    case "CreatedInFuture":
-      return msg((t) => t.createdInFuture);
-    case "TooOld":
-      return msg((t) => t.tooOldTransfer);
-    case "GenericError": {
-      const detail = error.GenericError as { error_code?: bigint } | undefined;
-      return detail?.error_code === 8n
-        ? CONTRACT_ADDRESS_REFUSED
-        : msg((t) => t.genericRejected);
-    }
-    default:
-      return msg((t) => t.rejected);
+function describeV24TransferError(
+  error: TransferError | TransferFromError,
+  symbol: string,
+  decimals: number,
+): FormMessage {
+  if ("BadFee" in error) return msg((t) => t.badFee);
+  if ("InsufficientFunds" in error) {
+    const bal = formatUnits(error.InsufficientFunds.balance, decimals, 8);
+    return msg((t) => t.insufficientFundsBalance(bal, symbol));
   }
+  if ("InsufficientAllowance" in error) {
+    const allowance = formatUnits(
+      error.InsufficientAllowance.allowance,
+      decimals,
+      8,
+    );
+    return msg(() => `Insufficient allowance (${allowance} ${symbol})`);
+  }
+  if ("Duplicate" in error) return msg((t) => t.duplicateTransfer);
+  if ("TemporarilyUnavailable" in error) {
+    return msg((t) => t.temporarilyUnavailable);
+  }
+  if ("CreatedInFuture" in error) return msg((t) => t.createdInFuture);
+  if ("TooOld" in error) return msg((t) => t.tooOldTransfer);
+  if ("GenericError" in error) {
+    return error.GenericError.error_code === 8n
+      ? CONTRACT_ADDRESS_REFUSED
+      : msg(() => error.GenericError.message || "Transfer rejected");
+  }
+  if ("BadBurn" in error) {
+    return CONTRACT_ADDRESS_REFUSED;
+  }
+  return msg((t) => t.rejected);
 }
 
-function describeApproveError(error: {
-  __kind__: string;
-  [key: string]: unknown;
-}): FormMessage {
-  switch (error.__kind__) {
-    case "AllowanceChanged": {
-      const detail = error.AllowanceChanged as
-        | { current_allowance?: bigint }
-        | undefined;
-      const current =
-        detail?.current_allowance !== undefined
-          ? formatTtti(detail.current_allowance)
-          : null;
-      return current
-        ? msg((t) => t.allowanceChangedAmount(current, TTTI_SYMBOL))
-        : msg((t) => t.allowanceChanged);
-    }
-    case "Expired":
-      return msg((t) => t.approveExpired);
-    case "ExpiredFrom":
-      return msg((t) => t.approveExpiredFrom);
-    case "InsufficientFunds":
-      return msg((t) => t.approveInsufficientFunds);
-    case "BadFee":
-      return msg((t) => t.approveBadFee);
-    case "Duplicate":
-      return msg((t) => t.approveDuplicate);
-    case "TemporarilyUnavailable":
-      return msg((t) => t.temporarilyUnavailable);
-    case "CreatedInFuture":
-      return msg((t) => t.createdInFuture);
-    case "TooOld":
-      return msg((t) => t.approveTooOld);
-    default:
-      return msg((t) => t.approveRejected);
+function describeV24ApproveError(
+  error: ApproveError,
+  symbol: string,
+  decimals: number,
+): FormMessage {
+  if ("AllowanceChanged" in error) {
+    const current = formatUnits(
+      error.AllowanceChanged.current_allowance,
+      decimals,
+      8,
+    );
+    return msg((t) => t.allowanceChangedAmount(current, symbol));
   }
+  if ("Expired" in error) return msg((t) => t.approveExpired);
+  if ("InsufficientFunds" in error) {
+    return msg((t) => t.approveInsufficientFunds);
+  }
+  if ("BadFee" in error) return msg((t) => t.approveBadFee);
+  if ("Duplicate" in error) return msg((t) => t.approveDuplicate);
+  if ("TemporarilyUnavailable" in error) {
+    return msg((t) => t.temporarilyUnavailable);
+  }
+  if ("CreatedInFuture" in error) return msg((t) => t.createdInFuture);
+  if ("TooOld" in error) return msg((t) => t.approveTooOld);
+  return msg((t) => t.approveRejected);
 }
 
 function SignedOutNotice() {
@@ -207,9 +176,16 @@ function SignedOutNotice() {
   );
 }
 
-/** Discreet USD equivalent of a typed TTTI-T amount; nothing until it parses. */
-function TypedFiat({ text, ocid }: { text: string; ocid: string }) {
-  const parsed = parseTtti(text);
+function TypedFiat({
+  text,
+  decimals,
+  ocid,
+}: {
+  text: string;
+  decimals: number;
+  ocid: string;
+}) {
+  const parsed = parseUnits(text, decimals);
   if (parsed === null || text.trim() === "") return null;
   return (
     <p className="text-right">
@@ -218,7 +194,15 @@ function TypedFiat({ text, ocid }: { text: string; ocid: string }) {
   );
 }
 
-function BalanceCard({ balance }: { balance: bigint | undefined }) {
+function BalanceCard({
+  balance,
+  symbol,
+  decimals,
+}: {
+  balance: bigint | undefined;
+  symbol: string;
+  decimals: number;
+}) {
   const t = useDict(TRANSFER_TEXT);
   return (
     <Card
@@ -235,7 +219,7 @@ function BalanceCard({ balance }: { balance: bigint | undefined }) {
             <Skeleton className="h-10 w-48" />
           ) : (
             <>
-              {formatTtti(balance)} {TTTI_SYMBOL}{" "}
+              {formatUnits(balance, decimals, 8)} {symbol}{" "}
               <FiatAmount
                 token="ttti"
                 amount={balance}
@@ -249,19 +233,25 @@ function BalanceCard({ balance }: { balance: bigint | undefined }) {
   );
 }
 
-/** "Recorded in block N" line with a link to the block on the History page. */
 function BlockRecord({ block, ocid }: { block: bigint; ocid: string }) {
   const tx = useDict(TRANSFER_EXPLORER_TEXT);
+  const target = blockLinkTarget(TTI_V24_SYMBOL, block);
   return (
     <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
       <span>{tx.recordedInBlock}</span>
-      <ExplorerLink
-        target={tttiBlockTarget(block)}
-        label={tx.viewBlockInHistory}
-        data-ocid={ocid}
-      >
-        {block.toString()}
-      </ExplorerLink>
+      {target ? (
+        <ExplorerLink
+          target={target}
+          label={tx.viewBlockInHistory}
+          data-ocid={ocid}
+        >
+          {block.toString()}
+        </ExplorerLink>
+      ) : (
+        <span className="font-mono text-foreground" data-ocid={ocid}>
+          {block.toString()}
+        </span>
+      )}
     </span>
   );
 }
@@ -300,33 +290,68 @@ function FormAlert({
 
 interface TransferFormProps {
   owner: Principal;
+  ledgerId: string;
+  symbol: string;
+  decimals: number;
   fee: bigint | undefined;
-  reservedAccount: Account | undefined;
+  mintingAccount: IcrcAccount | null | undefined;
   balance: bigint | undefined;
   balanceLoading: boolean;
 }
 
 function TransferForm({
   owner,
+  ledgerId,
+  symbol,
+  decimals,
   fee,
-  reservedAccount,
+  mintingAccount,
   balance,
   balanceLoading,
 }: TransferFormProps) {
   const t = useDict(TRANSFER_TEXT);
   const percentText = useDict(TRANSFER_PERCENT_TEXT);
-  const transfer = useIcrc1Transfer();
+  const { getLedgerActor } = useV24();
+  const queryClient = useQueryClient();
+
+  const transfer = useMutation({
+    mutationFn: async (args: { to: Principal; amount: bigint }) => {
+      const ledger = await getLedgerActor(ledgerId, true);
+      return ledger.icrc1_transfer({
+        to: { owner: args.to, subaccount: [] },
+        amount: args.amount,
+        fee: fee !== undefined ? [fee] : [],
+        memo: [],
+        from_subaccount: [],
+        created_at_time: [BigInt(Date.now()) * 1_000_000n],
+      });
+    },
+    onSuccess: (res) => {
+      if ("Ok" in res) {
+        void queryClient.invalidateQueries({ queryKey: ["walletBalance"] });
+        void queryClient.invalidateQueries({
+          queryKey: ["v24IndexTransactions"],
+        });
+      }
+    },
+  });
+
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<FormMessage | null>(null);
   const [success, setSuccess] = useState<FormMessage | null>(null);
 
+  const parsedRecipient = parsePrincipal(recipient);
+  const isBurnTarget =
+    !!parsedRecipient &&
+    isMintingAccountTarget({ owner: parsedRecipient }, mintingAccount);
+
   const handleAmountChange = (value: string) => {
     setAmount(value);
     setPercent(
       balance !== undefined && fee !== undefined
-        ? percentForTypedSendAmount(value, TTTI_DECIMALS, balance, fee)
+        ? percentForTypedSendAmount(value, decimals, balance, fee)
         : null,
     );
   };
@@ -335,7 +360,7 @@ function TransferForm({
     if (balance === undefined || fee === undefined) return;
     setPercent(value);
     setAmount(
-      unitsInputValue(amountForSendPercent(balance, fee, value), TTTI_DECIMALS),
+      unitsInputValue(amountForSendPercent(balance, fee, value), decimals),
     );
   };
 
@@ -349,17 +374,13 @@ function TransferForm({
       setError(msg((t) => t.invalidRecipient));
       return;
     }
-    if (!reservedAccount) {
-      setError(msg((t) => t.destinationUnavailable));
-      return;
-    }
-    if (to.toText() === reservedAccount.owner.toText()) {
+    if (isMintingAccountTarget({ owner: to }, mintingAccount)) {
       setError(CONTRACT_ADDRESS_REFUSED);
       return;
     }
-    const parsed = parseTtti(amount);
+    const parsed = parseUnits(amount, decimals);
     if (parsed === null || parsed <= 0n) {
-      setError(msg((t) => t.invalidAmount(TTTI_DECIMALS)));
+      setError(msg((t) => t.invalidAmount(decimals)));
       return;
     }
 
@@ -371,18 +392,18 @@ function TransferForm({
     setPercent(null);
 
     transfer.mutate(
-      { to: { owner: to }, amount: parsed },
+      { to, amount: parsed },
       {
         onSuccess: (result) => {
-          if (result.__kind__ === "Ok") {
-            const sent = formatTtti(parsed);
+          if ("Ok" in result) {
+            const sent = formatUnits(parsed, decimals, 8);
             const toText = truncatePrincipal(to.toText());
             setSuccess(
-              msg((t) => t.transferSent(sent, TTTI_SYMBOL, toText), result.Ok),
+              msg((t) => t.transferSent(sent, symbol, toText), result.Ok),
             );
             toast.success(pickDict(TRANSFER_TEXT).toastTransfer);
           } else {
-            setError(describeTransferError(result.Err));
+            setError(describeV24TransferError(result.Err, symbol, decimals));
             setRecipient(capturedRecipient);
             setAmount(capturedAmount);
             setPercent(capturedPercent);
@@ -403,10 +424,10 @@ function TransferForm({
       <CardHeader className="px-0 pb-7">
         <CardTitle className="flex items-center gap-2 font-display text-lg">
           <ArrowRightLeft className="w-5 h-5 text-primary" />
-          {t.transferTitle(TTTI_SYMBOL)}
+          {t.transferTitle(symbol)}
         </CardTitle>
         <CardDescription>
-          {t.transferDescription(feeText(fee), TTTI_SYMBOL)}
+          {t.transferDescription(feeText(fee, decimals), symbol)}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0">
@@ -424,12 +445,16 @@ function TransferForm({
               className="font-mono"
               data-ocid="transfer.recipient_input"
             />
+            {isBurnTarget && (
+              <Alert variant="destructive" data-ocid="transfer.burn_guard">
+                <Flame className="h-4 w-4" />
+                <AlertDescription>{t.contractAddressRefused}</AlertDescription>
+              </Alert>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="transfer-amount">
-              {t.amountLabel(TTTI_SYMBOL)}
-            </Label>
+            <Label htmlFor="transfer-amount">{t.amountLabel(symbol)}</Label>
             <Input
               id="transfer-amount"
               type="text"
@@ -440,29 +465,33 @@ function TransferForm({
               autoComplete="off"
               data-ocid="transfer.amount_input"
             />
-            <TypedFiat text={amount} ocid="transfer.amount_fiat" />
+            <TypedFiat
+              text={amount}
+              decimals={decimals}
+              ocid="transfer.amount_fiat"
+            />
             <PercentBar
-              symbol={TTTI_SYMBOL}
-              decimals={TTTI_DECIMALS}
+              symbol={symbol}
+              decimals={decimals}
               ledgerFee={fee ?? 0n}
               feeCount={1}
               balance={fee === undefined ? undefined : balance}
               balanceLoading={balanceLoading || fee === undefined}
               walletConnected
               percent={percent}
-              currentAmount={parseTtti(amount) ?? 0n}
+              currentAmount={parseUnits(amount, decimals) ?? 0n}
               disabled={transfer.isPending}
               text={percentText}
-              formatAmount={(value) => formatTtti(value)}
+              formatAmount={(value) => formatUnits(value, decimals, 8)}
               ocidPrefix="transfer.percent_bar"
               labelId="transfer-percent-label"
               onSelect={handlePercentSelect}
             />
             <p className="text-xs text-muted-foreground">
               {t.transferHint(
-                TTTI_DECIMALS,
-                feeText(fee),
-                TTTI_SYMBOL,
+                decimals,
+                feeText(fee, decimals),
+                symbol,
                 truncatePrincipal(owner.toText()),
               )}
             </p>
@@ -487,7 +516,7 @@ function TransferForm({
           <Button
             type="submit"
             className={PRIMARY_GOLD}
-            disabled={transfer.isPending || !reservedAccount}
+            disabled={transfer.isPending || isBurnTarget}
             data-ocid="transfer.transfer_submit_button"
           >
             {transfer.isPending ? (
@@ -508,9 +537,23 @@ function TransferForm({
   );
 }
 
-function ApproveForm({ owner }: { owner: Principal }) {
+function ApproveForm({
+  owner,
+  ledgerId,
+  symbol,
+  decimals,
+  fee,
+}: {
+  owner: Principal;
+  ledgerId: string;
+  symbol: string;
+  decimals: number;
+  fee: bigint | undefined;
+}) {
   const t = useDict(TRANSFER_TEXT);
-  const approve = useTttiIcrc2Approve();
+  const { getLedgerActor } = useV24();
+  const queryClient = useQueryClient();
+
   const [spender, setSpender] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<FormMessage | null>(null);
@@ -518,16 +561,46 @@ function ApproveForm({ owner }: { owner: Principal }) {
 
   const spenderPrincipal = useMemo(() => parsePrincipal(spender), [spender]);
 
-  const allowanceArgs = useMemo(
-    () =>
-      spenderPrincipal
-        ? { account: { owner }, spender: { owner: spenderPrincipal } }
-        : undefined,
-    [owner, spenderPrincipal],
-  );
+  const { data: allowance, isLoading: isAllowanceLoading } = useQuery({
+    queryKey: [
+      "v24Allowance",
+      ledgerId,
+      owner.toText(),
+      spenderPrincipal?.toText(),
+    ],
+    queryFn: async () => {
+      if (!spenderPrincipal) return null;
+      const ledger = await getLedgerActor(ledgerId, false);
+      return ledger.icrc2_allowance({
+        account: { owner, subaccount: [] },
+        spender: { owner: spenderPrincipal, subaccount: [] },
+      });
+    },
+    enabled: !!spenderPrincipal,
+    staleTime: 10_000,
+  });
 
-  const { data: allowance, isLoading: isAllowanceLoading } =
-    useIcrc2Allowance(allowanceArgs);
+  const approve = useMutation({
+    mutationFn: async (args: { spender: Principal; amount: bigint }) => {
+      const ledger = await getLedgerActor(ledgerId, true);
+      return ledger.icrc2_approve({
+        spender: { owner: args.spender, subaccount: [] },
+        amount: args.amount,
+        fee: fee !== undefined ? [fee] : [],
+        memo: [],
+        from_subaccount: [],
+        expected_allowance: [],
+        expires_at: [],
+        created_at_time: [BigInt(Date.now()) * 1_000_000n],
+      });
+    },
+    onSuccess: (res) => {
+      if ("Ok" in res) {
+        void queryClient.invalidateQueries({ queryKey: ["v24Allowance"] });
+        void queryClient.invalidateQueries({ queryKey: ["walletBalance"] });
+      }
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -539,9 +612,9 @@ function ApproveForm({ owner }: { owner: Principal }) {
       setError(msg((t) => t.invalidSpender));
       return;
     }
-    const parsed = parseTtti(amount);
+    const parsed = parseUnits(amount, decimals);
     if (parsed === null || parsed <= 0n) {
-      setError(msg((t) => t.invalidAllowance(TTTI_DECIMALS)));
+      setError(msg((t) => t.invalidAllowance(decimals)));
       return;
     }
 
@@ -551,21 +624,21 @@ function ApproveForm({ owner }: { owner: Principal }) {
     setAmount("");
 
     approve.mutate(
-      { spender: { owner: to }, amount: parsed },
+      { spender: to, amount: parsed },
       {
         onSuccess: (result) => {
-          if (result.__kind__ === "Ok") {
-            const approvedAmount = formatTtti(parsed);
+          if ("Ok" in result) {
+            const approvedAmount = formatUnits(parsed, decimals, 8);
             const spenderText = truncatePrincipal(to.toText());
             setSuccess(
               msg(
-                (t) => t.approved(approvedAmount, TTTI_SYMBOL, spenderText),
+                (t) => t.approved(approvedAmount, symbol, spenderText),
                 result.Ok,
               ),
             );
             toast.success(pickDict(TRANSFER_TEXT).toastApproved);
           } else {
-            setError(describeApproveError(result.Err));
+            setError(describeV24ApproveError(result.Err, symbol, decimals));
             setSpender(capturedSpender);
             setAmount(capturedAmount);
           }
@@ -606,9 +679,7 @@ function ApproveForm({ owner }: { owner: Principal }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="approve-amount">
-              {t.allowanceLabel(TTTI_SYMBOL)}
-            </Label>
+            <Label htmlFor="approve-amount">{t.allowanceLabel(symbol)}</Label>
             <Input
               id="approve-amount"
               type="text"
@@ -619,9 +690,13 @@ function ApproveForm({ owner }: { owner: Principal }) {
               autoComplete="off"
               data-ocid="transfer.approve_amount_input"
             />
-            <TypedFiat text={amount} ocid="transfer.approve_amount_fiat" />
+            <TypedFiat
+              text={amount}
+              decimals={decimals}
+              ocid="transfer.approve_amount_fiat"
+            />
             <p className="text-xs text-muted-foreground">
-              {t.approveHint(TTTI_DECIMALS, TTTI_SYMBOL)}
+              {t.approveHint(decimals, symbol)}
             </p>
           </div>
 
@@ -676,7 +751,7 @@ function ApproveForm({ owner }: { owner: Principal }) {
               t.loading
             ) : (
               <>
-                {formatTtti(allowance?.allowance ?? 0n)} {TTTI_SYMBOL}{" "}
+                {formatUnits(allowance?.allowance ?? 0n, decimals, 8)} {symbol}{" "}
                 <FiatAmount
                   token="ttti"
                   amount={allowance?.allowance ?? 0n}
@@ -692,15 +767,59 @@ function ApproveForm({ owner }: { owner: Principal }) {
 }
 
 function TransferFromForm({
-  reservedAccount,
-}: { reservedAccount: Account | undefined }) {
+  ledgerId,
+  symbol,
+  decimals,
+  fee,
+  mintingAccount,
+}: {
+  ledgerId: string;
+  symbol: string;
+  decimals: number;
+  fee: bigint | undefined;
+  mintingAccount: IcrcAccount | null | undefined;
+}) {
   const t = useDict(TRANSFER_TEXT);
-  const transferFrom = useIcrc2TransferFrom();
+  const { getLedgerActor } = useV24();
+  const queryClient = useQueryClient();
+
+  const transferFrom = useMutation({
+    mutationFn: async (args: {
+      from: Principal;
+      to: Principal;
+      amount: bigint;
+    }) => {
+      const ledger = await getLedgerActor(ledgerId, true);
+      return ledger.icrc2_transfer_from({
+        from: { owner: args.from, subaccount: [] },
+        to: { owner: args.to, subaccount: [] },
+        amount: args.amount,
+        fee: fee !== undefined ? [fee] : [],
+        memo: [],
+        spender_subaccount: [],
+        created_at_time: [BigInt(Date.now()) * 1_000_000n],
+      });
+    },
+    onSuccess: (res) => {
+      if ("Ok" in res) {
+        void queryClient.invalidateQueries({ queryKey: ["walletBalance"] });
+        void queryClient.invalidateQueries({ queryKey: ["v24Allowance"] });
+        void queryClient.invalidateQueries({
+          queryKey: ["v24IndexTransactions"],
+        });
+      }
+    },
+  });
+
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<FormMessage | null>(null);
   const [success, setSuccess] = useState<FormMessage | null>(null);
+
+  const parsedTo = parsePrincipal(to);
+  const isBurnTarget =
+    !!parsedTo && isMintingAccountTarget({ owner: parsedTo }, mintingAccount);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -717,17 +836,13 @@ function TransferFromForm({
       setError(msg((t) => t.invalidTo));
       return;
     }
-    if (!reservedAccount) {
-      setError(msg((t) => t.destinationUnavailable));
-      return;
-    }
-    if (toPrincipal.toText() === reservedAccount.owner.toText()) {
+    if (isMintingAccountTarget({ owner: toPrincipal }, mintingAccount)) {
       setError(CONTRACT_ADDRESS_REFUSED);
       return;
     }
-    const parsed = parseTtti(amount);
+    const parsed = parseUnits(amount, decimals);
     if (parsed === null || parsed <= 0n) {
-      setError(msg((t) => t.invalidAmount(TTTI_DECIMALS)));
+      setError(msg((t) => t.invalidAmount(decimals)));
       return;
     }
 
@@ -739,26 +854,22 @@ function TransferFromForm({
     setAmount("");
 
     transferFrom.mutate(
-      {
-        from: { owner: fromPrincipal },
-        to: { owner: toPrincipal },
-        amount: parsed,
-      },
+      { from: fromPrincipal, to: toPrincipal, amount: parsed },
       {
         onSuccess: (result) => {
-          if (result.__kind__ === "Ok") {
-            const moved = formatTtti(parsed);
+          if ("Ok" in result) {
+            const moved = formatUnits(parsed, decimals, 8);
             const fromText = truncatePrincipal(fromPrincipal.toText());
             const toText = truncatePrincipal(toPrincipal.toText());
             setSuccess(
               msg(
-                (t) => t.transferredFrom(moved, TTTI_SYMBOL, fromText, toText),
+                (t) => t.transferredFrom(moved, symbol, fromText, toText),
                 result.Ok,
               ),
             );
             toast.success(pickDict(TRANSFER_TEXT).toastTransferFrom);
           } else {
-            setError(describeTransferError(result.Err));
+            setError(describeV24TransferError(result.Err, symbol, decimals));
             setFrom(capturedFrom);
             setTo(capturedTo);
             setAmount(capturedAmount);
@@ -813,11 +924,17 @@ function TransferFromForm({
               className="font-mono"
               data-ocid="transfer.to_input"
             />
+            {isBurnTarget && (
+              <Alert variant="destructive" data-ocid="transfer.from_burn_guard">
+                <Flame className="h-4 w-4" />
+                <AlertDescription>{t.contractAddressRefused}</AlertDescription>
+              </Alert>
+            )}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="transfer-from-amount">
-              {t.amountLabel(TTTI_SYMBOL)}
+              {t.amountLabel(symbol)}
             </Label>
             <Input
               id="transfer-from-amount"
@@ -831,6 +948,7 @@ function TransferFromForm({
             />
             <TypedFiat
               text={amount}
+              decimals={decimals}
               ocid="transfer.transfer_from_amount_fiat"
             />
           </div>
@@ -854,7 +972,7 @@ function TransferFromForm({
           <Button
             type="submit"
             className={PRIMARY_GOLD}
-            disabled={transferFrom.isPending || !reservedAccount}
+            disabled={transferFrom.isPending || isBurnTarget}
             data-ocid="transfer.transfer_from_submit_button"
           >
             {transferFrom.isPending ? (
@@ -877,18 +995,32 @@ function TransferFromForm({
 
 export function TransferPage() {
   const t = useDict(TRANSFER_TEXT);
-  const { identity } = useInternetIdentity();
-  const owner = identity?.getPrincipal();
+  const { config, principal } = useV24();
+  const { data: v24Tokens } = useV24Tokens();
 
-  const account = useMemo(() => (owner ? { owner } : undefined), [owner]);
+  const ttiLedgerId = config ? resolveLedgerId(config, "TTI") : undefined;
+  const ttiDescriptor = v24Tokens?.find((tok) => tok.assetKey === "TTI");
+  const ledgerPrincipal = useMemo(
+    () => (ttiLedgerId ? Principal.fromText(ttiLedgerId) : undefined),
+    [ttiLedgerId],
+  );
 
-  const { data: balance, isLoading: isBalanceLoading } =
-    useIcrc1BalanceOf(account);
-  const { data: tokenInfo } = useTokenInfo();
-  const { data: reservedAccount } = useGetBurnAccount();
-  const fee = tokenInfo?.fee;
+  const account = useMemo(
+    () => (principal ? { owner: principal } : undefined),
+    [principal],
+  );
 
-  if (!owner) {
+  const { data: balance, isLoading: isBalanceLoading } = useWalletBalance(
+    ledgerPrincipal,
+    account,
+  );
+  const { data: mintingAccount } = useLedgerMintingAccount(ledgerPrincipal);
+
+  const symbol = ttiDescriptor?.symbol ?? TTI_V24_SYMBOL;
+  const decimals = ttiDescriptor?.decimals ?? TTTI_DECIMALS;
+  const fee = ttiDescriptor?.fee;
+
+  if (!principal) {
     return (
       <div className="flex flex-col gap-6" data-ocid="transfer.page">
         <SignedOutNotice />
@@ -911,7 +1043,7 @@ export function TransferPage() {
               {t.pageTitle}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {t.pageSubtitle(tokenInfo?.symbol || TTTI_SYMBOL)}
+              {t.pageSubtitle(symbol)}
             </p>
           </div>
         </div>
@@ -919,64 +1051,85 @@ export function TransferPage() {
           <Badge
             variant="outline"
             className="border-gold font-mono"
-            title={encodeAccountText({ owner })}
+            title={encodeAccountText({ owner: principal })}
             data-ocid="transfer.account_badge"
           >
-            {truncatePrincipal(encodeAccountText({ owner }))}
+            {truncatePrincipal(encodeAccountText({ owner: principal }))}
           </Badge>
           <Badge
             variant="secondary"
             className="font-mono tabular-nums text-primary"
             data-ocid="transfer.fee_badge"
           >
-            {t.feeBadge(feeText(fee), TTTI_SYMBOL)}
+            {t.feeBadge(feeText(fee, decimals), symbol)}
           </Badge>
         </div>
       </header>
 
-      <BalanceCard balance={isBalanceLoading ? undefined : balance} />
+      <BalanceCard
+        balance={isBalanceLoading ? undefined : balance}
+        symbol={symbol}
+        decimals={decimals}
+      />
 
-      <Tabs defaultValue="transfer" data-ocid="transfer.tabs">
-        <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b border-border bg-transparent p-0">
-          <TabsTrigger
-            value="transfer"
-            className={TAB_TRIGGER}
-            data-ocid="transfer.transfer.tab"
-          >
-            {t.tabTransfer}
-          </TabsTrigger>
-          <TabsTrigger
-            value="approve"
-            className={TAB_TRIGGER}
-            data-ocid="transfer.approve.tab"
-          >
-            {t.tabApprove}
-          </TabsTrigger>
-          <TabsTrigger
-            value="transfer-from"
-            className={TAB_TRIGGER}
-            data-ocid="transfer.transfer_from.tab"
-          >
-            {t.tabTransferFrom}
-          </TabsTrigger>
-        </TabsList>
+      {ttiLedgerId && (
+        <Tabs defaultValue="transfer" data-ocid="transfer.tabs">
+          <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b border-border bg-transparent p-0">
+            <TabsTrigger
+              value="transfer"
+              className={TAB_TRIGGER}
+              data-ocid="transfer.transfer.tab"
+            >
+              {t.tabTransfer}
+            </TabsTrigger>
+            <TabsTrigger
+              value="approve"
+              className={TAB_TRIGGER}
+              data-ocid="transfer.approve.tab"
+            >
+              {t.tabApprove}
+            </TabsTrigger>
+            <TabsTrigger
+              value="transfer-from"
+              className={TAB_TRIGGER}
+              data-ocid="transfer.transfer_from.tab"
+            >
+              {t.tabTransferFrom}
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="transfer" className="mt-8">
-          <TransferForm
-            owner={owner}
-            fee={fee}
-            reservedAccount={reservedAccount}
-            balance={isBalanceLoading ? undefined : balance}
-            balanceLoading={isBalanceLoading}
-          />
-        </TabsContent>
-        <TabsContent value="approve" className="mt-8">
-          <ApproveForm owner={owner} />
-        </TabsContent>
-        <TabsContent value="transfer-from" className="mt-8">
-          <TransferFromForm reservedAccount={reservedAccount} />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="transfer" className="mt-8">
+            <TransferForm
+              owner={principal}
+              ledgerId={ttiLedgerId}
+              symbol={symbol}
+              decimals={decimals}
+              fee={fee}
+              mintingAccount={mintingAccount}
+              balance={isBalanceLoading ? undefined : balance}
+              balanceLoading={isBalanceLoading}
+            />
+          </TabsContent>
+          <TabsContent value="approve" className="mt-8">
+            <ApproveForm
+              owner={principal}
+              ledgerId={ttiLedgerId}
+              symbol={symbol}
+              decimals={decimals}
+              fee={fee}
+            />
+          </TabsContent>
+          <TabsContent value="transfer-from" className="mt-8">
+            <TransferFromForm
+              ledgerId={ttiLedgerId}
+              symbol={symbol}
+              decimals={decimals}
+              fee={fee}
+              mintingAccount={mintingAccount}
+            />
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   );
 }

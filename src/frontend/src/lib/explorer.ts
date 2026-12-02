@@ -5,18 +5,29 @@ import {
   CKUSDC_LEDGER_CANISTER_ID,
   CKUSDT_LEDGER_CANISTER_ID,
   ICP_LEDGER_ID,
+  IS_SYMBOL,
   PAY_TOKENS,
+  TTI_V24_SYMBOL,
   TTTI_SYMBOL,
 } from "./token";
+import { getCachedV24Config } from "./v24";
 
 /**
  * Pure URL helpers for transaction and canister explorers.
  * ICP Dashboard for ICP, ckBTC, ckETH, ckUSDC and ckUSDT; mempool.space for Bitcoin;
- * the in-app History page for TTTI-T blocks.
+ * the in-app History page for TTTI-T/TTI blocks. On local replicas external dashboard links are suppressed.
  */
 
 const ICP_DASHBOARD = "https://dashboard.internetcomputer.org";
 const MEMPOOL = "https://mempool.space";
+
+export function isLocalExplorerHost(): boolean {
+  const cfg = getCachedV24Config();
+  if (cfg) return cfg.isLocal;
+  if (typeof window === "undefined") return false;
+  const hn = window.location.hostname;
+  return hn === "localhost" || hn === "127.0.0.1" || hn.endsWith(".localhost");
+}
 
 /** ICP Dashboard transaction path prefix, keyed by ledger canister ID. */
 const DASHBOARD_TX_PREFIX: Readonly<Record<string, string>> = {
@@ -43,12 +54,13 @@ export function payLedgerId(ledger: PayToken | string): string | null {
 
 /**
  * ICP Dashboard transaction URL for a block of the ICP, ckBTC, ckETH, ckUSDC or
- * ckUSDT ledger (by pay token, symbol or ledger canister ID); null otherwise.
+ * ckUSDT ledger (by pay token, symbol or ledger canister ID); null on local networks or otherwise.
  */
 export function icpDashboardTxUrl(
   ledger: PayToken | string,
   blockIndex: bigint,
 ): string | null {
+  if (isLocalExplorerHost()) return null;
   const id = payLedgerId(ledger);
   if (id === null) return null;
   return `${DASHBOARD_TX_PREFIX[id]}${blockIndex.toString()}`;
@@ -102,20 +114,27 @@ export function tttiBlockTarget(blockIndex: bigint): BlockLinkTarget {
 
 /**
  * Link target of a block: the ICP Dashboard for ICP, ckBTC, ckETH, ckUSDC and
- * ckUSDT, the in-app History page for TTTI-T (symbol "TTTI-T" or the TTTI-T
- * ledger canister ID when given). Null for any other ledger.
+ * ckUSDT (when on mainnet), the in-app History page for TTTI-T/TTI. Null for local non-TTI ledgers or IS.
  */
 export function blockLinkTarget(
   ledger: PayToken | string,
   blockIndex: bigint,
   tttiLedgerId?: string,
 ): BlockLinkTarget | null {
+  const upper = ledger.toUpperCase();
+  const cfg = getCachedV24Config();
+  const ttiId = cfg?.canisters["tti-ledger"] ?? tttiLedgerId;
+  const isId = cfg?.canisters["is-ledger"];
+  if (upper === IS_SYMBOL || (isId !== undefined && ledger === isId)) {
+    return null;
+  }
   if (
     ledger === TTTI_SYMBOL ||
-    ledger.toUpperCase() === "TTTI" ||
-    (tttiLedgerId !== undefined && ledger === tttiLedgerId)
+    upper === TTI_V24_SYMBOL ||
+    upper === "TTTI" ||
+    (ttiId !== undefined && ledger === ttiId)
   ) {
-    return tttiBlockTarget(blockIndex);
+    return isLocalExplorerHost() ? null : tttiBlockTarget(blockIndex);
   }
   const href = icpDashboardTxUrl(ledger, blockIndex);
   return href === null ? null : { kind: "external", href };

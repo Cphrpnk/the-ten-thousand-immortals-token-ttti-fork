@@ -3,7 +3,7 @@ import { defineDict } from "../core/dict";
 /** Site-wide text: document title, language picker, conflict notice. */
 export const SITE_TEXT = defineDict({
   en: {
-    title: "The Ten Thousand Immortals — TTTI-T",
+    title: "The Ten Thousand Immortals — TTI",
     languagePicker: "Language",
     currencyPicker: "Currency",
     currencyTooltip: "Currency of the equivalents shown next to crypto amounts",
@@ -15,7 +15,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "",
   },
   fr: {
-    title: "Les Dix Mille Immortels — TTTI-T",
+    title: "Les Dix Mille Immortels — TTI",
     languagePicker: "Langue",
     currencyPicker: "Devise",
     currencyTooltip:
@@ -28,7 +28,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "En cas de conflit, la version anglaise prévaut.",
   },
   es: {
-    title: "Los Diez Mil Inmortales — TTTI-T",
+    title: "Los Diez Mil Inmortales — TTI",
     languagePicker: "Idioma",
     currencyPicker: "Moneda",
     currencyTooltip:
@@ -41,7 +41,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "En caso de conflicto, prevalece la versión en inglés.",
   },
   "zh-Hans": {
-    title: "万名不朽者 — TTTI-T",
+    title: "万名不朽者 — TTI",
     languagePicker: "语言",
     currencyPicker: "货币",
     currencyTooltip: "加密货币金额旁显示的等值金额所用货币",
@@ -53,7 +53,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "如有冲突，以英文版本为准。",
   },
   "pt-BR": {
-    title: "Os Dez Mil Imortais — TTTI-T",
+    title: "Os Dez Mil Imortais — TTI",
     languagePicker: "Idioma",
     currencyPicker: "Moeda",
     currencyTooltip:
@@ -66,7 +66,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "Em caso de conflito, prevalece a versão em inglês.",
   },
   ko: {
-    title: "만 명의 불멸자 — TTTI-T",
+    title: "만 명의 불멸자 — TTI",
     languagePicker: "언어",
     currencyPicker: "통화",
     currencyTooltip: "암호화폐 금액 옆에 표시되는 환산 금액의 통화",
@@ -78,7 +78,7 @@ export const SITE_TEXT = defineDict({
     conflictNotice: "내용이 상충하는 경우 영어 버전이 우선합니다.",
   },
   "pa-Guru": {
-    title: "ਦਸ ਹਜ਼ਾਰ ਅਮਰ — TTTI-T",
+    title: "ਦਸ ਹਜ਼ਾਰ ਅਮਰ — TTI",
     languagePicker: "ਭਾਸ਼ਾ",
     currencyPicker: "ਮੁਦਰਾ",
     currencyTooltip: "ਕ੍ਰਿਪਟੋ ਰਕਮਾਂ ਦੇ ਨਾਲ ਦਿਖਾਏ ਜਾਂਦੇ ਬਰਾਬਰ ਮੁੱਲਾਂ ਦੀ ਮੁਦਰਾ",

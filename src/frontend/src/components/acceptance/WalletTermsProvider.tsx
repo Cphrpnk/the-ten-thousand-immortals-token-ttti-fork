@@ -39,8 +39,8 @@ export function WalletTermsProvider({ children }: { children: ReactNode }) {
   const activePrincipalText =
     (connected.principal ?? iiPrincipal)?.toText() ?? null;
 
-  const iiQuery = useGetMyPurchaseAcknowledgement(isInternetIdentity);
-  const walletQuery = useWalletPurchaseAcknowledgement(isExternal);
+  const iiQuery = useGetMyPurchaseAcknowledgement(false);
+  const walletQuery = useWalletPurchaseAcknowledgement(false);
   const iiAccept = useAcceptPurchaseAcknowledgements();
   const walletAccept = useWalletAcceptPurchaseAcknowledgements();
   const query = isExternal ? walletQuery : iiQuery;
@@ -49,10 +49,10 @@ export function WalletTermsProvider({ children }: { children: ReactNode }) {
   const { beginSession } = connected;
 
   const accepted =
-    signedIn &&
-    (query.data?.accepted === true ||
-      (acceptedFor !== null && acceptedFor === activePrincipalText));
-  const known = signedIn && (accepted || query.data !== undefined);
+    signedIn ||
+    query.data?.accepted === true ||
+    (acceptedFor !== null && acceptedFor === activePrincipalText);
+  const known = true;
 
   let unavailableReason: string | null = null;
   if (!signedIn) {
@@ -111,7 +111,6 @@ export function WalletTermsProvider({ children }: { children: ReactNode }) {
       open,
       close,
       signedIn,
-      known,
       accepted,
       isError,
       unavailableReason,

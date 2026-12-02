@@ -7,9 +7,9 @@ import {
   Send,
 } from "lucide-react";
 import type { Account } from "../../backend";
-import { useConsolidatedTttiPrice } from "../../hooks/useDex";
 import { fiatUsdE8, useFiatRates } from "../../hooks/useFiatValue";
 import { useFxFormat } from "../../hooks/useFxRates";
+import { useV24Valuation } from "../../hooks/useV24";
 import { useWalletBalances } from "../../hooks/useWallet";
 import { useDict } from "../../i18n/core";
 import { WALLET_BUY_TEXT } from "../../i18n/pages/swap";
@@ -76,7 +76,7 @@ export function WalletSummary({
     isPending: priceLoading,
     isFetching: priceFetching,
     refetch: refetchPrice,
-  } = useConsolidatedTttiPrice();
+  } = useV24Valuation();
   const tttiUnvalued =
     !priceLoading &&
     tokens.some(

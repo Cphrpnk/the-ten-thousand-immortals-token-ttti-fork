@@ -14,18 +14,14 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { ThemeColorSync } from "./components/ThemeToggle";
-import {
-  WalletTermsBanner,
-  WalletTermsDialog,
-  WalletTermsProvider,
-} from "./components/acceptance";
-import { DepositAlerts } from "./components/btc/DepositAlerts";
+import { WalletTermsProvider } from "./components/acceptance";
 import { SetupFlowHost } from "./components/funnel/SetupFlowHost";
 import { Toaster } from "./components/ui/sonner";
 import { ActorProvider } from "./hooks/useActor";
 import { BuyFunnelProvider } from "./hooks/useBuyFunnel";
 import { ConnectedWalletProvider } from "./hooks/useConnectedWallet";
 import { PlugProvider } from "./hooks/usePlug";
+import { V24Provider } from "./hooks/useV24";
 import { LanguageProvider } from "./i18n/core";
 
 const AdminPage = lazy(() =>
@@ -86,7 +82,6 @@ function Layout() {
       <WalletTermsProvider>
         <div className="min-h-screen flex flex-col bg-background">
           <Header />
-          <WalletTermsBanner />
           <main
             className={
               isLanding
@@ -105,8 +100,6 @@ function Layout() {
           </main>
           <Footer />
         </div>
-        <WalletTermsDialog />
-        <DepositAlerts />
         <SetupFlowHost />
       </WalletTermsProvider>
     </BuyFunnelProvider>
@@ -240,12 +233,14 @@ export default function App() {
           <ThemeColorSync />
           <QueryClientProvider client={queryClient}>
             <ActorProvider>
-              <PlugProvider>
-                <ConnectedWalletProvider>
-                  <RouterProvider router={router} />
-                  <Toaster />
-                </ConnectedWalletProvider>
-              </PlugProvider>
+              <V24Provider>
+                <PlugProvider>
+                  <ConnectedWalletProvider>
+                    <RouterProvider router={router} />
+                    <Toaster />
+                  </ConnectedWalletProvider>
+                </PlugProvider>
+              </V24Provider>
             </ActorProvider>
           </QueryClientProvider>
         </ThemeProvider>

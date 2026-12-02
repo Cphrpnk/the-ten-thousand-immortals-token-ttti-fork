@@ -30,7 +30,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "Navigate",
     noticeHeading: "Notice",
     legalNotice:
-      "TTTI-T is a digital token. There is no promise of returns of any kind. All purchases are final. Only spend what you can afford to lose entirely.",
+      "TTI is a digital token. There is no promise of returns of any kind. All purchases are final. Only spend what you can afford to lose entirely.",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. All rights reserved.`,
     onchainBadgeAlt: "100% on-chain, on ICP",
@@ -63,7 +63,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "Navigation",
     noticeHeading: "Avertissement",
     legalNotice:
-      "TTTI-T est un jeton numérique. Il n'existe aucune promesse de rendement d'aucune sorte. Tous les achats sont définitifs. Ne dépensez que ce que vous pouvez vous permettre de perdre entièrement.",
+      "TTI est un jeton numérique. Il n'existe aucune promesse de rendement d'aucune sorte. Tous les achats sont définitifs. Ne dépensez que ce que vous pouvez vous permettre de perdre entièrement.",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. Tous droits réservés.`,
     onchainBadgeAlt: "100% on-chain, sur ICP",
@@ -96,7 +96,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "Navegación",
     noticeHeading: "Aviso",
     legalNotice:
-      "TTTI-T es un token digital. No existe ninguna promesa de rendimiento de ningún tipo. Todas las compras son definitivas. Gaste solo lo que pueda permitirse perder por completo.",
+      "TTI es un token digital. No existe ninguna promesa de rendimiento de ningún tipo. Todas las compras son definitivas. Gaste solo lo que pueda permitirse perder por completo.",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. Todos los derechos reservados.`,
     onchainBadgeAlt: "100% on-chain, en ICP",
@@ -129,7 +129,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "导航",
     noticeHeading: "声明",
     legalNotice:
-      "TTTI-T 是一种数字代币。不存在任何形式的收益承诺。所有购买均为最终交易。只花费您能够承受全部损失的金额。",
+      "TTI 是一种数字代币。不存在任何形式的收益承诺。所有购买均为最终交易。只花费您能够承受全部损失的金额。",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals。保留所有权利。`,
     onchainBadgeAlt: "100% 链上运行，基于 ICP",
@@ -162,7 +162,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "Navegação",
     noticeHeading: "Aviso",
     legalNotice:
-      "TTTI-T é um token digital. Não há promessa de retorno de qualquer tipo. Todas as compras são definitivas. Gaste apenas o que você pode se dar ao luxo de perder integralmente.",
+      "TTI é um token digital. Não há promessa de retorno de qualquer tipo. Todas as compras são definitivas. Gaste apenas o que você pode se dar ao luxo de perder integralmente.",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. Todos os direitos reservados.`,
     onchainBadgeAlt: "100% on-chain, na ICP",
@@ -195,7 +195,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "탐색",
     noticeHeading: "고지",
     legalNotice:
-      "TTTI-T는 디지털 토큰입니다. 어떠한 종류의 수익도 약속하지 않습니다. 모든 구매는 최종적입니다. 전부 잃어도 감당할 수 있는 금액만 사용하십시오.",
+      "TTI는 디지털 토큰입니다. 어떠한 종류의 수익도 약속하지 않습니다. 모든 구매는 최종적입니다. 전부 잃어도 감당할 수 있는 금액만 사용하십시오.",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. 모든 권리 보유.`,
     onchainBadgeAlt: "100% 온체인, ICP 기반",
@@ -228,7 +228,7 @@ export const LAYOUT_TEXT = defineDict({
     navigateHeading: "ਨੈਵੀਗੇਸ਼ਨ",
     noticeHeading: "ਸੂਚਨਾ",
     legalNotice:
-      "TTTI-T ਇੱਕ ਡਿਜੀਟਲ ਟੋਕਨ ਹੈ। ਕਿਸੇ ਵੀ ਕਿਸਮ ਦੇ ਰਿਟਰਨ ਦਾ ਕੋਈ ਵਾਅਦਾ ਨਹੀਂ ਹੈ। ਸਾਰੀਆਂ ਖਰੀਦਾਂ ਅੰਤਿਮ ਹਨ। ਸਿਰਫ਼ ਓਨਾ ਹੀ ਖਰਚ ਕਰੋ ਜਿੰਨਾ ਪੂਰੀ ਤਰ੍ਹਾਂ ਗੁਆਉਣਾ ਤੁਸੀਂ ਸਹਿ ਸਕਦੇ ਹੋ।",
+      "TTI ਇੱਕ ਡਿਜੀਟਲ ਟੋਕਨ ਹੈ। ਕਿਸੇ ਵੀ ਕਿਸਮ ਦੇ ਰਿਟਰਨ ਦਾ ਕੋਈ ਵਾਅਦਾ ਨਹੀਂ ਹੈ। ਸਾਰੀਆਂ ਖਰੀਦਾਂ ਅੰਤਿਮ ਹਨ। ਸਿਰਫ਼ ਓਨਾ ਹੀ ਖਰਚ ਕਰੋ ਜਿੰਨਾ ਪੂਰੀ ਤਰ੍ਹਾਂ ਗੁਆਉਣਾ ਤੁਸੀਂ ਸਹਿ ਸਕਦੇ ਹੋ।",
     copyright: (year: number) =>
       `© ${year} The Ten Thousand Immortals. ਸਾਰੇ ਹੱਕ ਰਾਖਵੇਂ ਹਨ।`,
     onchainBadgeAlt: "100% ਆਨ-ਚੇਨ, ICP 'ਤੇ",

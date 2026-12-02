@@ -5,24 +5,25 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useState } from "react";
-import type {
-  Account,
-  IndexTransaction,
-  TransactionWithId,
-} from "../../backend";
+import type { Account } from "../../backend";
+import type { IcrcAccount, IndexTransaction } from "../../declarations/v24";
 import {
-  WALLET_HISTORY_PAGE_SIZE,
-  useTttiAccountTransactions,
-} from "../../hooks/useWallet";
+  V24_INDEX_PAGE_SIZE,
+  useV24,
+  useV24IndexTransactions,
+} from "../../hooks/useV24";
 import { type Lang, toIntlLocale, useDict, useLanguage } from "../../i18n/core";
 import { WALLET_EXPLORER_TEXT, WALLET_TEXT } from "../../i18n/pages/wallet";
-import { tttiBlockTarget } from "../../lib/explorer";
+import { blockLinkTarget } from "../../lib/explorer";
 import {
+  IS_DECIMALS,
+  IS_SYMBOL,
+  TTI_V24_SYMBOL,
   TTTI_DECIMALS,
-  TTTI_SYMBOL,
   encodeAccountText,
   formatUnits,
 } from "../../lib/token";
+import { resolveIndexId } from "../../lib/v24";
 import { ExplorerLink } from "../ExplorerLink";
 import { FiatAmount } from "../FiatAmount";
 import { Button } from "../ui/button";
@@ -40,19 +41,28 @@ interface Movement {
   counterparty: Account | null;
 }
 
-/** The movement of `tx` as seen from `own` (account text). */
+function toLegacyAccount(acc: {
+  owner: Account["owner"];
+  subaccount: [] | [Uint8Array];
+}): Account {
+  return { owner: acc.owner, subaccount: acc.subaccount[0] };
+}
+
 function describe(tx: IndexTransaction, own: string, t: WalletText): Movement {
-  if (tx.transfer) {
-    const outgoing = encodeAccountText(tx.transfer.from) === own;
+  const transfer = tx.transfer[0];
+  if (transfer) {
+    const from = toLegacyAccount(transfer.from);
+    const to = toLegacyAccount(transfer.to);
+    const outgoing = encodeAccountText(from) === own;
     return {
       label: outgoing ? t.movementSent : t.movementReceived,
       incoming: !outgoing,
-      amount: tx.transfer.amount,
+      amount: transfer.amount,
       counterpartyLabel: outgoing ? t.movementTo : t.movementFrom,
-      counterparty: outgoing ? tx.transfer.to : tx.transfer.from,
+      counterparty: outgoing ? to : from,
     };
   }
-  const mint = tx.mint ?? tx.authorized_mint;
+  const mint = tx.mint[0];
   if (mint) {
     return {
       label: t.movementMinted,
@@ -62,7 +72,7 @@ function describe(tx: IndexTransaction, own: string, t: WalletText): Movement {
       counterparty: null,
     };
   }
-  const burn = tx.burn ?? tx.authorized_burn;
+  const burn = tx.burn[0];
   if (burn) {
     return {
       label: t.movementSent,
@@ -72,13 +82,14 @@ function describe(tx: IndexTransaction, own: string, t: WalletText): Movement {
       counterparty: null,
     };
   }
-  if (tx.approve) {
+  const approve = tx.approve[0];
+  if (approve) {
     return {
       label: t.movementApproval,
       incoming: null,
-      amount: tx.approve.amount,
+      amount: approve.amount,
       counterpartyLabel: t.movementTo,
-      counterparty: tx.approve.spender,
+      counterparty: toLegacyAccount(approve.spender),
     };
   }
   return {
@@ -98,20 +109,27 @@ function formatNanos(nanos: bigint, lang: Lang): string {
 }
 
 function MovementRow({
-  item,
+  id,
+  tx: transaction,
+  asset,
   own,
   index,
 }: {
-  item: TransactionWithId;
+  id: bigint;
+  tx: IndexTransaction;
+  asset: "TTI" | "IS";
   own: string;
   index: number;
 }) {
   const t = useDict(WALLET_TEXT);
-  const tx = useDict(WALLET_EXPLORER_TEXT);
+  const txText = useDict(WALLET_EXPLORER_TEXT);
   const { lang } = useLanguage();
-  const m = describe(item.transaction, own, t);
+  const m = describe(transaction, own, t);
   const Icon = m.incoming === false ? ArrowUpRight : ArrowDownLeft;
   const sign = m.incoming === true ? "+" : m.incoming === false ? "−" : "";
+  const decimals = asset === "IS" ? IS_DECIMALS : TTTI_DECIMALS;
+  const symbol = asset === "IS" ? IS_SYMBOL : TTI_V24_SYMBOL;
+  const target = asset === "TTI" ? blockLinkTarget("TTI", id) : null;
 
   return (
     <li
@@ -129,9 +147,9 @@ function MovementRow({
           <span className="font-semibold text-foreground">{m.label}</span>
           <span className="font-semibold text-foreground tabular-nums">
             {sign}
-            {formatUnits(m.amount, TTTI_DECIMALS, 2, lang)} {TTTI_SYMBOL}
+            {formatUnits(m.amount, decimals, 2, lang)} {symbol}
             <FiatAmount
-              token="ttti"
+              token={asset === "IS" ? "is" : "ttti"}
               amount={m.amount}
               className="ml-2"
               ocid={`wallet.movements.fiat.${index}`}
@@ -139,14 +157,23 @@ function MovementRow({
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>{formatNanos(item.transaction.timestamp, lang)}</span>
-          <ExplorerLink
-            target={tttiBlockTarget(item.id)}
-            label={tx.viewBlockInHistory}
-            data-ocid={`wallet.movements.block_link.${index}`}
-          >
-            {tx.block} {item.id.toString()}
-          </ExplorerLink>
+          <span>{formatNanos(transaction.timestamp, lang)}</span>
+          {target ? (
+            <ExplorerLink
+              target={target}
+              label={txText.viewBlockInHistory}
+              data-ocid={`wallet.movements.block_link.${index}`}
+            >
+              {txText.block} {id.toString()}
+            </ExplorerLink>
+          ) : (
+            <span
+              className="font-mono text-muted-foreground"
+              data-ocid={`wallet.movements.block.${index}`}
+            >
+              {txText.block} {id.toString()}
+            </span>
+          )}
         </div>
         {m.counterparty && m.counterpartyLabel && (
           <p className="break-all font-mono text-xs text-muted-foreground">
@@ -158,37 +185,88 @@ function MovementRow({
   );
 }
 
-/** TTTI-T ledger movements involving `account`, 25 per page, newest first. */
-export function TttiMovements({ account }: { account: Account | undefined }) {
+/**
+ * TTI and IS ledger movements involving `account`, 25 per page, newest first,
+ * read directly from standalone `tti-index` / `is-index`.
+ */
+export function TttiMovements({
+  account,
+  initialAsset = "TTI",
+  hideAssetSwitch = false,
+}: {
+  account: Account | undefined;
+  initialAsset?: "TTI" | "IS";
+  hideAssetSwitch?: boolean;
+}) {
   const t = useDict(WALLET_TEXT);
-  // Exclusive upper-bound block index of each visited page (undefined = newest).
+  const { config } = useV24();
+  const [asset, setAsset] = useState<"TTI" | "IS">(initialAsset);
   const [starts, setStarts] = useState<Array<bigint | undefined>>([undefined]);
   const start = starts[starts.length - 1];
-  const { data, isError, isFetching, refetch } = useTttiAccountTransactions(
-    account,
+
+  const icrcAccount: IcrcAccount | undefined = account
+    ? {
+        owner: account.owner,
+        subaccount: account.subaccount ? [account.subaccount] : [],
+      }
+    : undefined;
+
+  const indexConfigured = config
+    ? Boolean(resolveIndexId(config, asset))
+    : false;
+  const { data, isError, isFetching, refetch } = useV24IndexTransactions(
+    asset,
+    icrcAccount,
     start,
   );
   const own = account ? encodeAccountText(account) : "";
   const items = data?.transactions ?? [];
   const last = items[items.length - 1];
+  const oldestTxId = data?.oldest_tx_id[0];
   const hasNext =
-    items.length >= WALLET_HISTORY_PAGE_SIZE &&
-    !!last &&
-    data?.oldest_tx_id !== last.id;
+    items.length >= V24_INDEX_PAGE_SIZE && !!last && oldestTxId !== last.id;
+
+  const handleAssetChange = (next: "TTI" | "IS") => {
+    setAsset(next);
+    setStarts([undefined]);
+  };
 
   return (
     <Card
       className="rounded-lg border-gold bg-card shadow-subtle"
       data-ocid="wallet.movements.section"
     >
-      <CardHeader>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle className="font-display text-lg">
-          {t.movementsTitle}
+          {asset === "IS" ? "IS ledger movements" : "TTI ledger movements"}
         </CardTitle>
+        {!hideAssetSwitch && (
+          <div className="inline-flex rounded-lg border border-border bg-background p-1">
+            {(["TTI", "IS"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleAssetChange(key)}
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition-smooth ${
+                  asset === key
+                    ? "bg-primary text-primary-foreground shadow-subtle"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-ocid={`wallet.movements.tab.${key}`}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!account ? (
           <p className="text-sm text-muted-foreground">{t.movementsConnect}</p>
+        ) : !indexConfigured ? (
+          <p className="rounded-lg border border-dashed border-gold py-8 text-center text-sm text-muted-foreground">
+            {asset} index canister is not configured in `/env.json`.
+          </p>
         ) : isError ? (
           <div
             className="flex flex-col items-center gap-4 py-8 text-center"
@@ -238,15 +316,17 @@ export function TttiMovements({ account }: { account: Account | undefined }) {
           <ul className="flex flex-col gap-2" data-ocid="wallet.movements.list">
             {items.map((item, i) => (
               <MovementRow
-                key={item.id.toString()}
-                item={item}
+                key={`${asset}-${item.id.toString()}`}
+                id={item.id}
+                tx={item.transaction}
+                asset={asset}
                 own={own}
-                index={(starts.length - 1) * WALLET_HISTORY_PAGE_SIZE + i + 1}
+                index={(starts.length - 1) * V24_INDEX_PAGE_SIZE + i + 1}
               />
             ))}
           </ul>
         )}
-        {account && (starts.length > 1 || hasNext) && (
+        {account && indexConfigured && (starts.length > 1 || hasNext) && (
           <HistoryPager
             page={starts.length}
             hasNext={hasNext}

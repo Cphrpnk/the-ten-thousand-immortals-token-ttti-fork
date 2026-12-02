@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useBuyFunnel } from "../../hooks/useBuyFunnel";
-import { useGetSaleStatus } from "../../hooks/useQueries";
+import { useV24Health } from "../../hooks/useV24";
 import { LAYOUT_TEXT } from "../../i18n/common/layout";
 import { useDict } from "../../i18n/core";
 import { SETUP_TEXT } from "../../i18n/pages/setup";
@@ -51,7 +51,7 @@ export function BuyTttiButton({
   auctionOcid = "buy_ttti.auction_link",
 }: BuyTttiButtonProps) {
   const { startBuy } = useBuyFunnel();
-  const { data: saleStatus } = useGetSaleStatus();
+  const { data: v24Health } = useV24Health();
   const t = useDict(SETUP_TEXT);
   const layoutText = useDict(LAYOUT_TEXT);
 
@@ -65,7 +65,11 @@ export function BuyTttiButton({
     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
   );
 
-  if (auctionWhenMintEnded && saleStatus?.mintEnded === true) {
+  const mintEnded = Boolean(
+    v24Health?.dex && "Phase2_Auction" in v24Health.dex.phase,
+  );
+
+  if (auctionWhenMintEnded && mintEnded) {
     return (
       <Button asChild className={classes}>
         <Link to="/auction" onClick={() => onClick?.()} data-ocid={auctionOcid}>

@@ -3,11 +3,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { Account } from "../../backend";
 import { PayToken } from "../../backend";
+import { useV24Config } from "../../hooks/useV24";
 import { pickDict, useDict } from "../../i18n/core";
 import { BUY_ERC20_TEXT } from "../../i18n/pages/buy";
 import { WALLET_TEXT } from "../../i18n/pages/wallet";
 import { encodeAccountText } from "../../lib/token";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
+import { isIsToken, isTttiToken } from "../../lib/ttti-token";
 import { FlatTokenIcon } from "../FlatTokenIcon";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
@@ -38,13 +40,15 @@ export function ReceivePanel({
 }: ReceivePanelProps) {
   const t = useDict(WALLET_TEXT);
   const te = useDict(BUY_ERC20_TEXT);
+  const config = useV24Config();
   const [tokenId, setTokenId] = useState<string>(initialTokenId);
   const [copied, setCopied] = useState(false);
 
   const selected = tokens.find((tk) => tk.canisterId.toText() === tokenId);
   const isCkEth =
+    !config?.isLocal &&
     !!selected &&
-    payTokenForLedger(selected.canisterId.toText()) === PayToken.cketh;
+    payTokenForLedger(selected.canisterId.toText(), config) === PayToken.cketh;
   const identifier = account ? encodeAccountText(account) : "";
 
   const handleCopy = async () => {
@@ -77,9 +81,16 @@ export function ReceivePanel({
                 key={token.canisterId.toText()}
                 value={token.canisterId.toText()}
               >
-                {token.symbol.startsWith("TTTI") ? (
+                {isTttiToken(token) ? (
                   <span className="inline-flex items-center gap-2">
                     <FlatTokenIcon className="h-4 w-4" alt="" />
+                    {token.symbol} — {token.name}
+                  </span>
+                ) : isIsToken(token) ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gold text-[9px] font-bold text-primary">
+                      IS
+                    </span>
                     {token.symbol} — {token.name}
                   </span>
                 ) : (

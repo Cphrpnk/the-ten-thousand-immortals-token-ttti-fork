@@ -1,16 +1,21 @@
+import { Actor } from "@icp-sdk/core/agent";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   BookUser,
   CheckCircle2,
+  Flame,
   Loader2,
   Send,
   UserPlus,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { createActor } from "../../backend";
 import type { Account, Contact } from "../../backend";
+import {
+  type IcrcLedgerActor,
+  icrcLedgerIdlFactory,
+} from "../../declarations/v24";
 import { useAccountSigner } from "../../hooks/useAccountSigner";
 import {
   useAddressBookEnabled,
@@ -18,6 +23,7 @@ import {
 } from "../../hooks/useAddressBook";
 import { usePlug } from "../../hooks/usePlug";
 import { walletFailureMessage } from "../../hooks/useSignerWallet";
+import { useLedgerMintingAccount } from "../../hooks/useV24";
 import { useWalletBalance } from "../../hooks/useWallet";
 import { formatNumber, pickDict, useDict } from "../../i18n/core";
 import { ADDRESS_BOOK_TEXT } from "../../i18n/pages/addressBook";
@@ -26,11 +32,7 @@ import {
   WALLET_EXPLORER_TEXT,
   WALLET_TEXT,
 } from "../../i18n/pages/wallet";
-import {
-  type BlockLinkTarget,
-  blockLinkTarget,
-  tttiBlockTarget,
-} from "../../lib/explorer";
+import { type BlockLinkTarget, blockLinkTarget } from "../../lib/explorer";
 import {
   amountForPercentWithFees,
   encodeAccountText,
@@ -47,7 +49,8 @@ import {
   decodeMemoText,
   encodeMemoText,
 } from "../../lib/tokenRegistry";
-import { isTttiToken, normalizeToken } from "../../lib/ttti-token";
+import { isIsToken, isTttiToken, normalizeToken } from "../../lib/ttti-token";
+import { formatTransferError, isMintingAccountTarget } from "../../lib/v24";
 import { ExplorerLink } from "../ExplorerLink";
 import { FlatTokenIcon } from "../FlatTokenIcon";
 import { PercentBar } from "../exchange/WalletPercentBar";
@@ -109,7 +112,6 @@ export function SendPanel({
   const [sentBlock, setSentBlock] = useState<SentBlock | null>(null);
   const tx = useDict(WALLET_EXPLORER_TEXT);
   const { requestTransfer } = usePlug();
-  // Wallet that holds the sending account (Plug, OISY, NFID or II).
   const signer = useAccountSigner(
     account && isDefaultSubaccount(account.subaccount) ? account.owner : null,
   );
@@ -150,6 +152,14 @@ export function SendPanel({
     recipient.trim() === "" ? null : resolveRecipient(recipient, subHex, t);
 
   const selected = tokens.find((tk) => tk.canisterId.toText() === tokenId);
+  const { data: mintingAccount } = useLedgerMintingAccount(
+    selected?.canisterId,
+  );
+  const isBurnTarget =
+    !!selected &&
+    !!recipientCheck?.ok &&
+    isMintingAccountTarget(recipientCheck.account, mintingAccount);
+
   const enteredAmount = selected ? parseUnits(amount, selected.decimals) : null;
   const [sentValue, setSentValue] = useState<{
     token: TokenDescriptor;
@@ -165,7 +175,6 @@ export function SendPanel({
   const percentText = useDict(SEND_PERCENT_TEXT);
   const [percent, setPercent] = useState<number | null>(null);
   const [feeMode, setFeeMode] = useState<SendFeeMode>("included");
-  // Fees included: 100 % is the whole balance; on top: balance − fee.
   const feeCount = feeMode === "included" ? 0 : 1;
   const belowFee =
     !!selected &&
@@ -209,8 +218,7 @@ export function SendPanel({
 
   const invalidateBalances = () => {
     void queryClient.invalidateQueries({ queryKey: ["walletBalance"] });
-    void queryClient.invalidateQueries({ queryKey: ["icrc1BalanceOf"] });
-    void queryClient.invalidateQueries({ queryKey: ["icrc3GetBlocks"] });
+    void queryClient.invalidateQueries({ queryKey: ["v24IndexTransactions"] });
     void queryClient.invalidateQueries({
       queryKey: ["tttiAccountTransactions"],
     });
@@ -234,8 +242,6 @@ export function SendPanel({
       return;
     }
 
-    // Plain principal or ICRC-1 principal-checksum.hex, checksum verified;
-    // a refused address sends nothing.
     const resolved = resolveRecipient(recipient, subHex, text);
     if (!resolved.ok) {
       setError(resolved.message);
@@ -243,6 +249,14 @@ export function SendPanel({
     }
     const to: Account = resolved.account;
     const hasSubaccount = !!to.subaccount && to.subaccount.some((b) => b !== 0);
+
+    // W1.4 Burn-to-Minting-Account UI Guard
+    if (isMintingAccountTarget(to, mintingAccount)) {
+      setError(
+        `Blocked (W1.4 Burn Guard): sending ${selected.symbol} directly to its ledger minting account permanently burns tokens.`,
+      );
+      return;
+    }
 
     const baseAmount = parseUnits(amount, selected.decimals);
     if (baseAmount === null || baseAmount <= 0n) {
@@ -290,15 +304,12 @@ export function SendPanel({
     const capturedMemo = memo;
     const token = selected;
     const signerKind = signer.kind;
-    // Opens the OISY / NFID window from this click, before any await.
     const release = signer.begin();
 
     const submit = async () => {
       setIsSubmitting(true);
       try {
-        // Transfer arguments are built here; the fee comes from the
-        // ledger's icrc1_metadata (see useListTokens).
-        const args = buildTransferArgs(
+        const legacyArgs = buildTransferArgs(
           to,
           transferAmount,
           token.fee,
@@ -307,7 +318,10 @@ export function SendPanel({
         let blockIndex: bigint | null = null;
 
         if (signerKind === "plug" && hasSubaccount) {
-          const result = await plugTransferToAccount(token.canisterId, args);
+          const result = await plugTransferToAccount(
+            token.canisterId,
+            legacyArgs,
+          );
           if (result.__kind__ === "Err") {
             throw new LedgerTransferError(describeTransferError(result.Err));
           }
@@ -315,10 +329,10 @@ export function SendPanel({
         } else if (signerKind === "plug") {
           const plugResult = await requestTransfer(token.canisterId, {
             to: to.owner.toText(),
-            amount: args.amount,
+            amount: legacyArgs.amount,
             opts: memoBytes
-              ? { fee: args.fee, memo: memoBytes }
-              : { fee: args.fee },
+              ? { fee: legacyArgs.fee, memo: memoBytes }
+              : { fee: legacyArgs.fee },
           });
           blockIndex =
             typeof plugResult?.height === "number" &&
@@ -327,26 +341,29 @@ export function SendPanel({
               ? BigInt(plugResult.height)
               : null;
         } else if (signerKind) {
-          // The app's own actor always targets the TTTI canister, so we build
-          // a direct actor for the SELECTED token's ledger canister and call
-          // icrc1_transfer on it, signed by Internet Identity or, through the
-          // ICRC-49 signer agent, by OISY / NFID Wallet.
           const agent = await signer.ledgerAgent();
-          const ledgerActor = createActor(
-            token.canisterId.toText(),
-            async () => {
-              throw new Error("File upload is not supported for ledger calls.");
+          const ledgerActor = Actor.createActor<IcrcLedgerActor>(
+            icrcLedgerIdlFactory,
+            {
+              agent,
+              canisterId: token.canisterId.toText(),
             },
-            async () => {
-              throw new Error(
-                "File download is not supported for ledger calls.",
-              );
-            },
-            { agent },
           );
-          const result = await ledgerActor.icrc1_transfer(args);
-          if (result.__kind__ === "Err") {
-            throw new LedgerTransferError(describeTransferError(result.Err));
+          const result = await ledgerActor.icrc1_transfer({
+            to: {
+              owner: to.owner,
+              subaccount: to.subaccount ? [to.subaccount] : [],
+            },
+            amount: transferAmount,
+            fee: [token.fee],
+            memo: memoBytes ? [memoBytes] : [],
+            from_subaccount: [],
+            created_at_time: [BigInt(Date.now()) * 1_000_000n],
+          });
+          if ("Err" in result) {
+            throw new LedgerTransferError(
+              formatTransferError(result.Err, token.symbol, token.decimals),
+            );
           }
           blockIndex = result.Ok;
           signer.remember();
@@ -360,9 +377,7 @@ export function SendPanel({
             ? null
             : {
                 index: blockIndex,
-                target: isTttiToken(token)
-                  ? tttiBlockTarget(blockIndex)
-                  : blockLinkTarget(token.canisterId.toText(), blockIndex),
+                target: blockLinkTarget(token.canisterId.toText(), blockIndex),
               },
         );
         const done = pickDict(WALLET_TEXT);
@@ -375,7 +390,6 @@ export function SendPanel({
           ),
         );
         toast.success(done.toastSent(token.symbol));
-        // Contacts hold a principal only: offer saving the default account.
         setSentTo(hasSubaccount ? null : to.owner.toText());
       } finally {
         setIsSubmitting(false);
@@ -431,9 +445,16 @@ export function SendPanel({
                   key={token.canisterId.toText()}
                   value={token.canisterId.toText()}
                 >
-                  {token.symbol.startsWith("TTTI") ? (
+                  {isTttiToken(token) ? (
                     <span className="inline-flex items-center gap-2">
                       <FlatTokenIcon className="h-4 w-4" alt="" />
+                      {token.symbol} — {token.name}
+                    </span>
+                  ) : isIsToken(token) ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gold text-[9px] font-bold text-primary">
+                        IS
+                      </span>
                       {token.symbol} — {token.name}
                     </span>
                   ) : (
@@ -457,18 +478,20 @@ export function SendPanel({
               onPick={handlePick}
               owner={account?.owner}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-10 w-10 shrink-0 rounded-lg"
-              onClick={() => setBookOpen(true)}
-              aria-label={ab.openButton}
-              title={ab.openButton}
-              data-ocid="wallet.send_address_book.open_modal_button"
-            >
-              <BookUser className="h-4 w-4" />
-            </Button>
+            {addressBookEnabled && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 shrink-0 rounded-lg"
+                onClick={() => setBookOpen(true)}
+                aria-label={ab.openButton}
+                title={ab.openButton}
+                data-ocid="wallet.send_address_book.open_modal_button"
+              >
+                <BookUser className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
 
@@ -497,6 +520,19 @@ export function SendPanel({
           </p>
           {recipientCheck?.ok && (
             <RecipientPreview account={recipientCheck.account} />
+          )}
+          {isBurnTarget && selected && (
+            <p
+              className="flex items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              data-ocid="wallet.send_burn_guard.warning"
+            >
+              <Flame className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Minting account detected ({selected.symbol}): sending tokens
+                here performs an irreversible ICRC-1 burn and is blocked by the
+                W1.4 Burn Guard.
+              </span>
+            </p>
           )}
         </div>
 
@@ -681,7 +717,7 @@ export function SendPanel({
         <Button
           type="submit"
           className="w-full rounded-lg shadow-gold transition-smooth hover:brightness-110"
-          disabled={isSubmitting || disabled || belowFee}
+          disabled={isSubmitting || disabled || belowFee || isBurnTarget}
           data-ocid="wallet.send_button"
         >
           {isSubmitting ? (
@@ -707,11 +743,13 @@ export function SendPanel({
           />
         </div>
       )}
-      <AddressBookDialog
-        open={bookOpen}
-        onOpenChange={setBookOpen}
-        onSelect={handleBookSelect}
-      />
+      {addressBookEnabled && (
+        <AddressBookDialog
+          open={bookOpen}
+          onOpenChange={setBookOpen}
+          onSelect={handleBookSelect}
+        />
+      )}
     </div>
   );
 }
