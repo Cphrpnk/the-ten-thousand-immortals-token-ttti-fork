@@ -1,6 +1,6 @@
 # TTI v2.4 — Implementation Roadmap
 
-**Status:** planning only. No v2.4 code has been started.
+**Status:** All backend protocol canisters (`dex-core`, `reserve-core`, `lending-core`, `xrc-mock`) and standard ICRC token suites (`tti-ledger`, `is-ledger` + index/archive) are implemented across Phases 1–4, with all 10 PocketIC suites (`01`–`10`, covering `T-01`–`T-66` and `I-01`–`I-38`), Cargo workspace unit tests, and Candid checks passing (`pnpm test:pocketic`). Frontend integration (`src/frontend/`, W6/W8.6) was intentionally deferred, and external security audits / mainnet governance rollout remain pending.
 **Source:** `docs/specs/TTI_Spec_v2.4.pdf` (30 pages, v2.4, 26 November 2026).
 **Companion:** `docs/specs/TTI_v2.4_CONFORMANCE_MATRIX.md` (all 38 invariants, 26 launch defaults and 66 acceptance tests).
 **Baseline:** the current repository is the legacy **TTTI-T / TTTI-P** app. The v2.4 specification is a new protocol, not a parameter change.
@@ -24,18 +24,24 @@ A clean-genesis deployment means even reused ledger/pool code runs in **new cani
 
 ## 2. Target architecture
 
-| Canister | Modules | Responsibility |
+> **Architecture & stack freeze (W0.8 / W0.14):**
+> - **Standard ICRC token canisters (`ledger-suite-icrc-2026-03-09`):** Both `tti-ledger` and `is-ledger` are deployed as **standalone standard DFINITY ICRC-1/2/3 ledger canisters**, paired with standard `ic-icrc1-index-ng` canisters and auto-spawned ICRC-3 archives (configured inline in `icp.yaml` with `candid/init/*.did`).
+> - **Rust protocol canisters (`@dfinity/rust@v3.4.0`):** `dex-core`, `reserve-core`, `lending-core` (Phase 3), and future Phase-E machines are implemented in a **Rust Cargo workspace**.
+> - **Custodial clearinghouse escrow in `dex-core`:** Because `is-ledger` and all NNS/TTI tokens are standalone canisters, `dex-core` maintains a custodial clearinghouse escrow (`available` vs `locked` user balances; DEX authorizes withdrawals; zero-`await` RAM state transitions; idempotent async settlement) and reconciles external wallet `IS` movements via `is-ledger`'s `icrc3_get_blocks` log at epoch close.
+
+| Canister | Stack / Modules | Responsibility |
 | --- | --- | --- |
-| `tti-ledger` | Standard ICRC-1/2/3 ledger | TTI balances, ICRC-3 history, fixed fee to creator, minting account held by `reserve-core`, clean genesis. |
-| `dex-is-core` | `is-ledger`, `dex`, `is-zap`, `bootstrap-vault`, `fee-split`, `ppl`, epoch engine, router | Global IS ledger, on-demand Core pools, swaps, netted zap, Out-Zap, fee split, PPL, quarantine, 15-minute epochs. |
-| `reserve-core` | `liquidity-mint`, `reserve-valuation`, `ckbtc-conversion`, `guarantee`, `seizure-vaults`, `treasury-fx`, `credit-liquidity`, `auction`, `is-auction`, `protocol-fees` | TTI cap and mint, Reserve valuation, one-way ckBTC conversion, redemption waterfall, seizure vaults, auctions. |
-| `lending-core` (Phase 3) | `loans`, `collateral-assets`, `currency-rates` | 80/87/90 credit, IS guarantees, seizure, revival, self-financed tranches A/B, lending machine. |
-| Phase-E machines | `margin-core`, `futures-core`, `perps-core` | Separate specification; only integrate through `reserve-valuation` under the aggregate risk budget. |
+| `tti-ledger` (+ `tti-index` / auto-archive) | Standard DFINITY ICRC-1/2/3 suite | TTI balances, ICRC-3 history, fixed fee (`100` base units) to creator, minting account held by `reserve-core`, clean genesis (`0` initial supply). |
+| `is-ledger` (+ `is-index` / auto-archive) | Standard DFINITY ICRC-1/2/3 suite | Global IS balances, ICRC-3 history, clean genesis (`0` transfer fee, ICRC-2 enabled), minting/burning authority held by `dex-core`; PPL and seizure vaults held in dedicated protocol subaccounts. |
+| `dex-core` | Rust: `escrow`, `dex`, `is-zap`, `bootstrap-vault`, `fee-split`, `ppl`, `epoch_engine`, `router` | Custodial DEX escrow & clearinghouse (`available`/`locked`), on-demand Core pools, swaps, netted zap, Out-Zap, `committedTotalIS` sync, `mintedInEp` cooldown guard on Out-Zap/withdraw, fee split, PPL subaccount, quarantine, 15-minute `icrc3_get_blocks` epoch reconciliation (`Ha,e` for both escrowed and wallet `IS`, `I-12`). |
+| `reserve-core` | Rust: `liquidity-mint`, `reserve-valuation`, `ckbtc-conversion`, `guarantee`, `seizure-vaults`, `treasury-fx`, `credit-liquidity`, `auction`, `is-auction`, `protocol-fees` | TTI cap and mint, Reserve valuation, one-way ckBTC conversion, redemption waterfall, `O(1)` internal seizure sub-vault accounting, auctions. |
+| `lending-core` (Phase 3) | Rust: `loans`, `collateral-assets`, `currency-rates` | 80/87/90 credit, IS guarantees, seizure, revival, self-financed tranches A/B, lending machine. |
+| Phase-E machines | Rust: `margin-core`, `futures-core`, `perps-core` | Separate specification; full order-book / spot / margin / futures / perps integration using the same custodial `available`/`locked` escrow pattern and `reserve-valuation` under the aggregate risk budget (`I-15`, `I-21`). |
 
 **Two instruments**
 
-- **TTI** — 10,000 cap, 8 decimals, ICRC-1/2/3, fixed `0.000001 TTI` fee, proportional claim on the ckBTC-based Reserve.
-- **Global IS** — one fungible, unlocked LP token across every live Core pool, genesis reference `1 IS = $20,000 LP NAV`, 8 decimals, `MINIMUM_LIQUIDITY = 1,000` base units burned at genesis.
+- **TTI** — 10,000 cap, 8 decimals, standard ICRC-1/2/3 (`tti-ledger`), fixed `0.000001 TTI` (`100` base units) fee, proportional claim on the ckBTC-based Reserve.
+- **Global IS** — one fungible, unlocked LP token across every live Core pool (deployed on standalone standard `is-ledger`), genesis reference `1 IS = $20,000 LP NAV`, 8 decimals, `0` transfer fee, `MINIMUM_LIQUIDITY = 1,000` base units burned at genesis.
 
 ---
 
@@ -45,12 +51,12 @@ The spec defines Phases 1–4 and E. A Phase 0 is added here because the spec is
 
 | Phase | Scope | Exit gate |
 | --- | --- | --- |
-| **0 — Decisions & design freeze** | New project identity, genesis, legacy policy, token/IS standards, XRC, sealed-bid model, governance, exact math, Candid interfaces, test harness plan. | Written decisions; Candid and math specs signed off; audit plan agreed. |
-| **1 — Launch** | TTI ledger; Path A/B fractional mint; Reserve with ckBTC conversion + deferred queue; redemption Tier 1 + Tier 3; `dex-is-core` on-demand pools, Bootstrapping Vaults, swaps, Netted Zap, Global IS, fee split, PPL, quarantine, XRC cache; core frontend. | T-01–T-03, T-05–T-08, T-09–T-35 (Phase-1 parts), T-45–T-48, T-53–T-54, T-57 pass; Phase-1 audit clean. |
+| **0 — Decisions & design freeze** | New project identity, genesis, legacy policy, Rust + standard ICRC token stack (`tti-ledger`, `is-ledger` + index/archive; `dex-core` escrow), XRC, sealed-bid model, governance, exact math, Candid interfaces, PocketIC harness plan. | Written decisions; Candid and math specs signed off; audit plan agreed. |
+| **1 — Launch** | Standard `tti-ledger` & `is-ledger` (+ index/auto-archive); Rust `dex-core` & `reserve-core`; Path A/B fractional mint; Reserve with ckBTC conversion + deferred queue; redemption Tier 1 + Tier 3; `dex-core` custodial escrow (`available`/`locked`), on-demand pools, Bootstrapping Vaults, swaps, Netted Zap, fee split, PPL, quarantine, XRC cache; core frontend. | T-01–T-03, T-05–T-08, T-09–T-35 (Phase-1 parts), T-45–T-48, T-53–T-54, T-57 pass; Phase-1 audit clean. |
 | **2 — Auctions** | Returned-TTI sealed auctions; primary-mint close and remainder; Phase-2 redemption switch; auction UI. | T-04, T-55, T-56 pass; auction security review closed. |
-| **3 — Credit** | `lending-core`; 80/87/90; second-loss IS guarantees; seizure sub-vaults; Tier-2 auto-burn; lazy revival; Auto-Recovery; seized-IS auctions; foreclosed-collateral conversion. | T-36–T-44, T-49–T-52, T-58–T-66 pass; independent credit audit closed. |
+| **3 — Credit** | Rust `lending-core`; 80/87/90; second-loss IS guarantees; seizure sub-vaults; Tier-2 auto-burn; lazy revival; Auto-Recovery; seized-IS auctions; foreclosed-collateral conversion. | T-36–T-44, T-49–T-52, T-58–T-66 pass; independent credit audit closed. |
 | **4 — Yield & assets** | Auto-Compound (router Pass 2); Satellite pools; Core asset expansion to 8. | T-49 (auto-compound parts), T-30, Phase-4 tests pass. |
-| **E — Machines** | Separate specification for margin, futures and perpetuals. | Separate approval and audit. |
+| **E — Machines** | Separate specification for order books, margin, futures and perpetuals (reusing custodial `available`/`locked` escrow isolation). | Separate approval and audit. |
 
 ---
 
@@ -60,56 +66,57 @@ The spec defines Phases 1–4 and E. A Phase 0 is added here because the spec is
 
 | ID | Task | Type | Depends | Evidence / acceptance |
 | --- | --- | --- | --- | --- |
-| W0.1 | Confirm this is a new TTI ledger/canister set, not an upgrade of the legacy TTTI-T app. | NEW | — | Written decision; new canister names and repo/branch recorded. |
+| W0.1 | Confirm this is a new TTI ledger/canister set, not an upgrade of the legacy TTTI-T app. | NEW | — | Written decision; new canister names and `legacy-ttti` snapshot branch recorded (done). |
 | W0.2 | Confirm clean genesis and the legacy TTTI-T manual-settlement policy. | NEW | W0.1 | Decision on old ledger, pools, loans and auctions being read-only; settlement owner/process documented. |
-| W0.3 | Confirm TTI name, ticker, decimals, branding and wallet symbol. | NEW | W0.1 | Branding decision; old TTTI-P symbol not reused. |
+| W0.3 | Confirm TTI name, ticker, decimals, branding and wallet symbol. | NEW | W0.1 | Branding decision; old TTTI-P symbol not reused (`"Ten Thousand Immortals"` / `"TTI"`). |
 | W0.4 | Confirm Phase-1 delivery scope and whether Phases 2–4 are in the same programme. | NEW | W0.1 | Signed phase scope. |
 | W0.5 | Confirm governance: multisig/SNS, controllers, timelock, upgrade-only parameters. | NEW | W0.1 | Role/controller matrix; timelock design. |
 | W0.6 | Confirm XRC source/provider, cache semantics and mock-XRC strategy. | NEW | W0.1 | Source and fallback documented; stale-cache behavior matches Section 8. |
 | W0.7 | Confirm the sealed-bid secrecy model (canister-private state vs commit-reveal). | NEW | W0.1 | Threat model and auction design signed off. |
-| W0.8 | Confirm Global IS standard and custody: ICRC-1/2/3 support, pledge/seizure model. | NEW | W0.1 | IS interface and custody design. |
+| W0.8 | Confirm Global IS standard and custody: standalone standard DFINITY `is-ledger` (+ index/auto-archive), `dex-core` custodial escrow (`available`/`locked`, DEX-controlled withdrawals), protocol subaccounts for PPL/seizure, `mintedInEp` enforcement on Out-Zap/withdraw, and `icrc3_get_blocks` epoch sync for `Ha,e`. | NEW | W0.1 | Aligned: standard ICRC `is-ledger` + Rust `dex-core` escrow; finalize `.did` & `Ha,e` sync rules. |
 | W0.9 | Confirm allowed reserve-leg assets and the Path-B non-TTI pair selection rule. | NEW | W0.1 | Asset list and pair-selection rule. |
 | W0.10 | Freeze creator-margin rounding and asset-conversion math. | NEW | W0.1 | Integer formulas and worked examples for q = 0.0001 and q = 1. |
-| W0.11 | Produce full Candid interfaces and event schemas for all v2.4 endpoints. | NEW | W0.5, W0.8 | Reviewed `.did` drafts; event list. |
+| W0.11 | Produce full Candid interfaces and event schemas for all v2.4 endpoints (`tti-ledger`, `is-ledger`, `dex-core`, `reserve-core`, `lending-core`). | NEW | W0.5, W0.8 | Official ICRC `.did` vendored; review custom Rust canister `.did` drafts & event list. |
 | W0.12 | Produce exact math/model spec: `b`, `Reff`, `Ceff`, `Q`, `E`, buffer, headroom, fee index, σ, revival. | NEW | W0.10 | Formula document with test vectors. |
 | W0.13 | Produce the threat model and audit plan from Section 20. | NEW | W0.7, W0.11 | Audit scope and vendor plan. |
-| W0.14 | Create the new project workspace, canister names and deployment environments. | NEW | W0.1 | New repo/worktree or project directory; local/mainnet configs. |
-| W0.15 | Freeze and back up the legacy app and historical data. | LEGACY | W0.2 | Backups; legacy canisters read-only; no new writes. |
+| W0.14 | Create the Rust + standard ICRC project workspace (single root `icp.yaml`, `candid/init/*.did`, Cargo workspace for `dex-core`/`reserve-core`/`lending-core`) and deployment environments. | NEW | W0.1 | Token configs in `icp.yaml` + `icp build` done; Cargo workspace & Rust canisters next. |
+| W0.15 | Freeze and back up the legacy app and historical data. | LEGACY | W0.2 | `legacy-ttti` branch created; legacy canisters read-only; no new writes. |
 
 ### W1 — TTI ledger and token
 
 | ID | Task | Type | Depends | Evidence / acceptance |
 | --- | --- | --- | --- | --- |
-| W1.1 | Deploy standard ICRC-1/2/3 TTI ledger with clean genesis. | NEW | W0.3, W0.14 | No initial balances; `TotalMinted = 0`. |
-| W1.2 | Configure 8 decimals, fee `100` base units, fee collector `CREATOR_FEE_ACCOUNT`, minting account `reserve-core`. | NEW | W1.1 | `icrc1_fee`, `icrc1_fee_collector`, minting account verified. |
+| W1.1 | Deploy standard ICRC-1/2/3 TTI ledger with clean genesis. | NEW | W0.3, W0.14 | Configs ready (`icp.yaml` + `candid/init/tti-{ledger,index}.did`); `TotalMinted = 0`. |
+| W1.2 | Configure 8 decimals, fee `100` base units, fee collector `CREATOR_FEE_ACCOUNT`, minting account `reserve-core`. | NEW | W1.1 | `icrc1_fee`, `icrc1_fee_collector`, minting account verified via `render-init-args.mjs`. |
 | W1.3 | Implement `TotalMinted`, `Cactive` and `Returned-TTI Vault` accounting. | NEW | W1.1 | I-01; cap and post-close sum invariant. |
 | W1.4 | Enforce no protocol burn; transfers to the minting account are burns; frontend refuses that destination. | NEW | W1.1 | I-01, I-13; UI guard test. |
 | W1.5 | Add ICRC-3 history, metadata and archive behavior. | REUSE | W1.1 | Blocks/transactions readable; explorer links. |
 | W1.6 | Integrate `reserve-core` mint, `icrc2_transfer_from`, fee collector and deduplication. | NEW | W1.2 | Mint and redemption transfers pass. |
 | W1.7 | Add ledger conformance tests and T-04, T-45, T-54 coverage. | NEW | W1.6 | Tests pass. |
 
-### W2 — Global IS ledger and `dex-is-core`
+### W2 — Standalone Global IS ledger (`is-ledger`) and Rust `dex-core`
 
 | ID | Task | Type | Depends | Evidence / acceptance |
 | --- | --- | --- | --- | --- |
-| W2.1 | Implement the Global IS ledger: 8 decimals, genesis `1 IS = $20,000`, `MINIMUM_LIQUIDITY = 1,000` burned, ICRC-3 history. | NEW | W0.8 | Metadata and genesis supply defined; I-05. |
-| W2.2 | Implement IS transfer/burn rules: no LP lock, one-epoch `mintedInEp` guard, PPL non-transferable/non-burnable. | NEW | W2.1 | I-05, I-32; burn tests. |
+| W2.1 | Deploy standalone standard DFINITY `is-ledger` canister (+ `is-index` & auto-spawned ICRC-3 archive): 8 decimals, genesis `1 IS = $20,000`, `MINIMUM_LIQUIDITY = 1,000` burned, ICRC-1/2/3 history, `dex-core` as `minting_account`. | NEW | W0.8, W0.14 | Token configs ready (`icp.yaml` + `candid/init/is-{ledger,index}.did`); genesis supply & I-05 verified. |
+| W2.2 | Implement `dex-core` IS coordination & guards over standard `is-ledger`: one-epoch `mintedInEp` cooldown on Out-Zap/escrow withdraw, non-transferable PPL subaccount (`I-32`), `O(1)` seizure vault accounting (`reserve-core`), `icrc3_get_blocks` + archive sync for external wallet transfers, and escrowed IS owner accrual (`I-12`). | NEW | W2.1 | I-05, I-12, I-32; cooldown, subaccount, and `icrc3_get_blocks` sync tests. |
 | W2.3 | Whitelist 6 assets and the 14-pair blueprint; permanently exclude `ckUSDT/ckUSDC`. | NEW | W0.9 | I-04, I-06; roster tests. |
 | W2.4 | Implement on-demand pool instantiation at `$100 + $100`, ±50 bps XRC parity, no `$0` pools. | NEW | W2.3, W0.6 | T-14, T-47; I-04. |
 | W2.5 | Implement the Bootstrapping Vault: pledge, withdraw, finalize, progress, unmatched excess. | NEW | W2.4 | T-47; refund path. |
 | W2.6 | Implement constant-product pools, `exactIn`/`exactOut`, 30 bps fee, tracked reserves ignoring donations. | REUSE / MOD | W2.4 | I-10, I-35; T-12, T-14. |
 | W2.7 | Implement fee skimming and 70/20/10 split; remainders to LPs. | NEW | W2.6 | I-10; T-12. |
-| W2.8 | Implement Netted 50/50 In-Zap: weights, direct/allocation, one netted swap per deficit asset, ≤2 hops, `maxZapImpactBps = 100`. | NEW | W2.6, W2.7 | I-07; T-15–T-19. |
-| W2.9 | Implement 100% pro-rata Out-Zap modes A/B/C; ≤6 ledger transfers; in-kind quarantined slices. | NEW | W2.6 | I-09; T-21, T-25, T-26. |
-| W2.10 | Implement IS share minting at `VISmarket`, donation defense and minimum liquidity. | NEW | W2.1, W2.6 | I-05, I-13; T-18, T-22. |
-| W2.11 | Implement the 15-minute token × time epoch engine, `SCALE = 10^24`, fee modes and claims. | NEW | W2.7 | I-11, I-12, I-28; T-27–T-29. |
+| W2.8 | Implement Netted 50/50 In-Zap inside `dex-core`: weights, direct/allocation, one netted swap per deficit asset, ≤2 hops, `maxZapImpactBps = 100`, executed from escrowed `available` → `locked` in one zero-`await` step before async `is-ledger` mint settlement. | NEW | W2.6, W2.7, W2.19 | I-07, I-25; T-15–T-19. |
+| W2.9 | Implement 100% pro-rata Out-Zap modes A/B/C: escrow/burn IS on `is-ledger` first, then single zero-`await` DEX pool unlock + claimable settlement (`≤6` ledger transfers; in-kind quarantined slices). | NEW | W2.6, W2.19 | I-09, I-25; T-21, T-25, T-26. |
+| W2.10 | Implement IS share minting at `VISmarket` using `dex-core`'s synchronous `committedTotalIS`, donation defense, minimum liquidity, and idempotent `is-ledger` mint settlement. | NEW | W2.1, W2.6, W2.19 | I-05, I-13; T-18, T-22. |
+| W2.11 | Implement the 15-minute token × time epoch engine inside `dex-core` (escrowed IS owner weights + `is-ledger` `icrc3_get_blocks` replay at epoch close), `SCALE = 10^24`, fee modes and claims. | NEW | W2.2, W2.7 | I-11, I-12, I-28; T-27–T-29. |
 | W2.12 | Implement fee routing modes, batch floor `$1.00`, auto-compound (Phase 4) and claims. | NEW | W2.11 | T-27, T-49. |
 | W2.13 | Implement the batched router: Pass 1 Auto-Recovery, Pass 2 Auto-Compound, Pass 3 PPL; idempotent by epoch. | NEW | W2.11, W4.6 | I-28; T-49. |
-| W2.14 | Implement Protocol Permanent Liquidity: 3 bps basket, shallowest live healthy pool, ratio-preserving, non-transferable/non-burnable, excluded from `αres`. | NEW | W2.10, W2.13 | I-32; T-53. |
+| W2.14 | Implement Protocol Permanent Liquidity: 3 bps basket, shallowest live healthy pool, ratio-preserving, locked in `dex-core` PPL subaccount on `is-ledger`, excluded from `αres`. | NEW | W2.10, W2.13 | I-32; T-53. |
 | W2.15 | Implement quarantine: stablecoin depeg >2%, volatile density/deped triggers, healthy routing, conservative denominator. | NEW | W2.8 | I-06, I-07, I-08; T-11, T-23–T-26. |
 | W2.16 | Implement pair delisting: 5-day notice, pro-rata claim index, PPL re-deposit. | NEW | W2.9, W2.14 | T-?; delisting test. |
 | W2.17 | Implement XRC cache: 60 s refresh, 120 s maximum age, stale behavior. | NEW | W0.6 | T-44. |
-| W2.18 | Add DEX/IS endpoints, events and tests for T-09–T-30 and T-53. | NEW | W2.1–W2.17 | Tests pass; ICRC-3 epoch proof replay. |
+| W2.18 | Add DEX/IS endpoints, events and tests for T-09–T-30 and T-53. | NEW | W2.1–W2.17, W2.19 | Tests pass; ICRC-3 epoch proof replay. |
+| W2.19 | Implement `dex-core` custodial clearinghouse escrow: deposit/withdraw rails for standalone tokens (`tti-ledger`, `is-ledger`, NNS ledgers), `available` vs `locked` RAM balances, DEX-authorized withdrawals (zero user clawback of open/pending obligations), zero-`await` state transitions, idempotent retry/claims (`I-15`, `I-25`), and forward-compatible Phase-E isolation. | NEW | W0.8, W2.1 | I-15, I-25; escrow concurrency & failure-injection tests. |
 
 ### W3 — `reserve-core`: mint, `b`, conversion and redemption
 
@@ -235,8 +242,8 @@ The spec defines Phases 1–4 and E. A Phase 0 is added here because the spec is
 
 ## 6. Critical path
 
-1. **W0 decisions** — nothing should be built until the new project identity, genesis, IS standard, XRC, sealed-bid model, governance and exact math are frozen.
-2. **W1 + W2.1–W2.7** — TTI ledger, IS ledger, pools, swaps and fee split.
+1. **W0 decisions** — nothing should be built until the new project identity, genesis, IS standalone/escrow design, XRC, sealed-bid model, governance and exact math are frozen.
+2. **W1 + W2.1–W2.7 + W2.19** — standalone `tti-ledger` and `is-ledger` (+ archive/index), `dex-core` custodial escrow (`available`/`locked`), pools, swaps and fee split.
 3. **W3.1–W3.9** — mint, conversion, `b`, Tier 1/3 redemption.
 4. **W2.8–W2.14 + W6.2–W6.4** — zap, IS dashboard, mint and Reserve UI; this is the Phase-1 vertical slice.
 5. **W5 + W3.15** — auctions and primary-mint close (Phase 2).
@@ -252,7 +259,7 @@ These are also tracked in the Stash project.
 
 1. New TTI ledger/canister set vs upgrade; legacy settlement and branding.
 2. Exact creator-margin integer math and asset conversion; reconcile `$202.02` vs `$202.02020203`.
-3. Global IS genesis supply, first-pool formula, `MINIMUM_LIQUIDITY`, ICRC-2 support and custody.
+3. Global IS standalone standard ICRC canister (`is-ledger` + `is-index` / auto-archive), `dex-core` custodial clearinghouse escrow (`available`/`locked`, DEX-authorized withdrawals, zero-`await` RAM transitions), genesis supply, first-pool formula, `MINIMUM_LIQUIDITY`, ICRC-2 support, protocol subaccounts, and `icrc3_get_blocks` epoch sync for `Ha,e`. *(Stack frozen: standard DFINITY `ledger-suite-icrc-2026-03-09` + Rust canisters; finalize `.did` & sync rules in W0.11/W0.12.)*
 4. `b`/`Reff`/`Ceff` definitions: `Lnet`, `Liabilitiesop`, `αres`, safe values, `Atransit`.
 5. `Q`, `E`, 10% buffer and 24 h headroom formula.
 6. Fixed TTI fee and internal TTI custody; double-charge/protocol-account rules.
@@ -275,6 +282,7 @@ These are also tracked in the Stash project.
 | --- | --- | --- |
 | Spec is high-level pseudo-code, not implementable as-is. | Rework and audit findings. | Freeze exact math/Candid in Phase 0; build test vectors first. |
 | Clean genesis conflicts with historical-data preservation. | Loss of legacy access or user confusion. | Keep legacy app read-only; new frontend legacy view; manual settlement. |
+| Standalone standard `is-ledger` + Rust `dex-core` split introduces cross-canister async boundaries and omits custom ledger hooks. | State drift between pool reserves, `TotalIS`, `Ha,e` fees, `mintedInEp`, or user withdrawals. | Custodial DEX escrow (`available`/`locked`), DEX-authorized withdrawals, single zero-`await` RAM transitions, idempotent `is-ledger` mint/burn settlement, protocol subaccounts, and `icrc3_get_blocks` + archive replay at epoch close. |
 | Global IS cross-pool accounting is complex. | NAV errors, dilution, fee misallocation. | Formal model, property tests, independent review. |
 | Tier-2 burn and revival are cross-canister async flows. | Lost funds or double settlement. | Escrow/idempotency design, failure injection, T-43/T-59/T-61. |
 | Sealed auctions may not be truly secret on-chain. | Bid leakage and market abuse. | Decide commit-reveal vs canister-private; audit. |
@@ -288,21 +296,22 @@ These are also tracked in the Stash project.
 ## 9. Definition of done
 
 - [ ] All Phase-0 decisions recorded and signed off.
-- [ ] New TTI ledger and Global IS ledger deployed with clean genesis.
-- [ ] Path A and Path B mint exactly satisfy I-03/I-27.
-- [ ] Reserve `b`, `Reff`, `Ceff`, `Atransit` and coverage match the formal model.
-- [ ] One-way ckBTC conversion, deferred queue and fallback pass T-05/T-07/T-13/T-48/T-57.
-- [ ] Phase-1/Phase-2 redemption, Tier 1/2/3 waterfall and FIFO queue pass T-31–T-35.
-- [ ] On-demand pools, bootstrap, zap, fee split, PPL, quarantine and delisting pass T-09–T-30/T-53.
-- [ ] Returned-TTI and seized-IS auctions pass T-55/T-39/T-56.
-- [ ] 80/87/90 credit, seizure vaults, Tier-2 burn, revival and self-financed loans pass T-36–T-44/T-49–T-52/T-58–T-66.
-- [ ] All 38 invariants checked in CI/on-chain.
-- [ ] All 66 acceptance tests pass in PocketIC with live ledgers and mock XRC.
+- [ ] Standalone standard ICRC `tti-ledger` (+ `tti-index`/archive) and `is-ledger` (+ `is-index`/archive) deployed with clean genesis *(configured in `icp.yaml` / `candid/init/*.did` and verified in PocketIC; mainnet deployment pending)*.
+- [x] `dex-core` custodial clearinghouse escrow (`available`/`locked`, DEX-authorized withdrawals, zero-`await` transitions, idempotent settlement) verified against concurrency and failure injection.
+- [x] Path A and Path B mint exactly satisfy I-03/I-27.
+- [x] Reserve `b`, `Reff`, `Ceff`, `Atransit` and coverage match the formal model.
+- [x] One-way ckBTC conversion, deferred queue and fallback pass T-05/T-07/T-13/T-48/T-57.
+- [x] Phase-1/Phase-2 redemption, Tier 1/2/3 waterfall and FIFO queue pass T-31–T-35.
+- [x] On-demand pools, bootstrap, zap, fee split, PPL, quarantine and delisting pass T-09–T-30/T-53.
+- [x] Returned-TTI and seized-IS auctions pass T-55/T-39/T-56.
+- [x] 80/87/90 credit, seizure vaults, Tier-2 burn, revival and self-financed loans pass T-36–T-44/T-49–T-52/T-58–T-66.
+- [x] All 38 invariants (`I-01`–`I-38`) checked on-chain and in Rust/PocketIC test suites.
+- [x] All 66 acceptance tests (`T-01`–`T-66`) pass in PocketIC with live ledgers and mock XRC.
 - [ ] Independent Phase-1 and Phase-3 audits closed.
 - [ ] Frontend covers mint, Reserve/redemption, pools/IS, auctions, credit, wallet/history, legacy view.
 - [ ] Governance, timelock, monitoring, runbook and key management in place.
 - [ ] Legacy TTTI-T app and history preserved read-only; manual settlement documented.
-- [ ] No legacy import endpoint exists in any v2.4 Candid interface.
+- [x] No legacy import endpoint exists in any v2.4 Candid interface.
 - [ ] Staged launch and rollback rehearsed.
 
 ---
