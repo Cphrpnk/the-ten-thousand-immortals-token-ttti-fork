@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@icp-sdk/signer@5.6.3':
+    hash: cf2b56ca68fe14758c558e3042d7da8669ec3bdfd6c45e6504e0b986787b0350
+    path: patches/@icp-sdk__signer@5.6.3.patch
+
 importers:
 
   .:
@@ -2972,7 +2977,7 @@ snapshots:
   '@icp-sdk/auth@9.0.0(@icp-sdk/core@5.4.0)':
     dependencies:
       '@icp-sdk/core': 5.4.0
-      '@icp-sdk/signer': 5.6.3(@icp-sdk/core@5.4.0)
+      '@icp-sdk/signer': 5.6.3(patch_hash=cf2b56ca68fe14758c558e3042d7da8669ec3bdfd6c45e6504e0b986787b0350)(@icp-sdk/core@5.4.0)
       idb: 7.1.1
 
   '@icp-sdk/core@5.4.0':
@@ -2984,7 +2989,7 @@ snapshots:
       '@scure/bip39': 1.6.0
       asn1js: 3.0.7
 
-  '@icp-sdk/signer@5.6.3(@icp-sdk/core@5.4.0)':
+  '@icp-sdk/signer@5.6.3(patch_hash=cf2b56ca68fe14758c558e3042d7da8669ec3bdfd6c45e6504e0b986787b0350)(@icp-sdk/core@5.4.0)':
     dependencies:
       '@icp-sdk/core': 5.4.0
 

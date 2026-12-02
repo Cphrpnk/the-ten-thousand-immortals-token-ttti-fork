@@ -18,7 +18,8 @@
     "network:start": "icp network start -d",
     "network:stop": "icp network stop",
     "deploy:local": "icp deploy",
-    "deploy:ic": "icp deploy -e ic"
+    "deploy:ic": "icp deploy -e ic",
+    "test:pocketic": "node tests/pocketic/run-all.mjs"
   },
   "devDependencies": {
     "@dfinity/pic": "^0.23.0",

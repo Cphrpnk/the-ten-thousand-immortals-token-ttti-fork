@@ -1,0 +1,111 @@
+diff --git a/lib/esm/web/heartbeat/client.js b/lib/esm/web/heartbeat/client.js
+index ccdfc15453569df4b111e993bfb0a9014fc55a57..679c3d8679b55d4b06bec983665548a7cecddf7e 100644
+--- a/lib/esm/web/heartbeat/client.js
++++ b/lib/esm/web/heartbeat/client.js
+@@ -22,6 +22,12 @@ export class HeartbeatClient {
+             pending.push(id);
+             return id;
+         };
++        const abort = () => {
++            listener();
++            clearInterval(interval);
++            clearTimeout(timeout);
++            this.#options.onEstablishTimeout();
++        };
+         // Establish communication channel if a response is received for any pending id
+         const listener = this.#receiveStatusResponse(response => {
+             if ('result' in response.data &&
+@@ -37,16 +43,20 @@ export class HeartbeatClient {
+             }
+         });
+         // Init timeout
+-        const timeout = setTimeout(() => {
+-            listener();
+-            clearInterval(interval);
+-            this.#options.onEstablishTimeout();
+-        }, this.#options.establishTimeout);
++        const timeout = setTimeout(abort, this.#options.establishTimeout);
+         // Start sending requests
+-        const interval = setInterval(() => this.#sendStatusRequest(create()), this.#options.statusPollingRate);
++        const interval = setInterval(() => {
++            if (this.#options.signerWindow.closed) {
++                abort();
++                return;
++            }
++            this.#sendStatusRequest(create());
++        }, this.#options.statusPollingRate);
+     }
+     #maintain(origin, status) {
+         let timeout;
++        let pollTimeout;
++        let disconnected = false;
+         let pending = [];
+         // Consume a pending entry if it exists
+         const consume = (id) => {
+@@ -61,18 +71,38 @@ export class HeartbeatClient {
+             const id = this.#options.crypto.randomUUID();
+             const time = Date.now();
+             // Cleanup ids outside disconnect window
+-            pending = pending.filter(entry => time - this.#options.disconnectTimeout > entry.time);
++            pending = pending.filter(entry => time - entry.time < this.#options.disconnectTimeout);
+             // Insert and return new id
+             pending.push({ id, time });
+             return id;
+         };
++        const disconnect = () => {
++            if (disconnected) {
++                return;
++            }
++            disconnected = true;
++            clearTimeout(timeout);
++            clearTimeout(pollTimeout);
++            listener();
++            this.#options.onDisconnect();
++        };
++        const scheduleNextPing = () => {
++            clearTimeout(pollTimeout);
++            pollTimeout = setTimeout(() => {
++                if (disconnected) {
++                    return;
++                }
++                if (this.#options.signerWindow.closed) {
++                    disconnect();
++                    return;
++                }
++                this.#sendStatusRequest(create());
++            }, this.#options.statusPollingRate);
++        };
+         // Clear existing timeout (if any) and create a new one
+         const resetTimeout = (status) => {
+             clearTimeout(timeout);
+-            timeout = setTimeout(() => {
+-                listener();
+-                this.#options.onDisconnect();
+-            }, status === 'pending' ? this.#options.pendingTimeout : this.#options.disconnectTimeout);
++            timeout = setTimeout(disconnect, status === 'pending' ? this.#options.pendingTimeout : this.#options.disconnectTimeout);
+         };
+         // Reset disconnect timeout if a response is received to an id within disconnect window
+         const listener = this.#receiveStatusResponse(response => {
+@@ -85,8 +115,8 @@ export class HeartbeatClient {
+                     this.#status = response.data.result;
+                     this.#options.onStatusChange(response.data.result);
+                 }
++                scheduleNextPing();
+             }
+-            setTimeout(() => this.#sendStatusRequest(create()), this.#options.statusPollingRate);
+         });
+         // Init timeout and start sending requests
+         resetTimeout(status);
+diff --git a/lib/esm/web/postMessageTransport.js b/lib/esm/web/postMessageTransport.js
+index 751e6a355f8bb7665520c2ac9eee0a70708073f2..f658fa903960625e9352983b88349b9c6fab0ab6 100644
+--- a/lib/esm/web/postMessageTransport.js
++++ b/lib/esm/web/postMessageTransport.js
+@@ -46,7 +46,7 @@ export class PostMessageTransport {
+             window: globalThis.window,
+             establishTimeout: 120000,
+             pendingTimeout: 300000,
+-            disconnectTimeout: 2000,
++            disconnectTimeout: 30000,
+             statusPollingRate: 300,
+             crypto: globalThis.crypto,
+             manageFocus: true,
