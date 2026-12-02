@@ -9,3 +9,5 @@ dist/
 .icp/cache/
 
 deployed/
+target/
+
