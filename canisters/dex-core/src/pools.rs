@@ -933,6 +933,11 @@ pub fn create_satellite_pool(
     STATE.with(|s| {
         let mut st = s.borrow_mut();
         ensure_not_paused(&st)?;
+        if st.config.phase < ProtocolPhase::Phase4YieldAssets {
+            return Err(ProtocolError::PhaseNotActive(
+                "Satellite pools require Phase 4 Yield & Assets".into(),
+            ));
+        }
         if token_a == token_b {
             return Err(ProtocolError::InvalidInput("tokens must differ".into()));
         }
