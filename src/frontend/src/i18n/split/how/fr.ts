@@ -7,10 +7,10 @@ const fr: typeof en = {
   walletText: "Ouvrez votre portefeuille.",
   icpTitle: "Payer",
   icpText:
-    "Payez en ICP, ckBTC, ckETH, ckUSDC ou ckUSDT, ou par dépôt BTC ou Ethereum, à partir de 1 USD.",
+    "Payez en ICP, ckBTC, ckETH, ckUSDC ou ckUSDT, à partir de 0,0001 TTI.",
   buyTitle: "Minter du TTI",
   buyText:
-    "Un bouton : 10 000 USD par TTI vont à la réserve, une part va au marché, et vos TTI arrivent.",
+    "Le chemin A met les TTI en pool et vous donne de l'IS. Le chemin B envoie les TTI dans votre portefeuille et met en pool une paire non-TTI distincte.",
 };
 
 export default fr;

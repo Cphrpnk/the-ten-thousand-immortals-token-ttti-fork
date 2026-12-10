@@ -1908,7 +1908,7 @@ export function useSatelliteSwapMutation() {
 }
 
 export function useV24LedgerBlocks(
-  assetKey: "TTI" | "IS",
+  assetKey: V24AssetKey,
   requests: Array<GetBlocksArgs>,
 ) {
   const { config, getLedgerActor } = useV24();
@@ -1929,7 +1929,7 @@ export function useV24LedgerBlocks(
   });
 }
 
-export function useV24LedgerTipCertificate(assetKey: "TTI" | "IS") {
+export function useV24LedgerTipCertificate(assetKey: V24AssetKey) {
   const { config, getLedgerActor } = useV24();
   const ledgerId = config ? resolveLedgerId(config, assetKey) : undefined;
 

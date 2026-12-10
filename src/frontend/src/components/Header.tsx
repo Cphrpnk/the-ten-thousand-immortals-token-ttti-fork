@@ -1,12 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowLeftRight,
   BookOpen,
   ChevronDown,
   Coins,
   Droplets,
   Gavel,
   History,
+  Home,
   Landmark,
   LogIn,
   LogOut,
@@ -76,6 +78,18 @@ const SECONDARY_NAV: Array<NavItem> = [
     ocid: "header.loans_link",
   },
   {
+    to: "/auction",
+    labelKey: "navAuction",
+    icon: Gavel,
+    ocid: "header.auction_link",
+  },
+  {
+    to: "/transfer",
+    labelKey: "navTransfer",
+    icon: ArrowLeftRight,
+    ocid: "header.transfer_link",
+  },
+  {
     to: "/history",
     labelKey: "navHistory",
     icon: History,
@@ -118,9 +132,6 @@ export function Header() {
   const govPrincipal = v24Health?.dex?.governance?.toText();
   const isAdmin = Boolean(
     v24Principal && govPrincipal && v24Principal.toText() === govPrincipal,
-  );
-  const mintEnded = Boolean(
-    v24Health?.dex && !("Phase1Launch" in v24Health.dex.phase),
   );
   const navItems =
     isAdmin || v24Config?.isLocal
@@ -181,6 +192,23 @@ export function Header() {
           </span>
         </Link>
 
+        <nav
+          aria-label={t.mainNav}
+          className="hidden items-center gap-5 xl:flex"
+        >
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: item.exact ?? false }}
+              className="text-sm font-medium text-muted-foreground transition-smooth hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[status=active]:text-primary"
+              data-ocid={`desktop_${item.ocid}`}
+            >
+              {t[item.labelKey]}
+            </Link>
+          ))}
+        </nav>
+
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <LanguagePicker className="hidden xl:flex" ocid="header.language" />
           <CurrencyPicker className="hidden xl:flex" ocid="header.currency" />
@@ -234,6 +262,16 @@ export function Header() {
                 className="flex flex-col gap-1 px-4 pt-5"
                 aria-label={t.mobileNav}
               >
+                <SheetClose asChild>
+                  <Link
+                    to="/"
+                    className={mobileLinkClass}
+                    data-ocid="mobile_header.home_link"
+                  >
+                    <Home className="h-4 w-4" />
+                    {t.navHome}
+                  </Link>
+                </SheetClose>
                 <Collapsible
                   open={walletMenuOpen}
                   onOpenChange={setWalletMenuOpen}
@@ -301,31 +339,18 @@ export function Header() {
                     {t.navFaucet}
                   </button>
                 )}
-                {mintEnded ? (
-                  <SheetClose asChild>
-                    <Link
-                      to="/auction"
-                      className={mobileLinkClass}
-                      data-ocid="mobile_header.auction_link"
-                    >
-                      <Gavel className="h-4 w-4" />
-                      {t.navAuction}
-                    </Link>
-                  </SheetClose>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      startBuy();
-                    }}
-                    className={`${mobileLinkClass} w-full text-left`}
-                    data-ocid="header.mobile_buy_ttti_button"
-                  >
-                    <Coins className="h-4 w-4" />
-                    {setupText.buyTtti}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    startBuy();
+                  }}
+                  className={`${mobileLinkClass} w-full text-left`}
+                  data-ocid="header.mobile_buy_ttti_button"
+                >
+                  <Coins className="h-4 w-4" />
+                  {setupText.buyTtti}
+                </button>
                 {navItems.map((item) => (
                   <SheetClose asChild key={item.to}>
                     <Link

@@ -11,13 +11,13 @@ const fr: typeof en = {
   ruleAnyHolder:
     "La réserve de garantie est commune à tous les détenteurs. N'importe quel détenteur peut céder des TTI contre la garantie, y compris celui qui n'a jamais minté.",
   ruleMintLock:
-    "Au mint, une part variable m des TTI est mise en pool et verrouillée au nom du minteur. Le relais la libère au plus tard après 3 mois.",
+    "Il n'y a aucun verrouillage de liquidité. Le chemin A met en pool les TTI mintés avec l'actif apparié ; le chemin B envoie les TTI dans le portefeuille du minteur.",
   ruleMintChoice:
-    "Avant de payer, le minteur choisit de mettre le reste (1 − m) en pool (choix A) ou de le garder dans le portefeuille (choix B).",
+    "Le chemin A donne au minteur de l'IS pour la position poolée. Le chemin B met en pool une paire non-TTI distincte et donne de l'IS pour cette paire.",
   ruleMintReserve:
     "La réserve de garantie reçoit 10 000 USD par TTI minté, quel que soit le choix. Elle est calculée en USD et détenue dans le jeton payé (ICP, ckBTC, ckETH, ckUSDC ou ckUSDT), sans conversion.",
   redeemHeldNote:
-    "Tout TTI détenu peut être cédé contre la garantie jusqu'à 10 000 USD depuis la réserve de garantie, y compris le TTI gardé dans le portefeuille au choix B.",
+    "Tout TTI détenu peut être cédé contre la garantie jusqu'à 10 000 USD depuis la réserve de garantie, y compris les TTI détenus dans le portefeuille.",
   signInPrompt: "Connectez-vous pour céder des TTI contre la garantie.",
   loadError: "Vos cessions n'ont pas pu être chargées.",
   retryButton: "Réessayer",

@@ -6,11 +6,10 @@ const es: typeof en = {
   walletTitle: "Su wallet",
   walletText: "Abra su wallet.",
   icpTitle: "Pagar",
-  icpText:
-    "Pague en ICP, ckBTC, ckETH, ckUSDC o ckUSDT, o mediante un depósito de BTC o Ethereum, desde 1 USD.",
+  icpText: "Pague con ICP, ckBTC, ckETH, ckUSDC o ckUSDT, desde 0,0001 TTI.",
   buyTitle: "Acuñar TTI",
   buyText:
-    "Un botón: 10.000 USD por TTI van a la reserva, una parte va al mercado, y sus TTI llegan.",
+    "La ruta A pone los TTI en pool y le da IS. La ruta B envía los TTI a su billetera y pone en pool un par no-TTI separado.",
 };
 
 export default es;

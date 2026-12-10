@@ -16,7 +16,7 @@ const es: typeof en = {
   poolText1:
     "Para vender un solo coche, basta con poner un anuncio clasificado. Pero para llevar un concesionario donde cualquiera pueda entrar y negociar al instante, hacen falta tanto existencias como dinero en la caja. Eso es el pool de liquidez de TTI: un mercado compartido que contiene tanto TTI como tokens de pago (como ckUSDC o ckBTC).",
   poolText2:
-    'Como el pool necesita ambos lados para funcionar, el contrato exige "skin in the game" (implicación propia). En cada acuñación, una parte obligatoria de sus TTI recién acuñados y de su contrapartida en dólares se bloquea en el pool a su nombre (hasta 3 meses) para garantizar que el mercado tenga siempre profundidad. Para el resto de sus tokens, la elección es suya: aportar más liquidez para ganar comisiones o guardarlos en reserva en su wallet.',
+    "La ruta A añade sus TTI recién acuñados y su contrapartida en dólares al pool TTI/activo en su nombre, sin bloqueo. La ruta B envía los TTI a su billetera y pone en pool un par no-TTI separado. Puede retirar la posición en pool según las reglas del pool.",
   factsTitle: "Los hechos",
   factMaxSupply: "Suministro máximo: 10,000 TTI",
   factDecimals: "8 decimales",

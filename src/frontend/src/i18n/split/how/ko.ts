@@ -7,10 +7,10 @@ const ko: typeof en = {
   walletText: "지갑을 여세요.",
   icpTitle: "결제",
   icpText:
-    "ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT로, 또는 BTC나 Ethereum 입금으로 1 USD부터 결제하세요.",
+    "ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT로 결제합니다. 최소 0.0001 TTI입니다.",
   buyTitle: "TTI 발행",
   buyText:
-    "버튼 하나: TTI당 10,000 USD는 준비금으로, 일부는 시장으로 가고, 귀하의 TTI가 도착합니다.",
+    "경로 A는 TTI를 풀에 넣고 IS를 지급합니다. 경로 B는 TTI를 지갑으로 보내고 별도의 비-TTI 페어를 풀에 넣습니다.",
 };
 
 export default ko;
