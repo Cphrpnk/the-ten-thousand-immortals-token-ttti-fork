@@ -70,8 +70,8 @@ function useInvalidateReview() {
 
 /**
  * DEX lot 4 review kinds, both ICP sends of the protocol fees:
- * DC = converted fees sent to the cycles reserve (id = DC send n, memo TTTI-DC-<n>);
- * DL = an LP bonus claim paid to the LP (id = claim n, memo TTTI-DL-<n>).
+ * DC = converted fees sent to the cycles reserve (id = DC send n, memo TTI-DC-<n>);
+ * DL = an LP bonus claim paid to the LP (id = claim n, memo TTI-DL-<n>).
  * Arrived records the block; Not arrived opens a new attempt; no manual refund.
  */
 export const PROTOCOL_FEE_REVIEW_KINDS: ReadonlyArray<TransferKind> = [

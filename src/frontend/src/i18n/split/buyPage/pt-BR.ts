@@ -7,9 +7,9 @@ const ptBR: typeof en = {
   shownAs: (symbol: string) => `Exibido como ${symbol} nas carteiras.`,
   ackReadFirst: "Li a seção “Leia isto primeiro” do whitepaper.",
   ackNoRights:
-    "Entendo que o TTTI não tem nenhum uso nem valor intrínseco. O único direito que tenho é o direito de ceder TTTI contra a garantia: posso devolver TTTI-T ao contrato e receber o menor valor entre 10.000 USD por TTTI-T e a parte proporcional da reserva de garantia, sem promessa de valor.",
+    "Entendo que o TTI não tem nenhum uso nem valor intrínseco. O único direito que tenho é o direito de ceder TTI contra a garantia: posso devolver TTI ao contrato e receber o menor valor entre 10.000 USD por TTI e a parte proporcional da reserva de garantia, sem promessa de valor.",
   ackPriceZero:
-    "Entendo que seu preço pode cair a zero e que nada lhe promete um valor. 10.000 USD por TTTI-T mintado são calculados em USD e ficam no token pago (ICP, ckBTC, ckETH, ckUSDC ou ckUSDT) na reserva de garantia, sem conversão, e qualquer detentor pode devolver TTTI-T ao contrato conforme as regras de cessão. Qualquer detentor sempre pode ceder 1 TTTI-T contra a garantia por no máximo 10.000 USD: o menor entre 10.000 USD e sua parte da reserva.",
+    "Entendo que seu preço pode cair a zero e que nada lhe promete um valor. 10.000 USD por TTI mintado são calculados em USD e ficam no token pago (ICP, ckBTC, ckETH, ckUSDC ou ckUSDT) na reserva de garantia, sem conversão, e qualquer detentor pode devolver TTI ao contrato conforme as regras de cessão. Qualquer detentor sempre pode ceder 1 TTI contra a garantia por no máximo 10.000 USD: o menor entre 10.000 USD e sua parte da reserva.",
   ackIcpCreator:
     "A cunhagem custa (10.000 USD + a liquidez que aporto) × q dividido por 0,99, em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT. 10.000 USD × q vão para a reserva de garantia, 1 % do valor que pago vai para o criador, e o restante é a liquidez que aporto, que continua sendo minha na minha posição.",
   ackNoProfit:
@@ -19,7 +19,7 @@ const ptBR: typeof en = {
   ackLegend: "Exigido antes da sua primeira compra.",
   wtTitle: "Termos da carteira",
   wtDescription:
-    "Leia os seis pontos abaixo, marque a caixa e aceite. Isto é solicitado uma única vez e é necessário para fazer um mint ou ceder TTTI contra a garantia.",
+    "Leia os seis pontos abaixo, marque a caixa e aceite. Isto é solicitado uma única vez e é necessário para fazer um mint ou ceder TTI contra a garantia.",
   wtAcceptLabel: "Li e aceito estes termos",
   wtAcceptButton: "Aceitar os termos",
   wtBannerText: "Os termos da carteira ainda não foram aceitos.",
@@ -67,13 +67,13 @@ const ptBR: typeof en = {
   buyWith: (symbol: string) => `Cunhar com ${symbol}`,
   received: (amount: string, display: string) =>
     `Você recebeu ${amount} ${display}`,
-  buyTtti: "Cunhar TTTI-T",
+  buyTtti: "Cunhar TTI",
   buyHeading: "Cunhar",
   mintInfoToggle: "O que é buy-to-mint?",
   mintInfoBody1:
-    "Um TTTI-T só é criado quando alguém paga em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT pela cotação exibida. A liquidez que quem cunha aporta continua sendo sua, na sua própria posição do pool. Ninguém, nem mesmo o administrador, pode criar TTTI-T de outra forma.",
+    "Um TTI só é criado quando alguém paga em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT pela cotação exibida. A liquidez que quem cunha aporta continua sendo sua, na sua própria posição do pool. Ninguém, nem mesmo o administrador, pode criar TTI de outra forma.",
   mintInfoBody2:
-    "Um bitcoin só passa a existir quando um minerador gasta um recurso real: energia e hardware. Um TTTI-T só passa a existir quando alguém traz um token real. Dos dois lados, esse é o compromisso real (skin in the game).",
+    "Um bitcoin só passa a existir quando um minerador gasta um recurso real: energia e hardware. Um TTI só passa a existir quando alguém traz um token real. Dos dois lados, esse é o compromisso real (skin in the game).",
   walletPlug: "Plug",
   walletBuiltIn: "Carteira integrada",
   balanceLabel: (symbol: string) => `Saldo de ${symbol}`,

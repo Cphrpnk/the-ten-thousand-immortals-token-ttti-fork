@@ -24,7 +24,7 @@ export function poolKey(poolId: bigint | null): string {
 
 /**
  * Mint price preview (public query): cost per 100 USD for the mint and the
- * prepaid redemption, price per TTTI-T, minimums and the per-token figures.
+ * prepaid redemption, price per TTI, minimums and the per-token figures.
  */
 export function useMintPricePreview() {
   const { actor, isFetching } = useActor();
@@ -43,7 +43,7 @@ export function useMintPricePreview() {
 }
 
 /**
- * TTTI-T received for a total payment in a pay token and a remainder choice
+ * TTI received for a total payment in a pay token and a remainder choice
  * (public query). Disabled without a positive amount.
  */
 export function useMintAmountForPayment(
@@ -86,7 +86,7 @@ export function useMintAmountForPayment(
 }
 
 /**
- * Total payment in a pay token for a TTTI-T quantity in base units and a
+ * Total payment in a pay token for a TTI quantity in base units and a
  * remainder choice (public query). Disabled without a positive quantity.
  */
 export function usePayAmountForTtti(

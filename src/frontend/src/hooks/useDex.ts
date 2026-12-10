@@ -291,7 +291,7 @@ export function useDexPools() {
 }
 
 /**
- * Public: consolidated TTTI-T price in USD (weighted by pool depth) with the
+ * Public: consolidated TTI price in USD (weighted by pool depth) with the
  * hourly and 24 h averages and their sample counts.
  */
 export function useConsolidatedTttiPrice() {
@@ -324,7 +324,7 @@ export function usePoolCapRatio() {
   });
 }
 
-/** Public: spread of every TTTI-T pool versus the consolidated price. */
+/** Public: spread of every TTI pool versus the consolidated price. */
 export function usePoolSpreads() {
   const { actor, isFetching } = useActor();
   return useQuery<PoolSpreadReport>({
@@ -516,7 +516,7 @@ export function useRequestPair(owner: Principal | null | undefined) {
 /**
  * DD deposit: approve `amount` plus the token's ledger fee to the contract on
  * that token's ledger (15-minute expiry), signed by the wallet that holds
- * `owner` (TTTI-T through this canister's own ledger), then depositToDex.
+ * `owner` (TTI through this canister's own ledger), then depositToDex.
  */
 export function useDepositToDex(owner: Principal | null | undefined) {
   const { actor } = useActor();
@@ -551,7 +551,7 @@ export function useDepositToDex(owner: Principal | null | undefined) {
 
 /**
  * ICRC-2 approval of `amount` plus the token's ledger fee to `spender`
- * (15-minute expiry). TTTI-T goes through this canister's own ledger; every
+ * (15-minute expiry). TTI goes through this canister's own ledger; every
  * other token is signed by the wallet that holds the account. Resolves to
  * null on success, or the failure message.
  */
@@ -805,7 +805,7 @@ export function usePoolReferencePrices(pools: PoolView[]) {
   return { forPool };
 }
 
-/** Admin: last reading of each ICPSwap TTTI-T pair (price, or failed step, or not read yet). */
+/** Admin: last reading of each ICPSwap TTI pair (price, or failed step, or not read yet). */
 export function useReferenceReadings() {
   const { actor, isFetching } = useActor();
   return useQuery<Array<ReferenceReadingEntry>>({
@@ -818,7 +818,7 @@ export function useReferenceReadings() {
   });
 }
 
-/** Reads the ICPSwap TTTI-T pairs again; resolves to the number of readable pairs. */
+/** Reads the ICPSwap TTI pairs again; resolves to the number of readable pairs. */
 export function useRefreshReferenceSources() {
   const { actor } = useActor();
   const queryClient = useQueryClient();
@@ -1250,7 +1250,7 @@ export function useProtocolLiquidity() {
 }
 
 /**
- * The caller's ICP bonus: claimable, claimed, weights of locked TTTI-T-pair
+ * The caller's ICP bonus: claimable, claimed, weights of locked TTI-pair
  * positions and claims. Pass the signed-in principal text, or undefined.
  */
 export function useMyLpBonus(principalText: string | undefined) {
@@ -1265,7 +1265,7 @@ export function useMyLpBonus(principalText: string | undefined) {
   });
 }
 
-/** Claims the whole claimable ICP bonus (DL, memo TTTI-DL-<n>). */
+/** Claims the whole claimable ICP bonus (DL, memo TTI-DL-<n>). */
 export function useClaimLpBonus() {
   const { actor } = useActor();
   const queryClient = useQueryClient();

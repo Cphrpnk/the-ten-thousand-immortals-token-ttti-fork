@@ -15,21 +15,21 @@ const fr: typeof en = {
   samples: (count: string) => `${count} échantillons`,
   computedAt: (date: string) => `Calculé le ${date}`,
   noteNoPoolsValue:
-    "Pas de valeur des pools : aucun pool TTTI-T ouvert ou aucun taux valide.",
+    "Pas de valeur des pools : aucun pool TTI ouvert ou aucun taux valide.",
   noteNoCapitalisation: "Aucune capitalisation disponible.",
-  referencePrice: "Prix de référence de la capitalisation par TTTI-T (cible)",
+  referencePrice: "Prix de référence de la capitalisation par TTI (cible)",
   referencePriceNote:
-    "La capitalisation et la valeur des pools sont mesurées avec la cible de 10 000 USD par TTTI-T.",
-  consolidatedInfo: "Prix consolidé par TTTI-T (à titre indicatif)",
+    "La capitalisation et la valeur des pools sont mesurées avec la cible de 10 000 USD par TTI.",
+  consolidatedInfo: "Prix consolidé par TTI (à titre indicatif)",
   noteNoRatio: "Nécessite la valeur des pools et la capitalisation.",
   noteNoAverage: "Aucun échantillon de ratio enregistré pour l'instant.",
   noteLockedDefault:
     "Pas encore de ratio retenu : la part verrouillée est au maximum, 50 %.",
   definitionsToggle: "Définitions",
   defPoolsValue:
-    "Valeur des pools : 2 fois la réserve de contrepartie de chaque pool TTTI-T, aux taux de l'oracle. La valeur des pools est mesurée avec la cible de 10 000 USD par TTTI-T.",
+    "Valeur des pools : 2 fois la réserve de contrepartie de chaque pool TTI, aux taux de l'oracle. La valeur des pools est mesurée avec la cible de 10 000 USD par TTI.",
   defCapitalisation:
-    "Capitalisation : TTTI-T en circulation multiplié par la cible de 10 000 USD par TTTI-T, mesurée au même moment que la valeur des pools. Le prix consolidé est affiché à titre indicatif uniquement.",
+    "Capitalisation : TTI en circulation multiplié par la cible de 10 000 USD par TTI, mesurée au même moment que la valeur des pools. Le prix consolidé est affiché à titre indicatif uniquement.",
   defRatio: "Ratio : valeur des pools divisée par la capitalisation.",
   defLockedShare:
     "Part verrouillée m : déduite du ratio retenu, le plus bas entre le ratio actuel et la moyenne sur 24 h.",

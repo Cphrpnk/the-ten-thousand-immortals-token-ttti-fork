@@ -4,7 +4,7 @@ import { cn } from "../../lib/utils";
 import { FlatTokenIcon } from "../FlatTokenIcon";
 import { payTokenForLedger } from "./valuation";
 
-/** Round token logo: flat TTTI medallion for TTI/TTTI-T, gold soul emblem for IS, brand mark for core pay tokens. */
+/** Round token logo: flat TTI medallion for TTI/TTI, gold soul emblem for IS, brand mark for core pay tokens. */
 export function TokenLogo({
   canisterId,
   symbol,

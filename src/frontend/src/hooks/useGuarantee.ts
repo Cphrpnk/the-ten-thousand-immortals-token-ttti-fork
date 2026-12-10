@@ -64,7 +64,7 @@ export function useReserveView() {
  * Public: the coverage index of the Guarantee reserve, computed by the
  * contract — per-token units and average entry rates, book value at entry
  * rates, current market value, the required amount, coverageBps (absent
- * without circulation) and the current redemption value per TTTI-T. The
+ * without circulation) and the current redemption value per TTI. The
  * frontend only displays these figures. Refreshed every minute.
  */
 export function useReserveCoverage() {
@@ -82,7 +82,7 @@ export function useReserveCoverage() {
 }
 
 /**
- * Quote of the return of `tttiAmount` TTTI-T against the common reserve.
+ * Quote of the return of `tttiAmount` TTI against the common reserve.
  * Rejects with a GuaranteeFailure when the backend refuses; refreshed every
  * minute.
  */
@@ -122,14 +122,14 @@ export function useMyRedemptions() {
 }
 
 export interface RedeemGuaranteeParams {
-  /** TTTI-T to return, in base units. */
+  /** TTI to return, in base units. */
   tttiAmount: bigint;
   /** Total payout in USD e8 shown in the preview; the backend refuses a lower one. */
   expectedPayoutUsdE8: bigint;
 }
 
 /**
- * Return TTTI-T against the common reserve. Resolves with the recorded
+ * Return TTI against the common reserve. Resolves with the recorded
  * redemptions (one per reserve token paid, net of its ledger fee) and the
  * parts left aside because they do not cover their fee; rejects with a GuaranteeFailure
  * when the backend refuses.

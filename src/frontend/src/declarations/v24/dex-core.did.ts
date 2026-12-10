@@ -145,6 +145,12 @@ export interface EscrowBalance {
   available: bigint;
 }
 
+export interface TestIcpFaucetStatus {
+  amount: bigint;
+  claimed_at: Opt<bigint>;
+  can_claim_at: Opt<bigint>;
+}
+
 export type FeeRoutingMode =
   | { ManualClaim: null }
   | { AutoRecoveryThenCompound: null }
@@ -250,6 +256,7 @@ export interface DexCoreService {
     pair: PoolPair,
   ) => Promise<DexResult<[bigint, bigint]>>;
   claim_fee_basket: () => Promise<DexResult<Array<[AssetKind, bigint]>>>;
+  claim_test_icp: () => Promise<DexResult<bigint>>;
   claim_fees_as: (
     targetAsset: AssetKind,
     minOut: bigint,
@@ -274,6 +281,7 @@ export interface DexCoreService {
     pair: PoolPair,
   ) => Promise<DexResult<BootstrapStatusView>>;
   get_asset_registry: () => Promise<Array<AssetRegistryEntry>>;
+  get_test_icp_faucet_status: () => Promise<TestIcpFaucetStatus>;
   get_audit_events: () => Promise<Array<string>>;
   get_auto_compound_position: (
     owner: Principal,
@@ -527,6 +535,11 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     Ok: QuarantineStatus,
     Err: ProtocolError,
   });
+  const TestIcpFaucetStatus = IDL.Record({
+    amount: IDL.Nat,
+    claimed_at: IDL.Opt(IDL.Nat64),
+    can_claim_at: IDL.Opt(IDL.Nat64),
+  });
   const ClientTxKey = IDL.Record({
     caller: IDL.Principal,
     client_created_at_ns: IDL.Nat64,
@@ -664,6 +677,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     claim_creator_fees: IDL.Func([ClientTxKey], [Result_3], []),
     claim_delisted_pool: IDL.Func([PoolPair], [Result_4], []),
     claim_fee_basket: IDL.Func([], [Result_3], []),
+    claim_test_icp: IDL.Func([], [Result], []),
     claim_fees_as: IDL.Func([AssetKind, IDL.Nat], [Result_3], []),
     create_satellite_pool: IDL.Func(
       [IDL.Principal, IDL.Principal],
@@ -680,6 +694,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     execute_pair_delisting: IDL.Func([PoolPair], [Result_2], []),
     finalize_bootstrap_pool: IDL.Func([PoolPair], [Result_5], []),
     get_asset_registry: IDL.Func([], [IDL.Vec(AssetRegistryEntry)], ["query"]),
+    get_test_icp_faucet_status: IDL.Func([], [TestIcpFaucetStatus], ["query"]),
     get_audit_events: IDL.Func([], [IDL.Vec(IDL.Text)], ["query"]),
     get_auto_compound_position: IDL.Func(
       [IDL.Principal],

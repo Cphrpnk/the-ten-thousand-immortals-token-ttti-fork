@@ -10,7 +10,7 @@ import {
   CKUSDT_LEDGER_CANISTER_ID,
 } from "./tokenRegistry";
 
-/** Official index canister of each wallet ledger (TTTI-T: the backend). */
+/** Official index canister of each wallet ledger (TTI: the backend). */
 export const ICP_INDEX_CANISTER_ID = "qhbym-qaaaa-aaaaa-aaafq-cai";
 export const INDEX_BY_LEDGER: Readonly<Record<string, string>> = {
   [ICP_LEDGER_ID]: ICP_INDEX_CANISTER_ID,
@@ -393,7 +393,7 @@ export async function readIcrcIndexCounterparties(
   );
 }
 
-/** Counterparties of `owner` on the TTTI-T ledger (backend index-ng). */
+/** Counterparties of `owner` on the TTI ledger (backend index-ng). */
 export async function readTttiCounterparties(
   backend: Backend,
   ledgerId: string,

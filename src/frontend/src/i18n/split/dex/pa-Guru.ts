@@ -9,7 +9,7 @@ const paGuru: typeof en = {
   statusRemoved: "ਹਟਾਇਆ ਗਿਆ",
   newPairBadge: "ਨਵਾਂ ਜੋੜਾ",
   approvalNotRecommendation: "ਕਿਸੇ ਜੋੜੇ ਦੀ ਮਨਜ਼ੂਰੀ ਕੋਈ ਸਿਫ਼ਾਰਸ਼ ਨਹੀਂ ਹੈ।",
-  tttiPair: "TTTI-T ਜੋੜਾ",
+  tttiPair: "TTI ਜੋੜਾ",
   utilityPair: "ਉਪਯੋਗੀ ਜੋੜਾ",
   feeTier: "ਫੀਸ ਪੱਧਰ",
   feeTierBps5: "0.05%",
@@ -17,18 +17,18 @@ const paGuru: typeof en = {
   feeTierBps100: "1%",
   poolSubaccount: "ਪੂਲ ਸਬ-ਖਾਤਾ",
   minimumLocked: "ਘੱਟੋ-ਘੱਟ ਲਾਕ ਕੀਤੀ ਤਰਲਤਾ",
-  minimumTttiSide: (amount: string) => `TTTI-T ਪਾਸੇ ${amount} TTTI-T`,
+  minimumTttiSide: (amount: string) => `TTI ਪਾਸੇ ${amount} TTI`,
   minimumPerToken: "ਹਰ ਟੋਕਨ ਲਈ ਘੱਟੋ-ਘੱਟ, ਐਡਮਿਨ ਵੱਲੋਂ ਤੈਅ",
   minimumNotSet: "ਅਜੇ ਤੈਅ ਨਹੀਂ",
   firstDepositRule: "ਖਾਲੀ ਪੂਲ ਵਿੱਚ ਪਹਿਲੀ ਜਮ੍ਹਾਂ ਰਕਮ ਦੀ ਕੋਈ ਘੱਟੋ-ਘੱਟ ਹੱਦ ਨਹੀਂ ਹੈ।",
   launchDepthRule: (amount: string) =>
-    `ਸਵੈਪ ਉਦੋਂ ਖੁੱਲ੍ਹਦੇ ਹਨ ਜਦੋਂ TTTI-T ਜੋੜੇ ਦੇ ਪੂਲ ਵਿੱਚ ${amount} USD ਦਾ TTTI-T ਹੋਵੇ (ਪੂਲ ਦੀ ਕੀਮਤ ਉੱਤੇ ਇਸ ਦਾ TTTI-T ਪਾਸਾ, ਜੋ ਓਰੇਕਲ ਦਰ ਉੱਤੇ ਇਸ ਦੇ ਦੂਜੇ ਪਾਸੇ ਦੇ ਬਰਾਬਰ ਹੈ), ਜਾਂ ਜਦੋਂ ਉਪਯੋਗੀ ਜੋੜਾ ${amount} USD ਦੀ ਡੂੰਘਾਈ ਤੱਕ ਪਹੁੰਚੇ (ਦੋਵੇਂ ਪਾਸੇ ਘੰਟਾਵਾਰ ਦਰਾਂ ਨਾਲ ਜੋੜ ਕੇ)। ਇਸ ਹੱਦ ਤੋਂ ਹੇਠਾਂ ਪੂਲ ਭਰਿਆ ਜਾ ਰਿਹਾ ਰਹਿੰਦਾ ਹੈ: ਪੂਲ ਬਣਾਉਣਾ, ਜਮ੍ਹਾਂ, ਲਿਕਵਿਡਿਟੀ ਜੋੜਨਾ, ਖਰੀਦ ਅਤੇ ਮਿੰਟ ਖੁੱਲ੍ਹੇ ਰਹਿੰਦੇ ਹਨ; ਸਿਰਫ਼ ਸਵੈਪ ਬੰਦ ਹੁੰਦੇ ਹਨ।`,
+    `ਸਵੈਪ ਉਦੋਂ ਖੁੱਲ੍ਹਦੇ ਹਨ ਜਦੋਂ TTI ਜੋੜੇ ਦੇ ਪੂਲ ਵਿੱਚ ${amount} USD ਦਾ TTI ਹੋਵੇ (ਪੂਲ ਦੀ ਕੀਮਤ ਉੱਤੇ ਇਸ ਦਾ TTI ਪਾਸਾ, ਜੋ ਓਰੇਕਲ ਦਰ ਉੱਤੇ ਇਸ ਦੇ ਦੂਜੇ ਪਾਸੇ ਦੇ ਬਰਾਬਰ ਹੈ), ਜਾਂ ਜਦੋਂ ਉਪਯੋਗੀ ਜੋੜਾ ${amount} USD ਦੀ ਡੂੰਘਾਈ ਤੱਕ ਪਹੁੰਚੇ (ਦੋਵੇਂ ਪਾਸੇ ਘੰਟਾਵਾਰ ਦਰਾਂ ਨਾਲ ਜੋੜ ਕੇ)। ਇਸ ਹੱਦ ਤੋਂ ਹੇਠਾਂ ਪੂਲ ਭਰਿਆ ਜਾ ਰਿਹਾ ਰਹਿੰਦਾ ਹੈ: ਪੂਲ ਬਣਾਉਣਾ, ਜਮ੍ਹਾਂ, ਲਿਕਵਿਡਿਟੀ ਜੋੜਨਾ, ਖਰੀਦ ਅਤੇ ਮਿੰਟ ਖੁੱਲ੍ਹੇ ਰਹਿੰਦੇ ਹਨ; ਸਿਰਫ਼ ਸਵੈਪ ਬੰਦ ਹੁੰਦੇ ਹਨ।`,
   lockedSharesRule:
     "ਘੱਟੋ-ਘੱਟ ਲਾਕ ਕੀਤੇ ਹਿੱਸੇ, ਜੋ ਪਹਿਲੀ ਜਮ੍ਹਾਂ ਰਕਮ ਸਮੇਂ √(A×B) ਵਜੋਂ ਗਿਣੇ ਜਾਂਦੇ ਹਨ, ਹਮੇਸ਼ਾ ਲਈ ਕੰਟਰੈਕਟ ਦੇ ਹਨ।",
   removedNotice:
     "ਇਹ ਜੋੜਾ ਹਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ। ਸਾਰੀਆਂ ਪੁਜ਼ੀਸ਼ਨਾਂ ਦਾ ਨਿਪਟਾਰਾ ਹੋ ਚੁੱਕਾ ਹੈ। ਸਵੈਪ ਅਤੇ ਜੋੜਨਾ ਬੰਦ ਹਨ।",
   protocolStatement:
-    "ਪ੍ਰੋਟੋਕੋਲ ਕਦੇ ਵੀ ਕੀਮਤ ਨਾਲ ਜੁੜਿਆ ਕੋਈ ਆਰਡਰ ਨਹੀਂ ਦਿੰਦਾ ਅਤੇ ਪੂਲਾਂ ਲਈ ਕੋਈ TTTI-T ਨਹੀਂ ਬਣਾਉਂਦਾ। ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਡੂੰਘਾਈ ਦਾ ਪ੍ਰਬੰਧ ਹੈ: ਪ੍ਰੋਟੋਕੋਲ ਹਿੱਸੇ ਦਾ ਮਸ਼ੀਨੀ ਅਤੇ ਜਨਤਕ ਮੁੜ-ਸੰਤੁਲਨ, ਜੋ ਕਦੇ ਕੀਮਤ ਉੱਤੇ ਨਿਰਭਰ ਨਹੀਂ ਹੁੰਦਾ। ਸਵੈਪ ਫੀਸ ਦਾ ਪ੍ਰੋਟੋਕੋਲ ਹਿੱਸਾ ਦੋ ਤਿਹਾਈ ਸਿਰਜਣਹਾਰ ਨੂੰ ਅਤੇ ਇੱਕ ਤਿਹਾਈ ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਨੂੰ ਜਾਂਦਾ ਹੈ, ਜਿਸਨੂੰ ਕੋਈ ਵੀ ਕਢਵਾ ਨਹੀਂ ਸਕਦਾ।",
+    "ਪ੍ਰੋਟੋਕੋਲ ਕਦੇ ਵੀ ਕੀਮਤ ਨਾਲ ਜੁੜਿਆ ਕੋਈ ਆਰਡਰ ਨਹੀਂ ਦਿੰਦਾ ਅਤੇ ਪੂਲਾਂ ਲਈ ਕੋਈ TTI ਨਹੀਂ ਬਣਾਉਂਦਾ। ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਡੂੰਘਾਈ ਦਾ ਪ੍ਰਬੰਧ ਹੈ: ਪ੍ਰੋਟੋਕੋਲ ਹਿੱਸੇ ਦਾ ਮਸ਼ੀਨੀ ਅਤੇ ਜਨਤਕ ਮੁੜ-ਸੰਤੁਲਨ, ਜੋ ਕਦੇ ਕੀਮਤ ਉੱਤੇ ਨਿਰਭਰ ਨਹੀਂ ਹੁੰਦਾ। ਸਵੈਪ ਫੀਸ ਦਾ ਪ੍ਰੋਟੋਕੋਲ ਹਿੱਸਾ ਦੋ ਤਿਹਾਈ ਸਿਰਜਣਹਾਰ ਨੂੰ ਅਤੇ ਇੱਕ ਤਿਹਾਈ ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਨੂੰ ਜਾਂਦਾ ਹੈ, ਜਿਸਨੂੰ ਕੋਈ ਵੀ ਕਢਵਾ ਨਹੀਂ ਸਕਦਾ।",
   loading: "ਪੂਲ ਲੋਡ ਹੋ ਰਹੇ ਹਨ…",
   loadError: "ਪੂਲ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ।",
   requestTitle: "ਜੋੜੇ ਦੀ ਬੇਨਤੀ ਕਰੋ",
@@ -43,7 +43,7 @@ const paGuru: typeof en = {
   depositApproval: (amount: string, margin: string) =>
     `ਬੇਨਤੀ ਤੋਂ ਪਹਿਲਾਂ, ਤੁਸੀਂ ਕੰਟਰੈਕਟ ਨੂੰ ਵੱਧ ਤੋਂ ਵੱਧ ${amount} ਦੀ ਮਨਜ਼ੂਰੀ ਦਿੰਦੇ ਹੋ: ਜਮ੍ਹਾਂ ਰਕਮ, ਦਰ ਬਦਲਣ ਲਈ ${margin} ਦਾ ਹਾਸ਼ੀਆ ਅਤੇ ਲੈਜਰ ਫੀਸ। ਸਿਰਫ਼ ਸਹੀ ਜਮ੍ਹਾਂ ਰਕਮ ਲਈ ਜਾਂਦੀ ਹੈ। ਮਨਜ਼ੂਰੀ 15 ਮਿੰਟਾਂ ਬਾਅਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ।`,
   depositRule: (usd: string, ttti: string) =>
-    `ਜਮ੍ਹਾਂ ਰਕਮ ਲਗਭਗ ${usd} ਹੈ, ਜੋ ਮੌਜੂਦਾ ਘੰਟਾਵਾਰ ਦਰਾਂ 'ਤੇ ਮਿੰਟ ਕੀਮਤ ਅਨੁਸਾਰ ${ttti} TTTI-T ਦੇ ਬਰਾਬਰ ਹੈ। ਬੇਨਤੀ ਮਨਜ਼ੂਰ ਹੋਣ 'ਤੇ ਇਹ ਅਦਾ ਕੀਤੇ ਟੋਕਨ ਵਿੱਚ ਵਾਪਸ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਨਕਾਰ ਹੋਣ 'ਤੇ ਇਹ ਰੱਖ ਲਈ ਜਾਂਦੀ ਹੈ ਅਤੇ ਸਥਾਈ ਤਰਲਤਾ ਰਿਜ਼ਰਵ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਜਾਂਦੀ ਹੈ।`,
+    `ਜਮ੍ਹਾਂ ਰਕਮ ਲਗਭਗ ${usd} ਹੈ, ਜੋ ਮੌਜੂਦਾ ਘੰਟਾਵਾਰ ਦਰਾਂ 'ਤੇ ਮਿੰਟ ਕੀਮਤ ਅਨੁਸਾਰ ${ttti} TTI ਦੇ ਬਰਾਬਰ ਹੈ। ਬੇਨਤੀ ਮਨਜ਼ੂਰ ਹੋਣ 'ਤੇ ਇਹ ਅਦਾ ਕੀਤੇ ਟੋਕਨ ਵਿੱਚ ਵਾਪਸ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਨਕਾਰ ਹੋਣ 'ਤੇ ਇਹ ਰੱਖ ਲਈ ਜਾਂਦੀ ਹੈ ਅਤੇ ਸਥਾਈ ਤਰਲਤਾ ਰਿਜ਼ਰਵ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਜਾਂਦੀ ਹੈ।`,
   payToken: "ਜਮ੍ਹਾਂ ਰਕਮ ਦਾ ਟੋਕਨ",
   depositRateUnavailable: (symbol: string) =>
     `${symbol} ਦੀ ਦਰ ਉਪਲਬਧ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਜਮ੍ਹਾਂ ਰਕਮ ਦੀ ਗਣਨਾ ਨਹੀਂ ਹੋ ਸਕਦੀ।`,
@@ -158,8 +158,7 @@ const paGuru: typeof en = {
     `ਭੁਗਤਾਨ ਰੱਦ: ਭੁਗਤਾਨ ਕਰਨ ਵਾਲੇ ਖਾਤੇ ਦਾ ਅਸਲ ਬਕਾਇਆ (${balance}) ਇਸ ਭੁਗਤਾਨ (${amount}) ਨੂੰ ਪੂਰਾ ਨਹੀਂ ਕਰਦਾ। ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ ਅਤੇ ਫੰਡ ਤੁਹਾਡੇ ਅੰਦਰੂਨੀ ਬਕਾਏ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ। ਬਾਅਦ ਵਿੱਚ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।`,
   payoutNotCoveredNote:
     "ਹਰ ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਭੁਗਤਾਨ ਕਰਨ ਵਾਲੇ ਖਾਤੇ ਦਾ ਅਸਲ ਬਕਾਇਆ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ। ਜੇ ਇਹ ਭੁਗਤਾਨ ਨੂੰ ਪੂਰਾ ਨਹੀਂ ਕਰਦਾ, ਤਾਂ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ: ਫੰਡ ਅੰਦਰੂਨੀ ਬਕਾਏ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਭੁਗਤਾਨ ਦੀ ਬਾਅਦ ਵਿੱਚ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
-  privacyPositions:
-    "ਤਰਲਤਾ ਪੁਜ਼ੀਸ਼ਨਾਂ ਜਨਤਕ ਹਨ ਅਤੇ TTTI 'ਤੇ ਤੁਹਾਡੇ ਪਛਾਣਕਰਤਾ ਨਾਲ ਜੁੜੀਆਂ ਹਨ।",
+  privacyPositions: "ਤਰਲਤਾ ਪੁਜ਼ੀਸ਼ਨਾਂ ਜਨਤਕ ਹਨ ਅਤੇ TTI 'ਤੇ ਤੁਹਾਡੇ ਪਛਾਣਕਰਤਾ ਨਾਲ ਜੁੜੀਆਂ ਹਨ।",
   privacyDeposit: "ਤੁਹਾਡੀ ਜਮ੍ਹਾਂ ਰਕਮ ਚੇਨ 'ਤੇ ਦਿਖਾਈ ਦਿੰਦੀ ਰਹਿੰਦੀ ਹੈ।",
   gaugeLabel: "ਭਰਨ ਦਾ ਗੇਜ",
   gaugeFilling: (current: string, target: string, remaining: string) =>
@@ -325,7 +324,7 @@ const paGuru: typeof en = {
   errCall: (detail: string) => `ਕਾਲ ਅਸਫਲ ਰਹੀ: ${detail}`,
   bonusTitle: "ਲਾਕ ਕੀਤੀਆਂ ਪੁਜ਼ੀਸ਼ਨਾਂ ਲਈ ICP ਬੋਨਸ",
   bonusScope:
-    "TTTI-T ਜੋੜਿਆਂ ਦੀਆਂ ਲਾਕ ਕੀਤੀਆਂ ਪੁਜ਼ੀਸ਼ਨਾਂ ਵੱਲੋਂ ਪਹਿਲਾਂ ਕਮਾਏ ICP ਬੋਨਸ ਕਲੇਮ ਕੀਤੇ ਜਾ ਸਕਦੇ ਹਨ। ਸਵੈਪ ਫੀਸਾਂ ਕੋਈ ਨਵਾਂ ਬੋਨਸ ਨਹੀਂ ਜੋੜਦੀਆਂ।",
+    "TTI ਜੋੜਿਆਂ ਦੀਆਂ ਲਾਕ ਕੀਤੀਆਂ ਪੁਜ਼ੀਸ਼ਨਾਂ ਵੱਲੋਂ ਪਹਿਲਾਂ ਕਮਾਏ ICP ਬੋਨਸ ਕਲੇਮ ਕੀਤੇ ਜਾ ਸਕਦੇ ਹਨ। ਸਵੈਪ ਫੀਸਾਂ ਕੋਈ ਨਵਾਂ ਬੋਨਸ ਨਹੀਂ ਜੋੜਦੀਆਂ।",
   bonusWeightRule: "ਪੁਜ਼ੀਸ਼ਨ ਦਾ ਭਾਰ = ICP ਵਿੱਚ ਮੁੱਲ × ਬਾਕੀ ਲਾਕ ਸਮਾਂ ÷ 5 ਸਾਲ।",
   bonusObservedNote:
     "ਬੋਨਸ ਸਿਰਫ਼ ਦੇਖੀਆਂ ਗਈਆਂ ਰਕਮਾਂ ਦਿਖਾਉਂਦਾ ਹੈ। ਕਿਸੇ ਭਵਿੱਖੀ ਰਕਮ ਦਾ ਨਾ ਅੰਦਾਜ਼ਾ ਲਾਇਆ ਜਾਂਦਾ ਹੈ ਨਾ ਵਾਅਦਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
@@ -334,7 +333,7 @@ const paGuru: typeof en = {
   bonusLoadError: "ਬੋਨਸ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
   bonusClaimable: (amount: string) => `ਦਾਅਵੇਯੋਗ: ${amount}`,
   bonusClaimedTotal: (amount: string) => `ਕੁੱਲ ਦਾਅਵਾ ਕੀਤਾ: ${amount}`,
-  bonusNoPositions: "ਕਿਸੇ TTTI-T ਜੋੜੇ ਵਿੱਚ ਕੋਈ ਲਾਕ ਕੀਤੀ ਪੁਜ਼ੀਸ਼ਨ ਨਹੀਂ।",
+  bonusNoPositions: "ਕਿਸੇ TTI ਜੋੜੇ ਵਿੱਚ ਕੋਈ ਲਾਕ ਕੀਤੀ ਪੁਜ਼ੀਸ਼ਨ ਨਹੀਂ।",
   bonusColPosition: "ਪੁਜ਼ੀਸ਼ਨ",
   bonusColValueIcp: "ICP ਵਿੱਚ ਮੁੱਲ",
   bonusColRemainingLock: "ਬਾਕੀ ਲਾਕ",
@@ -409,14 +408,14 @@ const paGuru: typeof en = {
   poolsEmpty: "ਅਜੇ ਕੋਈ ਪੂਲ ਨਹੀਂ।",
   depthLabel: "ਡੂੰਘਾਈ",
   depthValue: (usd: string) => `${usd} USD`,
-  depthBasisTwice: "ਪੂਲ ਦੀ ਕੀਮਤ ਉੱਤੇ, ਗ਼ੈਰ-TTTI-T ਪਾਸੇ ਦੇ USD ਮੁੱਲ ਤੋਂ ਦੁੱਗਣਾ।",
+  depthBasisTwice: "ਪੂਲ ਦੀ ਕੀਮਤ ਉੱਤੇ, ਗ਼ੈਰ-TTI ਪਾਸੇ ਦੇ USD ਮੁੱਲ ਤੋਂ ਦੁੱਗਣਾ।",
   depthBasisSum: "ਪੂਲ ਦੀ ਕੀਮਤ ਅਤੇ ਘੰਟਾਵਾਰ ਦਰਾਂ ਉੱਤੇ, ਦੋਵਾਂ ਪਾਸਿਆਂ ਦੇ USD ਮੁੱਲ ਦਾ ਜੋੜ।",
   depthUnavailable: "ਡੂੰਘਾਈ ਫ਼ਿਲਹਾਲ ਉਪਲਬਧ ਨਹੀਂ: ਇੱਕ USD ਦਰ ਗੁੰਮ ਹੈ।",
   depthMissingRate: (tokens: string) => `ਗੁੰਮ ਦਰ: ${tokens}।`,
   thresholdLabel: "ਸਵੈਪ ਦੀ ਹੱਦ",
-  thresholdValueTtti: (usd: string) => `ਪੂਲ ਵਿੱਚ ${usd} USD ਦਾ TTTI-T`,
+  thresholdValueTtti: (usd: string) => `ਪੂਲ ਵਿੱਚ ${usd} USD ਦਾ TTI`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `ਪੂਲ ਵਿੱਚ ${measured} USD ਦਾ TTTI-T / ${threshold} USD ਦਾ TTTI-T`,
+    `ਪੂਲ ਵਿੱਚ ${measured} USD ਦਾ TTI / ${threshold} USD ਦਾ TTI`,
   thresholdValueDepth: (usd: string) => `${usd} USD ਦੀ ਡੂੰਘਾਈ`,
   thresholdRule: (usd: string) =>
     `ਜਦੋਂ ਤੱਕ ਡੂੰਘਾਈ ਘੱਟੋ-ਘੱਟ ${usd} USD ਹੈ ਅਤੇ USD ਦਰਾਂ ਉਪਲਬਧ ਹਨ, ਸਵੈਪ ਖੁੱਲ੍ਹੇ ਹਨ। ਹੱਦ ਸਿਰਫ਼ ਸਵੈਪਾਂ ਲਈ ਹੈ ਅਤੇ ਹਰ ਕਾਲ ਉੱਤੇ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।`,
@@ -473,7 +472,7 @@ const paGuru: typeof en = {
   referenceTitle: "ਹਵਾਲਾ ਕੀਮਤ",
   referenceIntro: (tolerance: string) =>
     `ਖਾਲੀ ਪੂਲ ਦੀ ਪਹਿਲੀ ਜਮ੍ਹਾਂ ਹਵਾਲਾ ਕੀਮਤ ਦੇ ${tolerance} % ਦੇ ਅੰਦਰ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।`,
-  referenceTttiPrice: (price: string) => `TTTI-T ਦੀ ਹਵਾਲਾ ਕੀਮਤ: ${price} USD`,
+  referenceTttiPrice: (price: string) => `TTI ਦੀ ਹਵਾਲਾ ਕੀਮਤ: ${price} USD`,
   referenceExpected: (expected: string) => `ਉਮੀਦ ਕੀਤਾ ਅਨੁਪਾਤ: ${expected}`,
   referenceSourcesTitle: "ਸਰੋਤ",
   referenceColSource: "ਸਰੋਤ",
@@ -557,7 +556,7 @@ const paGuru: typeof en = {
   depthBarOpen: "ਖੁੱਲ੍ਹੇ: ਸਵੈਪ ਦੀ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ",
   depthBarClosed: "ਬੰਦ: ਸਵੈਪ ਦੀ ਹੱਦ ਤੋਂ ਘੱਟ",
   depthBarAriaLabel: (pair: string) =>
-    `ਸਵੈਪ ਦੀ ਹੱਦ ਦੇ ਮੁਕਾਬਲੇ ${pair} ਪੂਲ ਵਿੱਚ TTTI-T ਦੀ ਮਾਤਰਾ`,
+    `ਸਵੈਪ ਦੀ ਹੱਦ ਦੇ ਮੁਕਾਬਲੇ ${pair} ਪੂਲ ਵਿੱਚ TTI ਦੀ ਮਾਤਰਾ`,
   depthBarAriaLabelDepth: (pair: string) =>
     `ਸਵੈਪ ਦੀ ਹੱਦ ਦੇ ਮੁਕਾਬਲੇ ${pair} ਪੂਲ ਦੀ USD ਡੂੰਘਾਈ`,
   countdownLabel: "ਬਾਕੀ ਸਮਾਂ",
@@ -611,7 +610,7 @@ const paGuru: typeof en = {
   positionFreeAfter: "ਰੀਲੇਅ ਜਾਂ ਮਿਆਦ ਤੋਂ ਬਾਅਦ ਮੁਕਤ",
   guaranteedDepthLabel: "ਗਾਰੰਟੀਸ਼ੁਦਾ ਡੂੰਘਾਈ",
   guaranteedDepthHint: "ਲੌਕ ਪੁਜ਼ੀਸ਼ਨਾਂ ਅਤੇ ਸਥਾਈ ਤਰਲਤਾ ਦਾ ਜੋੜ।",
-  consolidatedTitle: "TTTI-T ਦੀ ਇਕਸਾਰ ਕੀਮਤ",
+  consolidatedTitle: "TTI ਦੀ ਇਕਸਾਰ ਕੀਮਤ",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "ਕੀਮਤ",
   consolidatedHourly: "ਘੰਟੇਵਾਰ ਔਸਤ",
@@ -620,12 +619,12 @@ const paGuru: typeof en = {
   consolidatedNotAvailable: "ਉਪਲਬਧ ਨਹੀਂ",
   consolidatedComputedLabel: "ਗਣਨਾ ਦਾ ਸਮਾਂ",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol}: ${price} USD · ਭਾਰ ${weight}`,
+    `TTI/${symbol}: ${price} USD · ਭਾਰ ${weight}`,
   consolidatedNote:
     "ਪੂਲ ਦੀ ਡੂੰਘਾਈ ਅਨੁਸਾਰ ਭਾਰਿਤ ਅਤੇ ਮੌਜੂਦਾ ਘੰਟੇਵਾਰ ਦਰਾਂ ਨਾਲ USD ਵਿੱਚ ਬਦਲੀ ਗਈ।",
   consolidatedUnavailableNoRate: "ਇਕਸਾਰ ਕੀਮਤ ਉਪਲਬਧ ਨਹੀਂ: ਕੋਈ ਵੈਧ ਘੰਟੇਵਾਰ ਦਰ ਨਹੀਂ।",
   consolidatedUnavailableNoPool:
-    "ਇਕਸਾਰ ਕੀਮਤ ਉਪਲਬਧ ਨਹੀਂ: ਕੋਈ TTTI-T ਪੂਲ ਸਵੈਪ ਲਈ ਖੁੱਲ੍ਹਾ ਨਹੀਂ।",
+    "ਇਕਸਾਰ ਕੀਮਤ ਉਪਲਬਧ ਨਹੀਂ: ਕੋਈ TTI ਪੂਲ ਸਵੈਪ ਲਈ ਖੁੱਲ੍ਹਾ ਨਹੀਂ।",
   consolidatedLoadError: "ਇਕਸਾਰ ਕੀਮਤ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ।",
   spreadLabel: "ਹੋਰ ਖੁੱਲ੍ਹੇ ਪੂਲਾਂ ਤੋਂ ਫ਼ਰਕ",
   spreadNoIndependentReference: "ਕੋਈ ਸੁਤੰਤਰ ਹਵਾਲਾ ਨਹੀਂ",
@@ -642,7 +641,7 @@ const paGuru: typeof en = {
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `ਪੂਲ ਦੀ ਕੀਮਤ ${poolPrice} USD · ਹੋਰ ਖੁੱਲ੍ਹੇ ਪੂਲਾਂ ਦੀ ਕੀਮਤ ${consolidated} USD`,
   referenceConsolidatedPrice: (price: string) =>
-    `TTTI-T ਦੀ ਇਕਸਾਰ ਕੀਮਤ: ${price} USD`,
+    `TTI ਦੀ ਇਕਸਾਰ ਕੀਮਤ: ${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `ਗਾਰੰਟੀਸ਼ੁਦਾ ਰਿਜ਼ਰਵ: ${amount0} ਅਤੇ ${amount1}`,
   relayTitle: "ਵਚਨਬੱਧਤਾਵਾਂ ਦਾ ਰੀਲੇਅ",
@@ -683,9 +682,9 @@ const paGuru: typeof en = {
   feeSplitRouterNote: "ICPSwap ਰਾਊਟਰ ਦੀ 0.1 % ਫੀਸ ਵੀ ਇਹੀ ਵੰਡ ਮੰਨਦੀ ਹੈ।",
   feeSplitMintNote:
     "ਮਿੰਟ ਦੀ 1 % ਫੀਸ ਪਹਿਲਾਂ ਮਾਪੀ ਗਈ ਖਪਤ ਦੇ ਇੱਕ ਸਾਲ ਤੱਕ Cycles ਰਿਜ਼ਰਵ ਭਰਦੀ ਹੈ। ਬਾਕੀ ਸਿਰਜਣਹਾਰ ਨੂੰ ਜਾਂਦਾ ਹੈ।",
-  transferFeeFixedTitle: "TTTI-T ਟ੍ਰਾਂਸਫਰ ਫੀਸ",
+  transferFeeFixedTitle: "TTI ਟ੍ਰਾਂਸਫਰ ਫੀਸ",
   transferFeeFixed:
-    "TTTI-T ਦੀ ਟ੍ਰਾਂਸਫਰ ਫੀਸ 0.000001 TTTI-T ਉੱਤੇ ਨਿਸ਼ਚਿਤ ਹੈ ਅਤੇ ਸਿਰਜਣਹਾਰ ਨੂੰ ਅਦਾ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
+    "TTI ਦੀ ਟ੍ਰਾਂਸਫਰ ਫੀਸ 0.000001 TTI ਉੱਤੇ ਨਿਸ਼ਚਿਤ ਹੈ ਅਤੇ ਸਿਰਜਣਹਾਰ ਨੂੰ ਅਦਾ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
   boardTitle: "ਜਨਤਕ ਬੋਰਡ",
   boardIntro:
     "ਕੰਟਰੈਕਟ ਤੋਂ ਪੜ੍ਹੇ ਅੰਕੜੇ: Cycles ਰਿਜ਼ਰਵ, ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਅਤੇ ਸਿਰਜਣਹਾਰ ਕੋਲ ਰਕਮਾਂ।",
@@ -713,7 +712,7 @@ const paGuru: typeof en = {
   boardTopUpError: (detail: string) => `ਭਰਨਾ ਅਸਫਲ ਰਿਹਾ: ${detail}`,
   boardPermanentTitle: "ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ",
   boardPermanentIntro:
-    "ਲੌਕ ਕੀਤੇ ਪੂਲ ਹਿੱਸੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਵੀ ਕਢਵਾ ਨਹੀਂ ਸਕਦਾ। ਇਹ ਸਭ ਤੋਂ ਘੱਟ ਲਿਕਵਿਡ TTTI-T ਪੂਲ ਵਿੱਚ ਜੋੜੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਜਨਤਕ ਜਰਨਲ ਵਿੱਚ ਦਰਜ ਹੁੰਦੇ ਹਨ।",
+    "ਲੌਕ ਕੀਤੇ ਪੂਲ ਹਿੱਸੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਵੀ ਕਢਵਾ ਨਹੀਂ ਸਕਦਾ। ਇਹ ਸਭ ਤੋਂ ਘੱਟ ਲਿਕਵਿਡ TTI ਪੂਲ ਵਿੱਚ ਜੋੜੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਜਨਤਕ ਜਰਨਲ ਵਿੱਚ ਦਰਜ ਹੁੰਦੇ ਹਨ।",
   boardPermanentNone: "ਹਾਲੇ ਕੋਈ ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਨਹੀਂ।",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `${shares} ਸਥਾਈ ਹਿੱਸੇ (ਪੂਲ ਦਾ ${pct} %)`,
@@ -750,7 +749,7 @@ const paGuru: typeof en = {
   permKindFailedHint: "ਇਹ ਕਦਮ ਅਸਫਲ ਰਿਹਾ ਅਤੇ ਜਰਨਲ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।",
   boardCreatorTitle: "ਸਿਰਜਣਹਾਰ ਕੋਲ ਰਕਮਾਂ",
   boardCreatorIntro:
-    "ਕੰਟਰੈਕਟ ਵੱਲੋਂ ਸਿਰਜਣਹਾਰ ਲਈ ਹਰ ਟੋਕਨ ਅਨੁਸਾਰ ਰੱਖੀਆਂ ਰਕਮਾਂ, TTTI-T ਵਿੱਚ ਮਿਲੀਆਂ ਫੀਸਾਂ ਸਮੇਤ।",
+    "ਕੰਟਰੈਕਟ ਵੱਲੋਂ ਸਿਰਜਣਹਾਰ ਲਈ ਹਰ ਟੋਕਨ ਅਨੁਸਾਰ ਰੱਖੀਆਂ ਰਕਮਾਂ, TTI ਵਿੱਚ ਮਿਲੀਆਂ ਫੀਸਾਂ ਸਮੇਤ।",
   boardCreatorNone: "ਹਾਲੇ ਸਿਰਜਣਹਾਰ ਕੋਲ ਕੋਈ ਰਕਮ ਨਹੀਂ।",
   boardCreatorHeld: "ਰੱਖੀ ਹੋਈ",
   boardCreatorPaid: "ਅਦਾ ਕੀਤੀ",
@@ -760,9 +759,9 @@ const paGuru: typeof en = {
   boardCreatorRouterShare: "ਰਾਊਟਰ ਫੀਸ ਹਿੱਸਾ",
   boardCreatorTransferFee: "ਟ੍ਰਾਂਸਫਰ ਫੀਸਾਂ",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `TTTI-T ਵਿੱਚ ਮਿਲੀਆਂ ਟ੍ਰਾਂਸਫਰ ਫੀਸਾਂ: ${amount}`,
+    `TTI ਵਿੱਚ ਮਿਲੀਆਂ ਟ੍ਰਾਂਸਫਰ ਫੀਸਾਂ: ${amount}`,
   boardCreatorCollector: (amount: string) =>
-    `TTTI-T ਵਿੱਚ ਫੀਸ ਖਾਤੇ ਦਾ ਬਕਾਇਆ: ${amount}`,
+    `TTI ਵਿੱਚ ਫੀਸ ਖਾਤੇ ਦਾ ਬਕਾਇਆ: ${amount}`,
   boardCreatorLastCredit: (date: string) => `ਆਖਰੀ ਜਮ੍ਹਾਂ: ${date}`,
 };
 export default paGuru;

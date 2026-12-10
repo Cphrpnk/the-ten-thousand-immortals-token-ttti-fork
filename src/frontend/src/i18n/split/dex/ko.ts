@@ -9,7 +9,7 @@ const ko: typeof en = {
   statusRemoved: "제거됨",
   newPairBadge: "새 페어",
   approvalNotRecommendation: "페어 승인은 추천이 아닙니다.",
-  tttiPair: "TTTI-T 페어",
+  tttiPair: "TTI 페어",
   utilityPair: "유틸리티 페어",
   feeTier: "수수료 등급",
   feeTierBps5: "0.05%",
@@ -17,18 +17,18 @@ const ko: typeof en = {
   feeTierBps100: "1%",
   poolSubaccount: "풀 하위 계정",
   minimumLocked: "최소 잠금 유동성",
-  minimumTttiSide: (amount: string) => `TTTI-T 쪽 ${amount} TTTI-T`,
+  minimumTttiSide: (amount: string) => `TTI 쪽 ${amount} TTI`,
   minimumPerToken: "토큰별 최소값, 관리자가 설정",
   minimumNotSet: "아직 설정되지 않음",
   firstDepositRule: "빈 풀의 첫 예치에는 최소값이 없습니다.",
   launchDepthRule: (amount: string) =>
-    `TTTI-T 페어는 풀 내 TTTI-T가 ${amount} USD(풀 가격 기준 TTTI-T 쪽 가치로, 오라클 환율 기준 다른 쪽 가치와 같음)에 도달하면, 유틸리티 페어는 깊이가 ${amount} USD(시간별 환율로 양쪽 합산)에 도달하면 스왑이 열립니다. 이 임계값 미만에서는 풀이 채우는 중 상태로 유지되며, 풀 생성, 예치, 유동성 추가, 구매, 민트는 계속 가능하고 스왑만 닫힙니다.`,
+    `TTI 페어는 풀 내 TTI가 ${amount} USD(풀 가격 기준 TTI 쪽 가치로, 오라클 환율 기준 다른 쪽 가치와 같음)에 도달하면, 유틸리티 페어는 깊이가 ${amount} USD(시간별 환율로 양쪽 합산)에 도달하면 스왑이 열립니다. 이 임계값 미만에서는 풀이 채우는 중 상태로 유지되며, 풀 생성, 예치, 유동성 추가, 구매, 민트는 계속 가능하고 스왑만 닫힙니다.`,
   lockedSharesRule:
     "최소 잠금 지분은 첫 예치 시 √(A×B)로 계산되며 영구적으로 컨트랙트에 귀속됩니다.",
   removedNotice:
     "이 페어는 제거되었습니다. 모든 포지션이 청산되었습니다. 스왑과 추가는 닫혀 있습니다.",
   protocolStatement:
-    "프로토콜은 가격과 연동된 주문을 절대 하지 않으며 풀을 위해 TTTI-T를 생성하지 않습니다. 영구 유동성은 깊이 관리입니다. 프로토콜 몫을 기계적이고 공개적으로 재조정하며, 가격을 조건으로 하지 않습니다. 스왑 수수료 중 프로토콜 몫은 3분의 2가 생성자에게, 3분의 1이 아무도 인출할 수 없는 영구 유동성에 배분됩니다.",
+    "프로토콜은 가격과 연동된 주문을 절대 하지 않으며 풀을 위해 TTI를 생성하지 않습니다. 영구 유동성은 깊이 관리입니다. 프로토콜 몫을 기계적이고 공개적으로 재조정하며, 가격을 조건으로 하지 않습니다. 스왑 수수료 중 프로토콜 몫은 3분의 2가 생성자에게, 3분의 1이 아무도 인출할 수 없는 영구 유동성에 배분됩니다.",
   loading: "풀을 불러오는 중…",
   loadError: "풀을 불러올 수 없습니다.",
   requestTitle: "페어 요청",
@@ -43,7 +43,7 @@ const ko: typeof en = {
   depositApproval: (amount: string, margin: string) =>
     `요청 전에 컨트랙트에 최대 ${amount}를 승인합니다. 보증금, 환율 변동에 대한 ${margin} 여유분, 원장 수수료가 포함됩니다. 정확한 보증금만 징수됩니다. 승인은 15분 후 만료됩니다.`,
   depositRule: (usd: string, ttti: string) =>
-    `보증금은 약 ${usd}이며, 현재 시간별 환율 기준으로 민트 가격의 ${ttti} TTTI-T에 해당합니다. 요청이 승인되면 결제한 토큰으로 반환됩니다. 거절되면 보관되어 영구 유동성 준비금에 편입됩니다.`,
+    `보증금은 약 ${usd}이며, 현재 시간별 환율 기준으로 민트 가격의 ${ttti} TTI에 해당합니다. 요청이 승인되면 결제한 토큰으로 반환됩니다. 거절되면 보관되어 영구 유동성 준비금에 편입됩니다.`,
   payToken: "보증금 토큰",
   depositRateUnavailable: (symbol: string) =>
     `${symbol} 환율을 사용할 수 없어 보증금을 계산할 수 없습니다.`,
@@ -161,7 +161,7 @@ const ko: typeof en = {
   payoutNotCoveredNote:
     "매 지급 전에 지급 계정의 실제 잔액을 확인합니다. 잔액이 지급액을 충당하지 못하면 아무것도 전송되지 않으며, 자금은 내부 잔액에 남아 있고 지급은 나중에 다시 시도됩니다.",
   privacyPositions:
-    "유동성 포지션은 공개되며 TTTI에서의 귀하의 식별자에 연결됩니다.",
+    "유동성 포지션은 공개되며 TTI에서의 귀하의 식별자에 연결됩니다.",
   privacyDeposit: "귀하의 예치금은 체인에서 계속 확인할 수 있습니다.",
   gaugeLabel: "채우기 게이지",
   gaugeFilling: (current: string, target: string, remaining: string) =>
@@ -334,7 +334,7 @@ const ko: typeof en = {
   errCall: (detail: string) => `호출 실패: ${detail}`,
   bonusTitle: "잠긴 포지션의 ICP 보너스",
   bonusScope:
-    "TTTI-T 페어의 잠긴 포지션이 이미 획득한 ICP 보너스는 계속 청구할 수 있습니다. 스왑 수수료는 새 보너스를 추가하지 않습니다.",
+    "TTI 페어의 잠긴 포지션이 이미 획득한 ICP 보너스는 계속 청구할 수 있습니다. 스왑 수수료는 새 보너스를 추가하지 않습니다.",
   bonusWeightRule: "포지션 가중치 = ICP 가치 × 남은 잠금 기간 ÷ 5년.",
   bonusObservedNote:
     "보너스는 관측된 금액만 표시합니다. 향후 금액은 추정하거나 약속하지 않습니다.",
@@ -343,7 +343,7 @@ const ko: typeof en = {
   bonusLoadError: "보너스를 불러올 수 없습니다.",
   bonusClaimable: (amount: string) => `청구 가능: ${amount}`,
   bonusClaimedTotal: (amount: string) => `총 청구액: ${amount}`,
-  bonusNoPositions: "TTTI-T 페어에 잠긴 포지션이 없습니다.",
+  bonusNoPositions: "TTI 페어에 잠긴 포지션이 없습니다.",
   bonusColPosition: "포지션",
   bonusColValueIcp: "ICP 가치",
   bonusColRemainingLock: "남은 잠금",
@@ -418,15 +418,15 @@ const ko: typeof en = {
   poolsEmpty: "아직 풀이 없습니다.",
   depthLabel: "깊이",
   depthValue: (usd: string) => `${usd} USD`,
-  depthBasisTwice: "풀 가격 기준, TTTI-T가 아닌 쪽 USD 가치의 두 배입니다.",
+  depthBasisTwice: "풀 가격 기준, TTI가 아닌 쪽 USD 가치의 두 배입니다.",
   depthBasisSum: "풀 가격과 시간별 환율 기준, 양쪽 USD 가치의 합계입니다.",
   depthUnavailable:
     "깊이를 일시적으로 확인할 수 없습니다: USD 환율이 없습니다.",
   depthMissingRate: (tokens: string) => `없는 환율: ${tokens}.`,
   thresholdLabel: "스왑 임계값",
-  thresholdValueTtti: (usd: string) => `풀 내 TTTI-T ${usd} USD`,
+  thresholdValueTtti: (usd: string) => `풀 내 TTI ${usd} USD`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `풀 내 TTTI-T ${measured} USD / ${threshold} USD`,
+    `풀 내 TTI ${measured} USD / ${threshold} USD`,
   thresholdValueDepth: (usd: string) => `깊이 ${usd} USD`,
   thresholdRule: (usd: string) =>
     `깊이가 ${usd} USD 이상이고 USD 환율을 사용할 수 있는 동안 스왑이 열려 있습니다. 임계값은 스왑에만 적용되며 호출할 때마다 확인합니다.`,
@@ -487,7 +487,7 @@ const ko: typeof en = {
   referenceTitle: "기준 가격",
   referenceIntro: (tolerance: string) =>
     `빈 풀의 첫 예치는 기준 가격의 ${tolerance} % 이내여야 합니다.`,
-  referenceTttiPrice: (price: string) => `TTTI-T 기준 가격: ${price} USD`,
+  referenceTttiPrice: (price: string) => `TTI 기준 가격: ${price} USD`,
   referenceExpected: (expected: string) => `예상 비율: ${expected}`,
   referenceSourcesTitle: "출처",
   referenceColSource: "출처",
@@ -570,8 +570,7 @@ const ko: typeof en = {
   poolSwapStateLabel: "스왑 상태",
   depthBarOpen: "열림: 스왑 임계값에 도달했습니다",
   depthBarClosed: "닫힘: 스왑 임계값 미만입니다",
-  depthBarAriaLabel: (pair: string) =>
-    `스왑 임계값 대비 ${pair} 풀의 TTTI-T 수량`,
+  depthBarAriaLabel: (pair: string) => `스왑 임계값 대비 ${pair} 풀의 TTI 수량`,
   depthBarAriaLabelDepth: (pair: string) =>
     `스왑 임계값 대비 ${pair} 풀의 깊이(USD)`,
   countdownLabel: "남은 시간",
@@ -625,7 +624,7 @@ const ko: typeof en = {
   positionFreeAfter: "릴레이 또는 만기 후 자유",
   guaranteedDepthLabel: "보장 깊이",
   guaranteedDepthHint: "잠긴 포지션과 영구 유동성의 합계입니다.",
-  consolidatedTitle: "TTTI-T 통합 가격",
+  consolidatedTitle: "TTI 통합 가격",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "가격",
   consolidatedHourly: "1시간 평균",
@@ -634,13 +633,13 @@ const ko: typeof en = {
   consolidatedNotAvailable: "사용 불가",
   consolidatedComputedLabel: "계산 시각",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol}: ${price} USD · 가중치 ${weight}`,
+    `TTI/${symbol}: ${price} USD · 가중치 ${weight}`,
   consolidatedNote:
     "풀 깊이로 가중하고 현재 시간별 환율로 USD로 환산한 값입니다.",
   consolidatedUnavailableNoRate:
     "통합 가격을 사용할 수 없습니다: 유효한 시간별 환율이 없습니다.",
   consolidatedUnavailableNoPool:
-    "통합 가격을 사용할 수 없습니다: 스왑이 열려 있는 TTTI-T 풀이 없습니다.",
+    "통합 가격을 사용할 수 없습니다: 스왑이 열려 있는 TTI 풀이 없습니다.",
   consolidatedLoadError: "통합 가격을 불러올 수 없습니다.",
   spreadLabel: "다른 열린 풀 대비 스프레드",
   spreadNoIndependentReference: "독립적인 기준 없음",
@@ -656,8 +655,7 @@ const ko: typeof en = {
     `풀 ${pool}: 이 풀의 가격을 다른 열린 풀의 가격과 비교합니다. 스프레드는 ${spread}로 ${threshold} % 임계값을 초과합니다. 이 풀에 포지션을 보유하고 있습니다.`,
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `풀 가격 ${poolPrice} USD · 다른 열린 풀의 가격 ${consolidated} USD`,
-  referenceConsolidatedPrice: (price: string) =>
-    `TTTI-T 통합 가격: ${price} USD`,
+  referenceConsolidatedPrice: (price: string) => `TTI 통합 가격: ${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `보장 준비금: ${amount0} 및 ${amount1}`,
   relayTitle: "약정 릴레이",
@@ -699,9 +697,9 @@ const ko: typeof en = {
   feeSplitRouterNote: "ICPSwap 라우터의 0.1 % 수수료도 같은 배분을 따릅니다.",
   feeSplitMintNote:
     "민트의 1 % 수수료는 먼저 측정된 소비량 1년분까지 Cycles 준비금을 채우고, 나머지는 생성자에게 돌아갑니다.",
-  transferFeeFixedTitle: "TTTI-T 전송 수수료",
+  transferFeeFixedTitle: "TTI 전송 수수료",
   transferFeeFixed:
-    "TTTI-T 전송 수수료는 0.000001 TTTI-T로 고정되어 있으며 생성자에게 지급됩니다.",
+    "TTI 전송 수수료는 0.000001 TTI로 고정되어 있으며 생성자에게 지급됩니다.",
   boardTitle: "공개 현황판",
   boardIntro:
     "컨트랙트에서 읽은 수치: Cycles 준비금, 영구 유동성, 생성자 보유분.",
@@ -729,7 +727,7 @@ const ko: typeof en = {
   boardTopUpError: (detail: string) => `충전에 실패했습니다: ${detail}`,
   boardPermanentTitle: "영구 유동성",
   boardPermanentIntro:
-    "아무도 인출할 수 없는 잠긴 풀 지분입니다. 유동성이 가장 적은 TTTI-T 풀에 추가되며 공개 기록에 남습니다.",
+    "아무도 인출할 수 없는 잠긴 풀 지분입니다. 유동성이 가장 적은 TTI 풀에 추가되며 공개 기록에 남습니다.",
   boardPermanentNone: "아직 영구 유동성이 없습니다.",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `영구 지분 ${shares} (풀의 ${pct} %)`,
@@ -766,7 +764,7 @@ const ko: typeof en = {
   permKindFailedHint: "단계가 실패했으며 기록에 남습니다.",
   boardCreatorTitle: "생성자 보유분",
   boardCreatorIntro:
-    "컨트랙트가 토큰별로 생성자를 위해 보유한 금액과 TTTI-T로 받은 수수료입니다.",
+    "컨트랙트가 토큰별로 생성자를 위해 보유한 금액과 TTI로 받은 수수료입니다.",
   boardCreatorNone: "아직 생성자 보유분이 없습니다.",
   boardCreatorHeld: "보유",
   boardCreatorPaid: "지급됨",
@@ -776,9 +774,9 @@ const ko: typeof en = {
   boardCreatorRouterShare: "라우터 수수료 몫",
   boardCreatorTransferFee: "전송 수수료",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `TTTI-T로 받은 전송 수수료: ${amount}`,
+    `TTI로 받은 전송 수수료: ${amount}`,
   boardCreatorCollector: (amount: string) =>
-    `수수료 계정의 TTTI-T 잔액: ${amount}`,
+    `수수료 계정의 TTI 잔액: ${amount}`,
   boardCreatorLastCredit: (date: string) => `마지막 입금: ${date}`,
 };
 export default ko;

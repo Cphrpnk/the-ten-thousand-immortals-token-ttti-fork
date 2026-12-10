@@ -2,32 +2,31 @@ import type en from "./en";
 
 const zhHans: typeof en = {
   title: "借贷",
-  summary:
-    "用你的 TTTI-T 作抵押借款，直接打入你的钱包。还款后，你的 TTTI-T 会返回。",
+  summary: "用你的 TTI 作抵押借款，直接打入你的钱包。还款后，你的 TTI 会返回。",
   howTitle: "运作方式",
   ruleValue:
-    "一枚抵押的 TTTI-T 的价值取其市场价格（30 分钟均价）与储备底价中的较低者。",
+    "一枚抵押的 TTI 的价值取其市场价格（30 分钟均价）与储备底价中的较低者。",
   ruleLimits:
-    "你最多可借该价值的 80 %。默认只从你的钱包中取出刚好让比例保持在 50 % 的 TTTI-T。达到 90 % 时，借款将被全部清算：抵押品被留下，债务被清除。",
+    "你最多可借该价值的 80 %。默认只从你的钱包中取出刚好让比例保持在 50 % 的 TTI。达到 90 % 时，借款将被全部清算：抵押品被留下，债务被清除。",
   rulePayment:
     "借款以储备中的代币发放。你的债务跟随储备：你以当天储备中的代币还款。",
   ruleInterest:
-    "利息每小时计算一次，以 TTTI-T 从抵押品中扣除。借贷容量使用得越多，利率越高。",
+    "利息每小时计算一次，以 TTI 从抵押品中扣除。借贷容量使用得越多，利率越高。",
   ruleLenders:
-    "要出借，请使用上方的“从池中出借”，或在你的某个 TTTI-T 流动性池头寸上点击“出借”。头寸仍留在池中并保留其手续费，同时赚取利息，利息每天计入你的交易所余额。每份出借的 TTTI-T 获得相同的利息份额。",
+    "要出借，请使用上方的“从池中出借”，或在你的某个 TTI 流动性池头寸上点击“出借”。头寸仍留在池中并保留其手续费，同时赚取利息，利息每天计入你的交易所余额。每份出借的 TTI 获得相同的利息份额。",
   ruleExit:
     "出借的头寸可以随时停止出借（留在池中）或提取。随着出借流动性释放，它会按最旧请求优先逐部分释放；提取的部分每天一次到达你的钱包。仍在出借的部分继续赚取利息。",
   marketLoading: "正在加载借贷市场…",
   marketLoadError: "无法加载借贷市场。",
   retryButton: "重试",
-  collateralValueLabel: "一枚抵押 TTTI-T 的价值",
+  collateralValueLabel: "一枚抵押 TTI 的价值",
   rateLabel: "利率（年）",
   useLabel: "已使用的借贷容量",
   noValue: "—",
   closedNotice: (reason: string) => `借款暂时关闭：${reason}`,
   closedRate: (symbol: string) => `储备中的 ${symbol} 没有可用汇率`,
-  closedNoCirculation: "尚无流通中的 TTTI-T",
-  closedNoPrice: "TTTI-T 暂无价格（没有开放的流动性池）",
+  closedNoCirculation: "尚无流通中的 TTI",
+  closedNoPrice: "TTI 暂无价格（没有开放的流动性池）",
   closedNoCapacity: "尚无出借的流动性池头寸",
   closedHalfLent: "储备的一半已借出",
   signInPrompt: "请登录以借款或出借。",
@@ -37,7 +36,7 @@ const zhHans: typeof en = {
   ratioLabel: "债务 / 抵押品价值",
   ratioHint: "最多借 80 %，90 % 时清算",
   liquidationLabel: "清算",
-  liquidationAtPrice: (price: string) => `TTTI-T 价格跌至 ${price} 时`,
+  liquidationAtPrice: (price: string) => `TTI 价格跌至 ${price} 时`,
   liquidationAtDebt: (amount: string) => `债务达到 ${amount} 时`,
   interestPaidLabel: "迄今已付利息",
   repayTitle: "还款",
@@ -66,16 +65,16 @@ const zhHans: typeof en = {
   payoutPending: "仍在途中；系统会自动重新发送。",
   lendTitle: "出借",
   lendIntro:
-    "出借通过你的 TTTI-T 流动性池头寸进行：在其中一个头寸上点击“出借”。你出借的头寸会显示在这里。",
+    "出借通过你的 TTI 流动性池头寸进行：在其中一个头寸上点击“出借”。你出借的头寸会显示在这里。",
   lendOpenPools: "我的流动性池头寸",
   lendPoolsTitle: "从池中出借",
   lendPoolsAvailable: (amount: string) =>
-    `你的 TTTI-T 头寸中有 ${amount} 可出借。`,
+    `你的 TTI 头寸中有 ${amount} 可出借。`,
   lendPercentSummary: (percent: string, amount: string) =>
     `${percent}% · ${amount}`,
   lendSubmit: (amount: string) => `出借 ${amount}`,
   lendDoneAmount: (amount: string) => `已出借 ${amount}。`,
-  lendNothing: "没有可出借的空闲 TTTI-T。",
+  lendNothing: "没有可出借的空闲 TTI。",
   lendingPartial: (lent: string, unlent: string) =>
     `已出借 ${lent} · 仍有 ${unlent} 空闲`,
   lendingWithdrawSoon: (amount: string) =>
@@ -84,7 +83,7 @@ const zhHans: typeof en = {
   positionLine: (id: string, ttti: string) => `头寸 #${id} · ${ttti}`,
   lendButton: "出借",
   lendHint:
-    "与每份出借的 TTTI-T 获得相同的利息份额。头寸仍留在池中并保留其手续费。",
+    "与每份出借的 TTI 获得相同的利息份额。头寸仍留在池中并保留其手续费。",
   lendingBadge: "出借中",
   lendingPending: (amount: string) => `今天将到账的利息：${amount}`,
   lendingEarned: (amount: string) => `已赚利息：${amount}`,
@@ -119,21 +118,20 @@ const zhHans: typeof en = {
   errInProgress: "另一项操作正在进行；请稍后再试。",
   errAmountTooSmall: "金额太小。",
   errNoLoan: "你没有借款。",
-  errCollateralLimit: (max: string) =>
-    `超出你的 TTTI-T 可借上限：最多欠 ${max}。`,
+  errCollateralLimit: (max: string) => `超出你的 TTI 可借上限：最多欠 ${max}。`,
   errCapacity: (amount: string) => `剩余借贷容量为 ${amount}。`,
   errLiquidity: (amount: string) => `储备目前还能再借出 ${amount}。`,
   errSlippage: "金额已变化；请查看新的预览。",
   errBelowFees: "金额不足以支付网络手续费。",
   errTttiBalance: (balance: string, required: string) =>
-    `TTTI-T 不足：钱包中有 ${balance}，需要 ${required}。`,
+    `TTI 不足：钱包中有 ${balance}，需要 ${required}。`,
   errAllowance: "授权额度不足以覆盖该金额。",
   errPull: (detail: string) => `转账被拒绝：${detail}`,
   errRateNotFresh: (symbol: string) => `刚才无法读取 ${symbol} 汇率；请重试。`,
   errPositionNotFound: "该头寸已不存在。",
   errNothingToLend: "No free position is available to lend.",
   errNotOwner: "该头寸不属于你。",
-  errNotTttiPool: "只有 TTTI-T 流动性池的头寸可以出借。",
+  errNotTttiPool: "只有 TTI 流动性池的头寸可以出借。",
   errAlreadyEngaged: "该头寸已在出借中。",
   errNotEngaged: "该头寸未在出借。",
   errLendingLocked: (date: string) =>

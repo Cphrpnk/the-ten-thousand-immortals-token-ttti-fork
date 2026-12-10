@@ -256,7 +256,7 @@ export function useErc20PurchaseCheck(token: Erc20Token) {
   return external ? signed : mine;
 }
 
-/** Converts the ck tokens the contract holds for the caller into TTTI-T. */
+/** Converts the ck tokens the contract holds for the caller into TTI. */
 export function useErc20PurchaseConvert(token: Erc20Token) {
   const { external, ownerText } = useActivePrincipal();
   const { kind } = useConnectedWallet();

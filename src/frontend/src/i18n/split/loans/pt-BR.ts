@@ -3,24 +3,24 @@ import type en from "./en";
 const ptBR: typeof en = {
   title: "Empréstimos",
   summary:
-    "Tome emprestado com seus TTTI-T em garantia, pago direto na sua carteira. Seus TTTI-T voltam quando você reembolsa.",
+    "Tome emprestado com seus TTI em garantia, pago direto na sua carteira. Seus TTI voltam quando você reembolsa.",
   howTitle: "Como funciona",
   ruleValue:
-    "Um TTTI-T em garantia vale o menor entre o preço de mercado (média de 30 minutos) e o piso da reserva.",
+    "Um TTI em garantia vale o menor entre o preço de mercado (média de 30 minutos) e o piso da reserva.",
   ruleLimits:
-    "Você toma emprestado até 80 % desse valor. Por padrão, só os TTTI-T necessários para ficar em 50 % são retirados da sua carteira. Em 90 %, o empréstimo é liquidado por inteiro: a garantia fica retida e a dívida é quitada.",
+    "Você toma emprestado até 80 % desse valor. Por padrão, só os TTI necessários para ficar em 50 % são retirados da sua carteira. Em 90 %, o empréstimo é liquidado por inteiro: a garantia fica retida e a dívida é quitada.",
   rulePayment:
     "O empréstimo é pago nos tokens da reserva. Sua dívida acompanha a reserva: você reembolsa nos tokens dela do dia.",
   ruleInterest:
-    "Os juros são calculados a cada hora e retirados da garantia, em TTTI-T. A taxa sobe conforme mais capacidade de empréstimo é usada.",
+    "Os juros são calculados a cada hora e retirados da garantia, em TTI. A taxa sobe conforme mais capacidade de empréstimo é usada.",
   ruleLenders:
-    "Para emprestar, use Empreste dos seus pools ou toque em Emprestar em uma das suas posições de pool TTTI-T. Ela continua no pool e mantém suas taxas, e recebe os juros, somados todo dia ao seu saldo da troca. Cada TTTI-T emprestado tem a mesma parte dos juros.",
+    "Para emprestar, use Empreste dos seus pools ou toque em Emprestar em uma das suas posições de pool TTI. Ela continua no pool e mantém suas taxas, e recebe os juros, somados todo dia ao seu saldo da troca. Cada TTI emprestado tem a mesma parte dos juros.",
   ruleExit:
     "Uma posição emprestada pode parar de emprestar (fica no pool) ou ser retirada a qualquer momento. Ela é liberada parte por parte conforme a liquidez emprestada se libera, o pedido mais antigo primeiro; as partes retiradas chegam à sua carteira uma vez por dia. O que continua emprestado continua rendendo.",
   marketLoading: "Carregando o mercado de empréstimos…",
   marketLoadError: "Não foi possível carregar o mercado de empréstimos.",
   retryButton: "Tentar novamente",
-  collateralValueLabel: "Valor de um TTTI-T em garantia",
+  collateralValueLabel: "Valor de um TTI em garantia",
   rateLabel: "Taxa de juros (ao ano)",
   useLabel: "Capacidade de empréstimo usada",
   noValue: "—",
@@ -28,8 +28,8 @@ const ptBR: typeof en = {
     `Os empréstimos estão fechados no momento: ${reason}`,
   closedRate: (symbol: string) =>
     `nenhuma taxa utilizável para ${symbol} na reserva`,
-  closedNoCirculation: "ainda não há TTTI-T em circulação",
-  closedNoPrice: "ainda não há preço do TTTI-T (nenhum pool aberto)",
+  closedNoCirculation: "ainda não há TTI em circulação",
+  closedNoPrice: "ainda não há preço do TTI (nenhum pool aberto)",
   closedNoCapacity: "nenhuma posição de pool está emprestada ainda",
   closedHalfLent: "metade da reserva já está emprestada",
   signInPrompt: "Entre para tomar emprestado ou emprestar.",
@@ -39,8 +39,7 @@ const ptBR: typeof en = {
   ratioLabel: "Dívida / valor da garantia",
   ratioHint: "Empréstimo até 80 %, liquidação em 90 %",
   liquidationLabel: "Liquidação",
-  liquidationAtPrice: (price: string) =>
-    `se o preço do TTTI-T cair para ${price}`,
+  liquidationAtPrice: (price: string) => `se o preço do TTI cair para ${price}`,
   liquidationAtDebt: (amount: string) => `se a dívida chegar a ${amount}`,
   interestPaidLabel: "Juros pagos até agora",
   repayTitle: "Reembolsar",
@@ -72,16 +71,16 @@ const ptBR: typeof en = {
   payoutPending: "Ainda a caminho; o envio é refeito automaticamente.",
   lendTitle: "Emprestar",
   lendIntro:
-    "Empresta-se a partir das suas posições de pool TTTI-T: toque em Emprestar em uma delas. Suas posições emprestadas aparecem aqui.",
+    "Empresta-se a partir das suas posições de pool TTI: toque em Emprestar em uma delas. Suas posições emprestadas aparecem aqui.",
   lendOpenPools: "Minhas posições de pool",
   lendPoolsTitle: "Empreste dos seus pools",
   lendPoolsAvailable: (amount: string) =>
-    `${amount} estão livres para emprestar nas suas posições TTTI-T.`,
+    `${amount} estão livres para emprestar nas suas posições TTI.`,
   lendPercentSummary: (percent: string, amount: string) =>
     `${percent}% · ${amount}`,
   lendSubmit: (amount: string) => `Emprestar ${amount}`,
   lendDoneAmount: (amount: string) => `${amount} emprestados.`,
-  lendNothing: "Nenhum TTTI-T livre para emprestar.",
+  lendNothing: "Nenhum TTI livre para emprestar.",
   lendingPartial: (lent: string, unlent: string) =>
     `Emprestado ${lent} · ${unlent} ainda livres`,
   lendingWithdrawSoon: (amount: string) =>
@@ -90,7 +89,7 @@ const ptBR: typeof en = {
   positionLine: (id: string, ttti: string) => `Posição #${id} · ${ttti}`,
   lendButton: "Emprestar",
   lendHint:
-    "Ganha os juros dos tomadores com a mesma parte de cada TTTI-T emprestado. A posição continua no pool e mantém suas taxas.",
+    "Ganha os juros dos tomadores com a mesma parte de cada TTI emprestado. A posição continua no pool e mantém suas taxas.",
   lendingBadge: "Emprestada",
   lendingPending: (amount: string) => `Juros a receber hoje: ${amount}`,
   lendingEarned: (amount: string) => `Juros ganhos: ${amount}`,
@@ -126,7 +125,7 @@ const ptBR: typeof en = {
   errAmountTooSmall: "O valor é pequeno demais.",
   errNoLoan: "Você não tem nenhum empréstimo.",
   errCollateralLimit: (max: string) =>
-    `É demais para seus TTTI-T: no máximo ${max} devido.`,
+    `É demais para seus TTI: no máximo ${max} devido.`,
   errCapacity: (amount: string) =>
     `A capacidade de empréstimo restante é de ${amount}.`,
   errLiquidity: (amount: string) =>
@@ -134,7 +133,7 @@ const ptBR: typeof en = {
   errSlippage: "O valor mudou; confira a nova prévia.",
   errBelowFees: "O valor não cobre as taxas de rede.",
   errTttiBalance: (balance: string, required: string) =>
-    `TTTI-T insuficientes: ${balance} na carteira, ${required} necessários.`,
+    `TTI insuficientes: ${balance} na carteira, ${required} necessários.`,
   errAllowance: "A autorização não cobre o valor.",
   errPull: (detail: string) => `A transferência foi recusada: ${detail}`,
   errRateNotFresh: (symbol: string) =>
@@ -142,7 +141,7 @@ const ptBR: typeof en = {
   errPositionNotFound: "Esta posição não existe mais.",
   errNothingToLend: "No free position is available to lend.",
   errNotOwner: "Esta posição não é sua.",
-  errNotTttiPool: "Só posições de pools TTTI-T podem emprestar.",
+  errNotTttiPool: "Só posições de pools TTI podem emprestar.",
   errAlreadyEngaged: "Esta posição já empresta.",
   errNotEngaged: "Esta posição não empresta.",
   errLendingLocked: (date: string) =>

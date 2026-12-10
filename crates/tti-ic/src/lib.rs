@@ -35,11 +35,7 @@ fn classify_call_err(context: &str, err: CallFailed) -> (bool, String) {
             let definitive_reject = reject_code_is_definitive(&code);
             (
                 definitive_reject,
-                format!(
-                    "{context} rejected ({:?}): {}",
-                    code,
-                    rej.reject_message()
-                ),
+                format!("{context} rejected ({:?}): {}", code, rej.reject_message()),
             )
         }
         other => (
@@ -352,7 +348,9 @@ mod tests {
         assert!(!reject_code_is_definitive(&Ok(RejectCode::SysUnknown)));
         assert!(reject_code_is_definitive(&Ok(RejectCode::CanisterReject)));
         assert!(reject_code_is_definitive(&Ok(RejectCode::CanisterError)));
-        assert!(reject_code_is_definitive(&Ok(RejectCode::DestinationInvalid)));
+        assert!(reject_code_is_definitive(&Ok(
+            RejectCode::DestinationInvalid
+        )));
         assert!(reject_code_is_definitive(&Ok(RejectCode::SysFatal)));
     }
 }

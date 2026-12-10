@@ -41,7 +41,7 @@ export function netQuantity(conversion: Conversion): bigint | null {
   return conversion.netAmount ?? null;
 }
 
-/** Whole paid tokens and whole TTTI-T of a row, or null when either is zero. */
+/** Whole paid tokens and whole TTI of a row, or null when either is zero. */
 function wholeQuantities(
   conversion: Conversion,
 ): { paid: number; ttti: number } | null {
@@ -54,13 +54,13 @@ function wholeQuantities(
   };
 }
 
-/** TTTI-T received per 1 paid token; null when unavailable. */
+/** TTI received per 1 paid token; null when unavailable. */
 export function tttiPerPaidToken(conversion: Conversion): number | null {
   const q = wholeQuantities(conversion);
   return q ? q.ttti / q.paid : null;
 }
 
-/** Paid tokens per 1 TTTI-T received; null when unavailable. */
+/** Paid tokens per 1 TTI received; null when unavailable. */
 export function paidTokenPerTtti(conversion: Conversion): number | null {
   const q = wholeQuantities(conversion);
   return q ? q.paid / q.ttti : null;
@@ -99,12 +99,12 @@ export function formatNetQuantity(
   return net === null ? null : formatPayAmount(net, conversion.payToken, lang);
 }
 
-/** TTTI-T received with symbol: "8.02 TTTI-T". */
+/** TTI received with symbol: "8.02 TTI". */
 export function formatTttiReceived(conversion: Conversion, lang: Lang): string {
   return `${formatTtti(conversion.tttiAmount, TTTI_DECIMALS, lang)} ${TTTI_SYMBOL}`;
 }
 
-/** "1 ckBTC ≈ 8.02 TTTI-T", or null when unavailable. */
+/** "1 ckBTC ≈ 8.02 TTI", or null when unavailable. */
 export function formatTttiPerPaidToken(
   conversion: Conversion,
   lang: Lang,
@@ -115,7 +115,7 @@ export function formatTttiPerPaidToken(
   return `${formatInteger(1, lang)} ${payTokenSymbol(conversion.payToken)} ≈ ${value} ${TTTI_SYMBOL}`;
 }
 
-/** "1 TTTI-T ≈ 0.1247 ckBTC", or null when unavailable. */
+/** "1 TTI ≈ 0.1247 ckBTC", or null when unavailable. */
 export function formatPaidTokenPerTtti(
   conversion: Conversion,
   lang: Lang,
@@ -154,7 +154,7 @@ export function paymentBlockTarget(
     : blockLinkTarget(conversion.payToken, conversion.paymentBlock);
 }
 
-/** In-app History target of the TTTI-T mint block, or null when not recorded. */
+/** In-app History target of the TTI mint block, or null when not recorded. */
 export function mintBlockTarget(
   conversion: Conversion,
 ): BlockLinkTarget | null {

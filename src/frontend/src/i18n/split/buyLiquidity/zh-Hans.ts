@@ -2,20 +2,20 @@ import type en from "./en";
 
 const zhHans: typeof en = {
   priceStatement:
-    "价格：每 TTTI-T 10,000 美元，可随时转让以换取最多 10,000 美元的担保（10,000 美元与其在储备中所占份额两者中的较低者）。对于 q 个 TTTI-T，应付金额为（10,000 美元 + 您提供的流动性）× q ÷ 0.99，以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 支付。最少：0.0001 TTTI-T。",
+    "价格：每 TTI 10,000 美元，可随时转让以换取最多 10,000 美元的担保（10,000 美元与其在储备中所占份额两者中的较低者）。对于 q 个 TTI，应付金额为（10,000 美元 + 您提供的流动性）× q ÷ 0.99，以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 支付。最少：0.0001 TTI。",
   modeLegend: "金额输入方式",
-  modeTtti: "以 TTTI-T 输入",
+  modeTtti: "以 TTI 输入",
   modeUsd: "以美元输入",
-  tttiLabel: "铸造的 TTTI-T",
-  tttiHint: "最少 0.0001 TTTI-T，最多 8 位小数。",
+  tttiLabel: "铸造的 TTI",
+  tttiHint: "最少 0.0001 TTI，最多 8 位小数。",
   usdLabel: "支付金额（美元）",
-  usdHint: "支付的美元价值。TTTI-T 数量向下取整到 8 位小数。",
-  invalidTtti: "请输入最多 8 位小数的 TTTI-T 数量。可使用句点或逗号。",
+  usdHint: "支付的美元价值。TTI 数量向下取整到 8 位小数。",
+  invalidTtti: "请输入最多 8 位小数的 TTI 数量。可使用句点或逗号。",
   invalidUsd: "请输入大于 0 且最多 8 位小数的美元金额。可使用句点或逗号。",
   previewHeading: "预览",
   previewIdle: "输入金额以查看预览。",
   previewLoading: "正在计算预览…",
-  rowMinted: "铸造的 TTTI-T",
+  rowMinted: "铸造的 TTI",
   rowPay: "您支付",
   splitHeading: "付款分配",
   rowPosition: "流动性头寸",
@@ -23,12 +23,12 @@ const zhHans: typeof en = {
   rowFee: "费用：1 %",
   rowPrice: "价格",
   priceValue:
-    "每 TTTI-T 10,000 美元，可随时转让以换取最多 10,000 美元的担保（10,000 美元与其在储备中所占份额两者中的较低者）",
+    "每 TTI 10,000 美元，可随时转让以换取最多 10,000 美元的担保（10,000 美元与其在储备中所占份额两者中的较低者）",
   rowLiquidity: "您提供的流动性",
   liquidityNote: "仍归您所有，保留在您的头寸中",
   holdingsHeading: "铸造后您持有",
   rowLocked: "锁定部分",
-  rowHand: "手中的 TTTI-T",
+  rowHand: "手中的 TTI",
   lockedShareLabel: "锁定比例 m",
   lockedShareNote:
     "m 是头寸中锁定 3 个月的比例。它在付款时确定：若在本次预览后发生变化，以付款时的值为准。",
@@ -36,12 +36,11 @@ const zhHans: typeof en = {
   choicePoolTitle: "A · 将剩余部分放入资金池",
   choicePoolText: "剩余部分放入您头寸所在的资金池，不锁定。",
   choiceWalletTitle: "B · 保留在钱包中",
-  choiceWalletText:
-    "剩余部分以 TTTI-T 形式留在您的钱包中；对应的流动性无需支付。",
+  choiceWalletText: "剩余部分以 TTI 形式留在您的钱包中；对应的流动性无需支付。",
   paymentRule:
     "付款：（10,000 美元 + 您提供的流动性）× q ÷ 0.99，向上取整。10,000 美元 × q 进入担保储备，所付金额的 1 % 归创建者。其余部分是您提供的流动性，仍归您所有并保留在您的头寸中。",
   lockedRule:
-    "头寸的 m 部分锁定 3 个月。剩余部分 (1 − m) 按您的选择处理：A 放入资金池且不锁定；B 将对应的 TTTI-T 留在您的钱包中。",
+    "头寸的 m 部分锁定 3 个月。剩余部分 (1 − m) 按您的选择处理：A 放入资金池且不锁定；B 将对应的 TTI 留在您的钱包中。",
   rowDust: "舍入余额",
   poolPriceHeading: "目标池价格，zap 前后",
   priceBefore: "之前",
@@ -49,13 +48,12 @@ const zhHans: typeof en = {
   emptyPool: "空池",
   consolidatedPriceHeading: "综合价格（参考）",
   consolidatedPriceNote:
-    "每 TTTI-T 的美元：其他已开放池的价格（不含目标池），按其深度加权。",
-  poolPriceNote: "所付代币的 TTTI-T 池中每 TTTI-T 的美元。",
+    "每 TTI 的美元：其他已开放池的价格（不含目标池），按其深度加权。",
+  poolPriceNote: "所付代币的 TTI 池中每 TTI 的美元。",
   gapHeading: "池价格与参考价格之间的价差",
   gapUnavailable: "价差不可用",
   noIndependentReference: "没有独立参考价",
-  firstDepositNote:
-    "空池：首笔存入按 1 比 1 进行，价格为每 TTTI-T 10,000 美元。",
+  firstDepositNote: "空池：首笔存入按 1 比 1 进行，价格为每 TTI 10,000 美元。",
   zapLabel: "平衡兑换",
   noZap: "无需平衡兑换。",
   maxPayLabel: "此容差下的最高支付额",
@@ -77,7 +75,7 @@ const zhHans: typeof en = {
   errBelowMinimum: (minimum: string, minimumUsd?: string) =>
     `最低为 ${minimum}${minimumUsd ? `（${minimumUsd}）` : ""}。`,
   errTooManyDecimals: (max: string, step: string) =>
-    `TTTI-T 数量最多 ${max} 位小数（最小单位 ${step}）。`,
+    `TTI 数量最多 ${max} 位小数（最小单位 ${step}）。`,
   errInvalidAmount: "请输入大于 0 的金额。",
   errAboveCap: (cap: string, remaining: string) =>
     `已达到或将超过总上限 ${cap}。剩余：${remaining}。`,
@@ -107,10 +105,10 @@ const zhHans: typeof en = {
   ) =>
     `铸造被拒绝：${symbol} 的 Coinbase 与 CoinGecko 汇率相差超过 ${maxPercent}%，或其中一个缺失。Coinbase：${coinbase}。CoinGecko：${coingecko}。未扣除任何款项。`,
   errDexPaused: "资金池已暂停，无法铸造。",
-  errPoolRemoved: (symbol: string) => `TTTI-T/${symbol} 池已被移除。`,
+  errPoolRemoved: (symbol: string) => `TTI/${symbol} 池已被移除。`,
   errRemovalAnnounced: (symbol: string, date: string) =>
-    `已公告 TTTI-T/${symbol} 池将于 ${date} 移除。向该池的铸造已暂停。`,
-  errPoolNotFound: (symbol: string) => `不存在 TTTI-T/${symbol} 池。`,
+    `已公告 TTI/${symbol} 池将于 ${date} 移除。向该池的铸造已暂停。`,
+  errPoolNotFound: (symbol: string) => `不存在 TTI/${symbol} 池。`,
   errMinimumsNotSet: "池的最低限额尚未设置。",
   errLedger: (symbol: string, message: string) =>
     `${symbol} 账本错误：${message}`,

@@ -42,7 +42,7 @@ function Stat({
 
 /**
  * Public view of the Guarantee reserve: coverage index as the reserve status,
- * book value at entry rates, market value, redemption value per TTTI-T,
+ * book value at entry rates, market value, redemption value per TTI,
  * per-token composition and circulation. All figures come from the contract.
  */
 export function ReserveSummary() {

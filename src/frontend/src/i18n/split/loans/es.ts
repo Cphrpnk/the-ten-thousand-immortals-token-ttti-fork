@@ -3,24 +3,24 @@ import type en from "./en";
 const es: typeof en = {
   title: "Préstamos",
   summary:
-    "Pide prestado con tus TTTI-T en garantía, pagado directamente en tu billetera. Tus TTTI-T vuelven cuando reembolsas.",
+    "Pide prestado con tus TTI en garantía, pagado directamente en tu billetera. Tus TTI vuelven cuando reembolsas.",
   howTitle: "Cómo funciona",
   ruleValue:
-    "Un TTTI-T en garantía vale lo menor entre su precio de mercado (promedio de 30 minutos) y el piso de la reserva.",
+    "Un TTI en garantía vale lo menor entre su precio de mercado (promedio de 30 minutos) y el piso de la reserva.",
   ruleLimits:
-    "Pides prestado hasta el 80 % de ese valor. Por defecto, se toman de tu billetera solo los TTTI-T necesarios para quedar en el 50 %. Al 90 %, el préstamo se liquida por completo: la garantía se conserva y la deuda se cancela.",
+    "Pides prestado hasta el 80 % de ese valor. Por defecto, se toman de tu billetera solo los TTI necesarios para quedar en el 50 %. Al 90 %, el préstamo se liquida por completo: la garantía se conserva y la deuda se cancela.",
   rulePayment:
     "El préstamo se paga en los tokens de la reserva. Tu deuda sigue a la reserva: reembolsas en sus tokens del día.",
   ruleInterest:
-    "Los intereses se calculan cada hora y se toman de la garantía, en TTTI-T. La tasa sube a medida que se usa más capacidad de préstamo.",
+    "Los intereses se calculan cada hora y se toman de la garantía, en TTI. La tasa sube a medida que se usa más capacidad de préstamo.",
   ruleLenders:
-    "Para prestar, usa Presta desde tus pools o pulsa Prestar en una de tus posiciones de pool TTTI-T. Sigue en su pool y conserva sus comisiones, y cobra los intereses, añadidos cada día a tu saldo del intercambio. Cada TTTI-T prestado tiene la misma parte de los intereses.",
+    "Para prestar, usa Presta desde tus pools o pulsa Prestar en una de tus posiciones de pool TTI. Sigue en su pool y conserva sus comisiones, y cobra los intereses, añadidos cada día a tu saldo del intercambio. Cada TTI prestado tiene la misma parte de los intereses.",
   ruleExit:
     "Una posición prestada puede dejar de prestar (se queda en su pool) o retirarse en cualquier momento. Se libera parte por parte a medida que se libera liquidez prestada, primero la solicitud más antigua; las partes retiradas llegan a tu billetera una vez al día. Lo que sigue prestado sigue ganando.",
   marketLoading: "Cargando el mercado de préstamos…",
   marketLoadError: "No se pudo cargar el mercado de préstamos.",
   retryButton: "Reintentar",
-  collateralValueLabel: "Valor de un TTTI-T en garantía",
+  collateralValueLabel: "Valor de un TTI en garantía",
   rateLabel: "Tasa de interés (anual)",
   useLabel: "Capacidad de préstamo usada",
   noValue: "—",
@@ -28,8 +28,8 @@ const es: typeof en = {
     `Los préstamos están cerrados por ahora: ${reason}`,
   closedRate: (symbol: string) =>
     `no hay tasa utilizable para ${symbol} en la reserva`,
-  closedNoCirculation: "todavía no hay TTTI-T en circulación",
-  closedNoPrice: "todavía no hay precio del TTTI-T (ningún pool abierto)",
+  closedNoCirculation: "todavía no hay TTI en circulación",
+  closedNoPrice: "todavía no hay precio del TTI (ningún pool abierto)",
   closedNoCapacity: "todavía no hay ninguna posición de pool prestada",
   closedHalfLent: "la mitad de la reserva ya está prestada",
   signInPrompt: "Inicia sesión para pedir prestado o prestar.",
@@ -39,8 +39,7 @@ const es: typeof en = {
   ratioLabel: "Deuda / valor de la garantía",
   ratioHint: "Préstamo hasta el 80 %, liquidación al 90 %",
   liquidationLabel: "Liquidación",
-  liquidationAtPrice: (price: string) =>
-    `si el precio del TTTI-T baja a ${price}`,
+  liquidationAtPrice: (price: string) => `si el precio del TTI baja a ${price}`,
   liquidationAtDebt: (amount: string) => `si la deuda llega a ${amount}`,
   interestPaidLabel: "Intereses pagados hasta ahora",
   repayTitle: "Reembolsar",
@@ -71,16 +70,16 @@ const es: typeof en = {
   payoutPending: "Aún en camino; el envío se reintenta automáticamente.",
   lendTitle: "Prestar",
   lendIntro:
-    "Se presta desde tus posiciones de pool TTTI-T: pulsa Prestar en una de ellas. Tus posiciones prestadas aparecen aquí.",
+    "Se presta desde tus posiciones de pool TTI: pulsa Prestar en una de ellas. Tus posiciones prestadas aparecen aquí.",
   lendOpenPools: "Mis posiciones de pool",
   lendPoolsTitle: "Presta desde tus pools",
   lendPoolsAvailable: (amount: string) =>
-    `${amount} disponibles para prestar en tus posiciones TTTI-T.`,
+    `${amount} disponibles para prestar en tus posiciones TTI.`,
   lendPercentSummary: (percent: string, amount: string) =>
     `${percent} % · ${amount}`,
   lendSubmit: (amount: string) => `Prestar ${amount}`,
   lendDoneAmount: (amount: string) => `Prestado ${amount}.`,
-  lendNothing: "No hay TTTI-T libres para prestar.",
+  lendNothing: "No hay TTI libres para prestar.",
   lendingPartial: (lent: string, unlent: string) =>
     `Prestado ${lent} · ${unlent} aún libres`,
   lendingWithdrawSoon: (amount: string) =>
@@ -89,7 +88,7 @@ const es: typeof en = {
   positionLine: (id: string, ttti: string) => `Posición #${id} · ${ttti}`,
   lendButton: "Prestar",
   lendHint:
-    "Gana los intereses de los prestatarios con la misma parte que cada TTTI-T prestado. La posición sigue en su pool y conserva sus comisiones.",
+    "Gana los intereses de los prestatarios con la misma parte que cada TTI prestado. La posición sigue en su pool y conserva sus comisiones.",
   lendingBadge: "Prestada",
   lendingPending: (amount: string) => `Intereses por llegar hoy: ${amount}`,
   lendingEarned: (amount: string) => `Intereses ganados: ${amount}`,
@@ -126,7 +125,7 @@ const es: typeof en = {
   errAmountTooSmall: "El monto es demasiado pequeño.",
   errNoLoan: "No tienes ningún préstamo.",
   errCollateralLimit: (max: string) =>
-    `Es demasiado para tus TTTI-T: como máximo ${max} adeudado.`,
+    `Es demasiado para tus TTI: como máximo ${max} adeudado.`,
   errCapacity: (amount: string) =>
     `La capacidad de préstamo restante es de ${amount}.`,
   errLiquidity: (amount: string) =>
@@ -134,7 +133,7 @@ const es: typeof en = {
   errSlippage: "El monto cambió; revisa la nueva vista previa.",
   errBelowFees: "El monto no cubre las comisiones de red.",
   errTttiBalance: (balance: string, required: string) =>
-    `No hay suficientes TTTI-T: ${balance} en la billetera, se necesitan ${required}.`,
+    `No hay suficientes TTI: ${balance} en la billetera, se necesitan ${required}.`,
   errAllowance: "La autorización no cubre el monto.",
   errPull: (detail: string) => `La transferencia fue rechazada: ${detail}`,
   errRateNotFresh: (symbol: string) =>
@@ -142,7 +141,7 @@ const es: typeof en = {
   errPositionNotFound: "Esta posición ya no existe.",
   errNothingToLend: "No free position is available to lend.",
   errNotOwner: "Esta posición no es tuya.",
-  errNotTttiPool: "Solo las posiciones de pools TTTI-T pueden prestar.",
+  errNotTttiPool: "Solo las posiciones de pools TTI pueden prestar.",
   errAlreadyEngaged: "Esta posición ya presta.",
   errNotEngaged: "Esta posición no presta.",
   errLendingLocked: (date: string) =>

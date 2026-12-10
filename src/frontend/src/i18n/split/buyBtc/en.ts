@@ -3,16 +3,16 @@ const en = {
   requestFailed: "The request could not be completed. Try again.",
   errorTitle: "Bitcoin purchase",
   intro:
-    "Send BTC to your own Bitcoin address. It becomes ckBTC, then TTTI-T at the rate read just before the mint. 1 % of the amount goes to the creator.",
+    "Send BTC to your own Bitcoin address. It becomes ckBTC, then TTI at the rate read just before the mint. 1 % of the amount goes to the creator.",
   recordingAcks: "Recording acknowledgements…",
   creatingAddress: "Creating address…",
   getAddress: "Get my Bitcoin address",
   tickAll: "Tick all six statements to get your address.",
   purchaseAddressLabel: "Your Bitcoin purchase address",
-  sentToDelivery: "TTTI-T is sent to your delivery address below.",
+  sentToDelivery: "TTI is sent to your delivery address below.",
   keepPageOpen:
     "Keep this page open until your deposit is detected. If you leave, your purchase will be completed when you come back to this page, at the exchange rate of that moment. If the sale has ended by then, you will be refunded in ckBTC.",
-  delivered: (amount: string) => `${amount} TTTI-T delivered`,
+  delivered: (amount: string) => `${amount} TTI delivered`,
   deliveredDetail: "At the ckBTC rate read just before the mint",
   refunded: (amount: string) => `${amount} returned to your wallet`,
   refundedDetail:
@@ -37,7 +37,7 @@ const en = {
   notYet: "Not yet",
   finalWallet: "ckBTC in your wallet",
   finalRefunded: "Refunded in ckBTC",
-  finalDelivered: "TTTI-T delivered",
+  finalDelivered: "TTI delivered",
   stepAddress: "Address shown",
   stepDetected: "Deposit detected",
   stepConfirmations: (count: string) => `Confirmations ${count}`,
@@ -46,7 +46,7 @@ const en = {
   amountCkbtcCreated: "ckBTC created",
   amountCkbtcPending: "ckBTC pending",
   amountRefunded: "Refunded",
-  amountTttiDelivered: "TTTI-T delivered",
+  amountTttiDelivered: "TTI delivered",
   progressAria: "Bitcoin deposit progress",
   pendingRate:
     "Rate unavailable. The ckBTC is held, and the rate is read again at the next attempt.",
@@ -55,7 +55,7 @@ const en = {
   check: "Check",
   // Per-deposit tracking
   flowWallet: "BTC → ckBTC (wallet)",
-  flowPurchase: "BTC → TTTI-T (purchase)",
+  flowPurchase: "BTC → TTI (purchase)",
   noDepositYet: "No deposit received on this address yet.",
   earlierDeposits: "Earlier deposits on this address",
   depositNumber: (n: string) => `Deposit ${n}`,
@@ -78,7 +78,7 @@ const en = {
   reuseWallet:
     "Send BTC to this address from any Bitcoin wallet. Each new transfer is converted to ckBTC automatically. The same address can be reused.",
   reusePurchase:
-    "Send BTC to this address from any Bitcoin wallet. Each new transfer is converted and delivered as TTTI-T automatically. The same address can be reused.",
+    "Send BTC to this address from any Bitcoin wallet. Each new transfer is converted and delivered as TTI automatically. The same address can be reused.",
   waitingDepositStatus: "Bitcoin address waiting for a new transfer.",
   waitingDepositLink: "View Bitcoin address",
   // Automatic refund, held ckBTC and the conversion started by the Mint button
@@ -91,7 +91,7 @@ const en = {
   refundTxLabel: "Refund transaction",
   heldNote: (amount: string) =>
     `${amount} held by the contract. Use the Mint button below to convert it now. If the conversion cannot complete, a refund to your wallet opens automatically.`,
-  convertDelivered: (amount: string) => `${amount} TTTI-T delivered`,
+  convertDelivered: (amount: string) => `${amount} TTI delivered`,
   convertRefunded: (amount: string) => `${amount} returned to your wallet`,
   convertStillHeld: (amount: string) =>
     `${amount} still held by the contract. The conversion is retried automatically.`,

@@ -5,7 +5,7 @@ const fr: typeof en = {
   errorText:
     "Le ledger n'a pas pu être joint pour le moment. Veuillez réessayer dans un instant.",
   eyebrow: "Le ledger",
-  liveFigures: "Chiffres en direct du ledger TTTI-T.",
+  liveFigures: "Chiffres en direct du ledger TTI.",
   maximumSupply: "Offre maximale",
   totalSupply: "Offre totale",
   mintPriceLabel: "Prix du mint",
@@ -28,7 +28,7 @@ const fr: typeof en = {
   minPurchase: "Achat minimum (ICP)",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount} (${usd} frais inclus)`,
-  ledgerCanister: "ID du canister ledger TTTI-T",
+  ledgerCanister: "ID du canister ledger TTI",
   indexCanister: "Canister d'index",
   icpLedgerCanister: "ID du canister ledger ICP",
   ckbtcMinter: "ID du canister minter ckBTC",
@@ -46,7 +46,7 @@ const fr: typeof en = {
   buildHash: "Hash du build",
   legacyBoundary: "Limite des anciens blocs",
   sourceCode: "Code source",
-  conversion: "Conversion de TTTI-T en TTTI",
+  conversion: "Conversion du jeton",
   noConversion: "Aucune fonction de conversion n'existe encore",
   notPublished: "Pas encore publié",
   notRead: "Pas encore lu",
@@ -72,7 +72,7 @@ const fr: typeof en = {
   copiedAria: (name: string) => `${name} copié`,
   copyAria: (name: string) => `Copier le ${name.toLowerCase()}`,
   ledgerHistoryLine:
-    "icrc2_transfer_from inscrit des blocs 2xfer. Les blocs écrits par les versions de test avant le passage à ICRC-3 gardent leur ancien format texte et ne sont pas chaînés ; la chaîne ICRC-3 commence au premier bloc standard, qui pointe vers le hachage du dernier ancien bloc.",
+    "icrc2_transfer_from inscrit des blocs 2xfer. La chaîne ICRC-3 commence au premier bloc standard.",
 };
 
 export default fr;

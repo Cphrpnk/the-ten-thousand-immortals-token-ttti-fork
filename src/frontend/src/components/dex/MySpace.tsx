@@ -30,7 +30,7 @@ function SpreadAlerts({
         const pool = pools.find((p) => p.id === alert.poolId);
         const name = pool
           ? `${pool.token0.symbol}/${pool.token1.symbol}`
-          : `TTTI-T/${alert.counterSymbol}`;
+          : `TTI/${alert.counterSymbol}`;
         return (
           <li
             key={alert.poolId.toString()}

@@ -15,7 +15,7 @@ import { formatBonusWeight, remainingLockText } from "./liquidityFormat";
 
 type Feedback = { tone: "info" | "danger"; text: string };
 
-/** ICP bonus (DL) of the caller's locked positions in TTTI-T pairs. */
+/** ICP bonus (DL) of the caller's locked positions in TTI pairs. */
 export function LpBonusPanel({
   owner,
   pools,

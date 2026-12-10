@@ -28,14 +28,14 @@ const fr: typeof en = {
   migrationLater: "Plus tard",
   orderLegend: "Montant de l'ordre",
   orderAmountIn: (symbol: string) => `Montant en ${symbol}`,
-  orderAmountTtti: "Montant en TTTI-T",
+  orderAmountTtti: "Montant en TTI",
   payWith: "Payer avec",
   unavailable: "Indisponible",
   maxSupply: "Offre maximale",
   totalSupply: "Offre totale",
   remaining: "Restant",
   supplyValueNote:
-    "Les équivalents en USD utilisent le prix consolidé du TTTI-T (moyenne de l'heure).",
+    "Les équivalents en USD utilisent le prix consolidé du TTI (moyenne de l'heure).",
   complete: "Terminée",
   paused: "Suspendue",
   live: "En cours",
@@ -70,7 +70,7 @@ const fr: typeof en = {
     `Le solde ne couvre pas les frais de réseau de ${fees}.`,
   percentShare: (symbol: string) => `Part du solde ${symbol} du wallet`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · vous recevez ${ttti} TTTI-T`,
+    `${percent}% = ${amount} · vous recevez ${ttti} TTI`,
   percentComputedOn: (fees: string) =>
     `Calculé sur le solde moins ${fees} de frais de réseau.`,
 };

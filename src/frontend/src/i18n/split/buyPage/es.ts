@@ -7,9 +7,9 @@ const es: typeof en = {
   shownAs: (symbol: string) => `Se muestra como ${symbol} en los wallets.`,
   ackReadFirst: "He leído la sección «Lea esto primero» del libro blanco.",
   ackNoRights:
-    "Entiendo que TTTI no tiene ningún uso ni valor intrínseco. El único derecho que tengo es el derecho de ceder TTTI contra la garantía: puedo devolver TTTI-T al contrato y recibir el menor entre 10 000 USD por TTTI-T y la parte proporcional de la reserva de garantía, sin promesa de valor.",
+    "Entiendo que TTI no tiene ningún uso ni valor intrínseco. El único derecho que tengo es el derecho de ceder TTI contra la garantía: puedo devolver TTI al contrato y recibir el menor entre 10 000 USD por TTI y la parte proporcional de la reserva de garantía, sin promesa de valor.",
   ackPriceZero:
-    "Entiendo que su precio puede caer a cero y que nada le promete un valor. 10 000 USD por cada TTTI-T acuñado se calculan en USD y se mantienen en el token pagado (ICP, ckBTC, ckETH, ckUSDC o ckUSDT) en la reserva de garantía, sin conversión, y cualquier titular puede devolver TTTI-T al contrato según las reglas de cesión. Cualquier titular siempre puede ceder 1 TTTI-T contra la garantía por como máximo 10 000 USD: el menor entre 10 000 USD y su parte de la reserva.",
+    "Entiendo que su precio puede caer a cero y que nada le promete un valor. 10 000 USD por cada TTI acuñado se calculan en USD y se mantienen en el token pagado (ICP, ckBTC, ckETH, ckUSDC o ckUSDT) en la reserva de garantía, sin conversión, y cualquier titular puede devolver TTI al contrato según las reglas de cesión. Cualquier titular siempre puede ceder 1 TTI contra la garantía por como máximo 10 000 USD: el menor entre 10 000 USD y su parte de la reserva.",
   ackIcpCreator:
     "La acuñación cuesta (10.000 USD + la liquidez que aporto) × q dividido por 0,99, en ICP, ckBTC, ckETH, ckUSDC o ckUSDT. 10.000 USD × q van a la reserva de garantía, el 1 % del importe que pago va al creador, y el resto es la liquidez que aporto, que sigue siendo mía en mi posición.",
   ackNoProfit:
@@ -18,7 +18,7 @@ const es: typeof en = {
   ackLegend: "Se requiere antes de su primera compra.",
   wtTitle: "Condiciones del wallet",
   wtDescription:
-    "Lea los seis puntos siguientes, marque la casilla y acepte. Se solicita una sola vez y es necesario para hacer un mint o ceder TTTI contra la garantía.",
+    "Lea los seis puntos siguientes, marque la casilla y acepte. Se solicita una sola vez y es necesario para hacer un mint o ceder TTI contra la garantía.",
   wtAcceptLabel: "He leído y acepto estas condiciones",
   wtAcceptButton: "Aceptar las condiciones",
   wtBannerText: "Las condiciones del wallet aún no se han aceptado.",
@@ -66,13 +66,13 @@ const es: typeof en = {
   buyWith: (symbol: string) => `Acuñar con ${symbol}`,
   received: (amount: string, display: string) =>
     `Ha recibido ${amount} ${display}`,
-  buyTtti: "Acuñar TTTI-T",
+  buyTtti: "Acuñar TTI",
   buyHeading: "Acuñar",
   mintInfoToggle: "¿Qué es buy-to-mint?",
   mintInfoBody1:
-    "Un TTTI-T solo se crea cuando alguien paga en ICP, ckBTC, ckETH, ckUSDC o ckUSDT al tipo mostrado. La liquidez que aporta quien acuña sigue siendo suya, en su propia posición del pool. Nadie, ni siquiera el administrador, puede crear TTTI-T de ninguna otra forma.",
+    "Un TTI solo se crea cuando alguien paga en ICP, ckBTC, ckETH, ckUSDC o ckUSDT al tipo mostrado. La liquidez que aporta quien acuña sigue siendo suya, en su propia posición del pool. Nadie, ni siquiera el administrador, puede crear TTI de ninguna otra forma.",
   mintInfoBody2:
-    "Un bitcoin solo llega a existir cuando un minero gasta un recurso real: energía y hardware. Un TTTI-T solo llega a existir cuando alguien aporta un token real. En ambos lados, ese es el compromiso real (skin in the game).",
+    "Un bitcoin solo llega a existir cuando un minero gasta un recurso real: energía y hardware. Un TTI solo llega a existir cuando alguien aporta un token real. En ambos lados, ese es el compromiso real (skin in the game).",
   walletPlug: "Plug",
   walletBuiltIn: "Wallet integrado",
   balanceLabel: (symbol: string) => `Saldo de ${symbol}`,

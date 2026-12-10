@@ -23,7 +23,7 @@ function TransferFeeNote() {
   );
 }
 
-/** Supply, mint progress and the TTTI-T transfer fee in one card. */
+/** Supply, mint progress and the TTI transfer fee in one card. */
 export function OverviewCard() {
   const { data: tokenInfo, isLoading: isTokenLoading } = useTokenInfo();
   const { data: maxSupply } = useGetMaxSupply();

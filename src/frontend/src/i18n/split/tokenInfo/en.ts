@@ -3,7 +3,7 @@ const en = {
   errorText:
     "The ledger could not be reached just now. Please try again in a moment.",
   eyebrow: "The ledger",
-  liveFigures: "Live figures from the TTTI-T ledger.",
+  liveFigures: "Live figures from the TTI ledger.",
   maximumSupply: "Maximum supply",
   totalSupply: "Total supply",
   mintPriceLabel: "Mint price",
@@ -26,7 +26,7 @@ const en = {
   minPurchase: "Minimum purchase (ICP)",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount} (${usd} incl. fee)`,
-  ledgerCanister: "TTTI-T ledger canister ID",
+  ledgerCanister: "TTI ledger canister ID",
   indexCanister: "Index canister",
   icpLedgerCanister: "ICP ledger canister ID",
   ckbtcMinter: "ckBTC minter canister ID",
@@ -44,7 +44,7 @@ const en = {
   buildHash: "Build hash",
   legacyBoundary: "Legacy block boundary",
   sourceCode: "Source code",
-  conversion: "TTTI-T to TTTI conversion",
+  conversion: "Token conversion",
   noConversion: "No conversion function exists yet",
   notPublished: "Not yet published",
   notRead: "Not yet read",
@@ -70,7 +70,7 @@ const en = {
   copiedAria: (name: string) => `${name} copied`,
   copyAria: (name: string) => `Copy ${name.toLowerCase()}`,
   ledgerHistoryLine:
-    "icrc2_transfer_from writes 2xfer blocks. Blocks written by the test versions before the ICRC-3 upgrade keep their old text format and are not chained; the ICRC-3 chain starts at the first standard block, which points to the hash of the last old block.",
+    "icrc2_transfer_from writes 2xfer blocks. The ICRC-3 chain starts at the first standard block.",
 };
 
 export default en;

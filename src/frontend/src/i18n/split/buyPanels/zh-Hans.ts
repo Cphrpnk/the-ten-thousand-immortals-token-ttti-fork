@@ -23,13 +23,13 @@ const zhHans: typeof en = {
   migrationLater: "稍后",
   orderLegend: "订单金额",
   orderAmountIn: (symbol: string) => `以 ${symbol} 计的金额`,
-  orderAmountTtti: "以 TTTI-T 计的数量",
+  orderAmountTtti: "以 TTI 计的数量",
   payWith: "支付方式",
   unavailable: "不可用",
   maxSupply: "最大供应量",
   totalSupply: "总供应量",
   remaining: "剩余",
-  supplyValueNote: "美元等值按 TTTI-T 综合价格（小时平均值）计算。",
+  supplyValueNote: "美元等值按 TTI 综合价格（小时平均值）计算。",
   complete: "已结束",
   paused: "已暂停",
   live: "进行中",
@@ -59,7 +59,7 @@ const zhHans: typeof en = {
   percentNotCover: (fees: string) => `余额不足以支付 ${fees} 的网络手续费。`,
   percentShare: (symbol: string) => `钱包 ${symbol} 余额占比`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · 您将收到 ${ttti} TTTI-T`,
+    `${percent}% = ${amount} · 您将收到 ${ttti} TTI`,
   percentComputedOn: (fees: string) => `按余额减去 ${fees} 网络手续费计算。`,
 };
 

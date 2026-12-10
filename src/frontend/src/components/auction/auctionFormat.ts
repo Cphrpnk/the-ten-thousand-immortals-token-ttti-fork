@@ -12,12 +12,12 @@ import {
 
 export type AuctionText = (typeof AUCTION_TEXT)["en"];
 
-/** TTTI-T amount (8 decimals) without the symbol. */
+/** TTI amount (8 decimals) without the symbol. */
 export function formatTttiE8(value: bigint, lang: Lang): string {
   return formatUnits(value, TTTI_DECIMALS, 0, lang);
 }
 
-/** USD per TTTI-T amount (8 decimals), with the currency code. */
+/** USD per TTI amount (8 decimals), with the currency code. */
 export function formatUsdPerTtti(usdE8: bigint, lang: Lang): string {
   return `${formatUnits(usdE8, 8, 0, lang)} USD`;
 }

@@ -33,7 +33,7 @@ export const MINT_DEADLINE_NS = 5n * 60n * 1_000_000_000n;
 /** Wait after the last keystroke before the preview is requested. */
 export const MINT_QUOTE_DEBOUNCE_MS = 400;
 
-/** "ttti": quantity of TTTI-T; "usd": dollars paid. */
+/** "ttti": quantity of TTI; "usd": dollars paid. */
 export type MintInputMode = "ttti" | "usd";
 
 /** What the typed amount means before any backend call. */
@@ -59,7 +59,7 @@ export function normalizeDecimalText(text: string): string | null {
 }
 
 /**
- * Interpret the typed amount; more than 8 TTTI-T decimals go to the backend.
+ * Interpret the typed amount; more than 8 TTI decimals go to the backend.
  * `minimumTtti` is the backend minimum (base units); without it the backend
  * alone refuses an amount that is too small.
  */
@@ -145,9 +145,9 @@ export function choiceFigures(
     : quote.choices.pool;
 }
 
-/** TTTI-T quantity as text, up to 8 decimals. */
+/** TTI quantity as text, up to 8 decimals. */
 export function formatMintTtti(value: bigint): string {
-  return `${formatUnits(value, TTTI_DECIMALS)} TTTI-T`;
+  return `${formatUnits(value, TTTI_DECIMALS)} TTI`;
 }
 
 function dexToPayToken(token: DexToken): PayToken | null {
@@ -165,7 +165,7 @@ function dexToPayToken(token: DexToken): PayToken | null {
   }
 }
 
-/** Amount of a pool token, TTTI-T included, with its symbol. */
+/** Amount of a pool token, TTI included, with its symbol. */
 export function dexAmountText(token: DexToken, amount: bigint): string {
   const pay = dexToPayToken(token);
   return pay === null ? formatMintTtti(amount) : formatPayAmount(amount, pay);

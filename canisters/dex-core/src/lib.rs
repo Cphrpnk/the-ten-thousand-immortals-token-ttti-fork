@@ -6,6 +6,7 @@ mod ppl;
 mod quarantine;
 mod router;
 mod state;
+mod test_icp_faucet;
 mod xrc;
 mod zap;
 
@@ -112,6 +113,11 @@ fn get_config() -> DexConfig {
 #[query]
 fn get_asset_registry() -> Vec<AssetRegistryEntry> {
     STATE.with(|s| s.borrow().asset_registry.values().cloned().collect())
+}
+
+#[query]
+fn get_test_icp_faucet_status() -> test_icp_faucet::TestIcpFaucetStatus {
+    test_icp_faucet::status_for(ic_cdk::api::msg_caller())
 }
 
 #[query]
@@ -570,6 +576,13 @@ async fn sync_epochs_and_route() -> Result<u64, ProtocolError> {
 #[update]
 async fn refresh_xrc_now() -> Result<(), ProtocolError> {
     xrc::refresh_all_xrc().await
+}
+
+// TEMPORARY test-only faucet. Remove this endpoint and `test_icp_faucet` after
+// mainnet/canary testing.
+#[update]
+async fn claim_test_icp() -> Result<Nat, ProtocolError> {
+    test_icp_faucet::claim(ic_cdk::api::msg_caller()).await
 }
 
 #[update]

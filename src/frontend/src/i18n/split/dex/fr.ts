@@ -10,7 +10,7 @@ const fr: typeof en = {
   newPairBadge: "Nouvelle paire",
   approvalNotRecommendation:
     "L'approbation d'une paire n'est pas une recommandation.",
-  tttiPair: "Paire TTTI-T",
+  tttiPair: "Paire TTI",
   utilityPair: "Paire utilitaire",
   feeTier: "Palier de frais",
   feeTierBps5: "0,05 %",
@@ -18,18 +18,18 @@ const fr: typeof en = {
   feeTierBps100: "1 %",
   poolSubaccount: "Sous-compte du pool",
   minimumLocked: "Liquidité minimale bloquée",
-  minimumTttiSide: (amount: string) => `${amount} TTTI-T côté TTTI-T`,
+  minimumTttiSide: (amount: string) => `${amount} TTI côté TTI`,
   minimumPerToken: "Minimum par jeton, fixé par l'admin",
   minimumNotSet: "Pas encore fixé",
   firstDepositRule: "Le premier dépôt dans un pool vide n'a pas de minimum.",
   launchDepthRule: (amount: string) =>
-    `Les échanges s'ouvrent quand une paire TTTI-T détient ${amount} USD de TTTI-T dans le pool (son côté TTTI-T au prix du pool, égal à son autre côté au taux de l'oracle), ou quand une paire utilitaire atteint ${amount} USD de profondeur (les deux côtés additionnés aux taux de l'heure). Sous ce seuil, le pool reste en remplissage : la création du pool, le dépôt, l'ajout de liquidité, l'achat et le mint restent ouverts ; seuls les échanges sont fermés.`,
+    `Les échanges s'ouvrent quand une paire TTI détient ${amount} USD de TTI dans le pool (son côté TTI au prix du pool, égal à son autre côté au taux de l'oracle), ou quand une paire utilitaire atteint ${amount} USD de profondeur (les deux côtés additionnés aux taux de l'heure). Sous ce seuil, le pool reste en remplissage : la création du pool, le dépôt, l'ajout de liquidité, l'achat et le mint restent ouverts ; seuls les échanges sont fermés.`,
   lockedSharesRule:
     "Les parts minimales bloquées, calculées comme √(A×B) au premier dépôt, appartiennent au contrat pour toujours.",
   removedNotice:
     "Cette paire a été retirée. Toutes les positions ont été liquidées. Les échanges et les ajouts sont fermés.",
   protocolStatement:
-    "Le protocole ne passe jamais d'ordre lié au prix et ne crée aucun TTTI-T pour les pools. La liquidité permanente est une gestion de la profondeur : un rééquilibrage mécanique et public de la part du protocole, jamais conditionné au prix. La part du protocole sur les frais d'échange revient pour deux tiers au créateur et pour un tiers à la liquidité permanente, que personne ne peut retirer.",
+    "Le protocole ne passe jamais d'ordre lié au prix et ne crée aucun TTI pour les pools. La liquidité permanente est une gestion de la profondeur : un rééquilibrage mécanique et public de la part du protocole, jamais conditionné au prix. La part du protocole sur les frais d'échange revient pour deux tiers au créateur et pour un tiers à la liquidité permanente, que personne ne peut retirer.",
   loading: "Chargement des pools…",
   loadError: "Les pools n'ont pas pu être chargés.",
   requestTitle: "Demander une paire",
@@ -44,7 +44,7 @@ const fr: typeof en = {
   depositApproval: (amount: string, margin: string) =>
     `Avant la demande, vous autorisez jusqu'à ${amount} au contrat : le dépôt, une marge de ${margin} pour les variations de taux et les frais du ledger. Seul le dépôt exact est prélevé. L'autorisation expire au bout de 15 minutes.`,
   depositRule: (usd: string, ttti: string) =>
-    `Le dépôt est d'environ ${usd}, l'équivalent de ${ttti} TTTI-T au prix de mint, aux taux horaires en vigueur. Si la demande est approuvée, il est rendu dans le jeton payé. Si elle est refusée, il est conservé et rejoint la réserve de liquidité permanente.`,
+    `Le dépôt est d'environ ${usd}, l'équivalent de ${ttti} TTI au prix de mint, aux taux horaires en vigueur. Si la demande est approuvée, il est rendu dans le jeton payé. Si elle est refusée, il est conservé et rejoint la réserve de liquidité permanente.`,
   payToken: "Jeton du dépôt",
   depositRateUnavailable: (symbol: string) =>
     `Le taux de ${symbol} est indisponible : le dépôt ne peut pas être calculé.`,
@@ -165,7 +165,7 @@ const fr: typeof en = {
   payoutNotCoveredNote:
     "Avant chaque paiement, le solde réel du compte payeur est vérifié. S'il ne couvre pas le paiement, rien n'est envoyé : les fonds restent dans le solde interne et le paiement est retenté plus tard.",
   privacyPositions:
-    "Les positions de liquidité sont publiques et liées à ton identifiant sur TTTI.",
+    "Les positions de liquidité sont publiques et liées à ton identifiant sur TTI.",
   privacyDeposit: "Ton dépôt reste visible sur la chaîne.",
   gaugeLabel: "Jauge de remplissage",
   gaugeFilling: (current: string, target: string, remaining: string) =>
@@ -348,7 +348,7 @@ const fr: typeof en = {
   errCall: (detail: string) => `L'appel a échoué : ${detail}`,
   bonusTitle: "Bonus en ICP des positions gelées",
   bonusScope:
-    "Les bonus en ICP déjà gagnés par les positions gelées des paires TTTI-T restent réclamables. Les frais d'échange n'ajoutent aucun nouveau bonus.",
+    "Les bonus en ICP déjà gagnés par les positions gelées des paires TTI restent réclamables. Les frais d'échange n'ajoutent aucun nouveau bonus.",
   bonusWeightRule:
     "Poids d'une position = valeur en ICP × durée de gel restante ÷ 5 ans.",
   bonusObservedNote:
@@ -358,7 +358,7 @@ const fr: typeof en = {
   bonusLoadError: "Le bonus n'a pas pu être chargé.",
   bonusClaimable: (amount: string) => `À réclamer : ${amount}`,
   bonusClaimedTotal: (amount: string) => `Réclamé au total : ${amount}`,
-  bonusNoPositions: "Aucune position gelée dans une paire TTTI-T.",
+  bonusNoPositions: "Aucune position gelée dans une paire TTI.",
   bonusColPosition: "Position",
   bonusColValueIcp: "Valeur en ICP",
   bonusColRemainingLock: "Gel restant",
@@ -436,16 +436,16 @@ const fr: typeof en = {
   depthLabel: "Profondeur",
   depthValue: (usd: string) => `${usd} USD`,
   depthBasisTwice:
-    "Deux fois la valeur en USD du côté autre que TTTI-T, au prix du pool.",
+    "Deux fois la valeur en USD du côté autre que TTI, au prix du pool.",
   depthBasisSum:
     "Somme des deux côtés en USD, au prix du pool et aux taux de l'heure.",
   depthUnavailable:
     "Profondeur momentanément indisponible : un taux USD est manquant.",
   depthMissingRate: (tokens: string) => `Taux manquant : ${tokens}.`,
   thresholdLabel: "Seuil d'échange",
-  thresholdValueTtti: (usd: string) => `${usd} USD de TTTI-T dans le pool`,
+  thresholdValueTtti: (usd: string) => `${usd} USD de TTI dans le pool`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `${measured} USD de TTTI-T / ${threshold} USD de TTTI-T dans le pool`,
+    `${measured} USD de TTI / ${threshold} USD de TTI dans le pool`,
   thresholdValueDepth: (usd: string) => `${usd} USD de profondeur`,
   thresholdRule: (usd: string) =>
     `Les échanges sont ouverts tant que la profondeur est d'au moins ${usd} USD et que les taux USD sont disponibles. Le seuil ne porte que sur les échanges et est vérifié à chaque appel.`,
@@ -508,7 +508,7 @@ const fr: typeof en = {
   referenceIntro: (tolerance: string) =>
     `Le premier dépôt d'un pool vide doit être à ${tolerance} % près du prix de référence.`,
   referenceTttiPrice: (price: string) =>
-    `Prix de référence du TTTI-T : ${price} USD`,
+    `Prix de référence du TTI : ${price} USD`,
   referenceExpected: (expected: string) => `Ratio attendu : ${expected}`,
   referenceSourcesTitle: "Sources",
   referenceColSource: "Source",
@@ -596,7 +596,7 @@ const fr: typeof en = {
   depthBarOpen: "Ouverts : le seuil d'échange est atteint",
   depthBarClosed: "Fermés : sous le seuil d'échange",
   depthBarAriaLabel: (pair: string) =>
-    `Montant de TTTI-T du pool ${pair} par rapport au seuil d'échange`,
+    `Montant de TTI du pool ${pair} par rapport au seuil d'échange`,
   depthBarAriaLabelDepth: (pair: string) =>
     `USD de profondeur du pool ${pair} par rapport au seuil d'échange`,
   countdownLabel: "Temps restant",
@@ -650,7 +650,7 @@ const fr: typeof en = {
   positionFreeAfter: "Libre après relais ou échéance",
   guaranteedDepthLabel: "Profondeur garantie",
   guaranteedDepthHint: "Positions gelées plus liquidité permanente.",
-  consolidatedTitle: "Prix consolidé du TTTI-T",
+  consolidatedTitle: "Prix consolidé du TTI",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "Prix",
   consolidatedHourly: "Moyenne horaire",
@@ -659,13 +659,13 @@ const fr: typeof en = {
   consolidatedNotAvailable: "Non disponible",
   consolidatedComputedLabel: "Calculé",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol} : ${price} USD · poids ${weight}`,
+    `TTI/${symbol} : ${price} USD · poids ${weight}`,
   consolidatedNote:
     "Pondéré par la profondeur des pools et converti en USD aux taux horaires actuels.",
   consolidatedUnavailableNoRate:
     "Le prix consolidé est indisponible : aucun taux horaire valide.",
   consolidatedUnavailableNoPool:
-    "Le prix consolidé est indisponible : aucun pool TTTI-T n'est ouvert aux échanges.",
+    "Le prix consolidé est indisponible : aucun pool TTI n'est ouvert aux échanges.",
   consolidatedLoadError: "Le prix consolidé n'a pas pu être chargé.",
   spreadLabel: "Écart avec les autres pools ouverts",
   spreadNoIndependentReference: "Aucune référence indépendante",
@@ -683,7 +683,7 @@ const fr: typeof en = {
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `Prix du pool ${poolPrice} USD · prix des autres pools ouverts ${consolidated} USD`,
   referenceConsolidatedPrice: (price: string) =>
-    `Prix consolidé du TTTI-T : ${price} USD`,
+    `Prix consolidé du TTI : ${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `Réserves garanties : ${amount0} et ${amount1}`,
   relayTitle: "Relais des engagements",
@@ -729,9 +729,9 @@ const fr: typeof en = {
     "Le frais de 0,1 % du routeur ICPSwap suit la même répartition.",
   feeSplitMintNote:
     "Les frais de mint de 1 % alimentent d'abord la réserve de cycles, jusqu'à un an de consommation mesurée. Le reste va au créateur.",
-  transferFeeFixedTitle: "Frais de transfert du TTTI-T",
+  transferFeeFixedTitle: "Frais de transfert du TTI",
   transferFeeFixed:
-    "Les frais de transfert du TTTI-T sont fixés à 0,000001 TTTI-T et versés au créateur.",
+    "Les frais de transfert du TTI sont fixés à 0,000001 TTI et versés au créateur.",
   boardTitle: "Tableau public",
   boardIntro:
     "Chiffres lus dans le contrat : réserve de cycles, liquidité permanente et avoirs du créateur.",
@@ -761,7 +761,7 @@ const fr: typeof en = {
   boardTopUpError: (detail: string) => `La recharge a échoué : ${detail}`,
   boardPermanentTitle: "Liquidité permanente",
   boardPermanentIntro:
-    "Parts de pool verrouillées que personne ne peut retirer. Elles sont ajoutées au pool TTTI-T le moins liquide et inscrites dans un journal public.",
+    "Parts de pool verrouillées que personne ne peut retirer. Elles sont ajoutées au pool TTI le moins liquide et inscrites dans un journal public.",
   boardPermanentNone: "Aucune liquidité permanente pour l'instant.",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `${shares} parts permanentes (${pct} % du pool)`,
@@ -800,7 +800,7 @@ const fr: typeof en = {
   permKindFailedHint: "L'étape a échoué et reste dans le journal.",
   boardCreatorTitle: "Avoirs du créateur",
   boardCreatorIntro:
-    "Montants détenus par le contrat pour le créateur, par jeton, avec les frais reçus en TTTI-T.",
+    "Montants détenus par le contrat pour le créateur, par jeton, avec les frais reçus en TTI.",
   boardCreatorNone: "Aucun avoir du créateur pour l'instant.",
   boardCreatorHeld: "Détenu",
   boardCreatorPaid: "Versé",
@@ -810,9 +810,9 @@ const fr: typeof en = {
   boardCreatorRouterShare: "Part des frais du routeur",
   boardCreatorTransferFee: "Frais de transfert",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `Frais de transfert reçus en TTTI-T : ${amount}`,
+    `Frais de transfert reçus en TTI : ${amount}`,
   boardCreatorCollector: (amount: string) =>
-    `Solde du compte de frais en TTTI-T : ${amount}`,
+    `Solde du compte de frais en TTI : ${amount}`,
   boardCreatorLastCredit: (date: string) => `Dernier crédit : ${date}`,
 };
 export default fr;

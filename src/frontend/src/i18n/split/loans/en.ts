@@ -1,31 +1,31 @@
 const en = {
   title: "Loans",
   summary:
-    "Borrow against your TTTI-T, paid straight to your wallet. Your TTTI-T come back when you repay.",
+    "Borrow against your TTI, paid straight to your wallet. Your TTI come back when you repay.",
   howTitle: "How it works",
   ruleValue:
-    "One TTTI-T of collateral is worth the lower of its market price (30-minute average) and the floor of the reserve.",
+    "One TTI of collateral is worth the lower of its market price (30-minute average) and the floor of the reserve.",
   ruleLimits:
-    "You borrow up to 80 % of that value. By default, just enough TTTI-T is taken from your wallet to stay at 50 %. At 90 %, the loan is liquidated in full: the collateral is kept and the debt is cleared.",
+    "You borrow up to 80 % of that value. By default, just enough TTI is taken from your wallet to stay at 50 %. At 90 %, the loan is liquidated in full: the collateral is kept and the debt is cleared.",
   rulePayment:
     "The loan is paid in the reserve's tokens. Your debt follows the reserve: you repay in its tokens of the day.",
   ruleInterest:
-    "Interest is counted every hour and taken from the collateral in TTTI-T. The rate goes up as more of the lending capacity is used.",
+    "Interest is counted every hour and taken from the collateral in TTI. The rate goes up as more of the lending capacity is used.",
   ruleLenders:
-    "To lend, use Lend from your pools above or press Lend on one of your TTTI-T pool positions. It stays in its pool and keeps its fees, and it earns the interest, added to your exchange balance every day. Every lent TTTI-T has the same share of the interest.",
+    "To lend, use Lend from your pools above or press Lend on one of your TTI pool positions. It stays in its pool and keeps its fees, and it earns the interest, added to your exchange balance every day. Every lent TTI has the same share of the interest.",
   ruleExit:
     "A lent position can stop lending (it stays in its pool) or be withdrawn at any time. It is released part by part as lent liquidity frees up, the oldest request first; withdrawn parts reach your wallet once a day. What is still lent keeps earning.",
   marketLoading: "Loading the loan market…",
   marketLoadError: "The loan market could not be loaded.",
   retryButton: "Retry",
-  collateralValueLabel: "Value of one TTTI-T of collateral",
+  collateralValueLabel: "Value of one TTI of collateral",
   rateLabel: "Interest rate (per year)",
   useLabel: "Lending capacity used",
   noValue: "—",
   closedNotice: (reason: string) => `Borrowing is closed for now: ${reason}`,
   closedRate: (symbol: string) => `no usable rate for ${symbol} in the reserve`,
-  closedNoCirculation: "no TTTI-T in circulation yet",
-  closedNoPrice: "no TTTI-T price yet (no open pool)",
+  closedNoCirculation: "no TTI in circulation yet",
+  closedNoPrice: "no TTI price yet (no open pool)",
   closedNoCapacity: "no pool position is lent yet",
   closedHalfLent: "half of the reserve is already lent",
   signInPrompt: "Sign in to borrow or lend.",
@@ -35,8 +35,7 @@ const en = {
   ratioLabel: "Debt / collateral value",
   ratioHint: "Borrowing up to 80 %, liquidation at 90 %",
   liquidationLabel: "Liquidation",
-  liquidationAtPrice: (price: string) =>
-    `if the TTTI-T price falls to ${price}`,
+  liquidationAtPrice: (price: string) => `if the TTI price falls to ${price}`,
   liquidationAtDebt: (amount: string) => `if the debt reaches ${amount}`,
   interestPaidLabel: "Interest paid so far",
   repayTitle: "Repay",
@@ -67,16 +66,16 @@ const en = {
   payoutPending: "Still on its way; it is sent again automatically.",
   lendTitle: "Lend",
   lendIntro:
-    "Lending is done from your TTTI-T pool positions: press Lend on one of them. Your lent positions show here.",
+    "Lending is done from your TTI pool positions: press Lend on one of them. Your lent positions show here.",
   lendOpenPools: "My pool positions",
   lendPoolsTitle: "Lend from your pools",
   lendPoolsAvailable: (amount: string) =>
-    `${amount} is free to lend across your TTTI-T positions.`,
+    `${amount} is free to lend across your TTI positions.`,
   lendPercentSummary: (percent: string, amount: string) =>
     `${percent} % · ${amount}`,
   lendSubmit: (amount: string) => `Lend ${amount}`,
   lendDoneAmount: (amount: string) => `Lent ${amount}.`,
-  lendNothing: "No free TTTI-T is available to lend.",
+  lendNothing: "No free TTI is available to lend.",
   lendingPartial: (lent: string, unlent: string) =>
     `Lent ${lent} · ${unlent} still free`,
   lendingWithdrawSoon: (amount: string) =>
@@ -85,7 +84,7 @@ const en = {
   positionLine: (id: string, ttti: string) => `Position #${id} · ${ttti}`,
   lendButton: "Lend",
   lendHint:
-    "Earns the borrowers' interest with the same share as every lent TTTI-T. The position stays in its pool and keeps its fees.",
+    "Earns the borrowers' interest with the same share as every lent TTI. The position stays in its pool and keeps its fees.",
   lendingBadge: "Lending",
   lendingPending: (amount: string) => `Interest coming today: ${amount}`,
   lendingEarned: (amount: string) => `Interest earned: ${amount}`,
@@ -121,14 +120,14 @@ const en = {
   errAmountTooSmall: "The amount is too small.",
   errNoLoan: "You have no loan.",
   errCollateralLimit: (max: string) =>
-    `Too much for your TTTI-T: at most ${max} owed.`,
+    `Too much for your TTI: at most ${max} owed.`,
   errCapacity: (amount: string) => `The lending capacity left is ${amount}.`,
   errLiquidity: (amount: string) =>
     `The reserve can lend ${amount} more for now.`,
   errSlippage: "The amount changed; check the new preview.",
   errBelowFees: "The amount does not cover the network fees.",
   errTttiBalance: (balance: string, required: string) =>
-    `Not enough TTTI-T: ${balance} in the wallet, ${required} needed.`,
+    `Not enough TTI: ${balance} in the wallet, ${required} needed.`,
   errAllowance: "The approval does not cover the amount.",
   errPull: (detail: string) => `The transfer was refused: ${detail}`,
   errRateNotFresh: (symbol: string) =>
@@ -136,7 +135,7 @@ const en = {
   errPositionNotFound: "This position does not exist any more.",
   errNothingToLend: "No free position is available to lend.",
   errNotOwner: "This position is not yours.",
-  errNotTttiPool: "Only TTTI-T pool positions can lend.",
+  errNotTttiPool: "Only TTI pool positions can lend.",
   errAlreadyEngaged: "This position already lends.",
   errNotEngaged: "This position does not lend.",
   errLendingLocked: (date: string) =>

@@ -9,7 +9,7 @@ import { mempoolAddressUrl } from "../../lib/explorer";
 
 interface BtcDepositAddressCardProps {
   address: string;
-  /** Flow of the address; shows « BTC → ckBTC (wallet) » or « BTC → TTTI-T (purchase) ». */
+  /** Flow of the address; shows « BTC → ckBTC (wallet) » or « BTC → TTI (purchase) ». */
   kind?: DepositKind;
   /** Short label above the address. */
   label?: string;

@@ -36,7 +36,7 @@ interface NativeRouteArgs {
   accountOk: boolean;
 }
 
-/** DEX token row of a wallet token, matched by ledger ID (TTTI-T by token). */
+/** DEX token row of a wallet token, matched by ledger ID (TTI by token). */
 function infoOf(
   infos: ReadonlyArray<DexTokenInfo>,
   token: TokenDescriptor,

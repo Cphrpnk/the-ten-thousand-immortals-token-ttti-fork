@@ -44,11 +44,11 @@ interface CrestLogoProps {
 }
 
 /**
- * The TTTI emblem (an antique-gold embossed medallion with a stylized face
- * above the TTTI lettering) clipped to its circular badge. The artwork sits on
+ * The TTI emblem (an antique-gold embossed medallion with a stylized face
+ * above the TTI lettering) clipped to its circular badge. The artwork sits on
  * a solid near-black square with the medallion nearly filling the frame, so a
  * light scale inside the rounded-full frame trims the dark corners while
- * keeping the outer gold rim and the TTTI lettering fully visible.
+ * keeping the outer gold rim and the TTI lettering fully visible.
  */
 export function CrestLogo({
   className = "",

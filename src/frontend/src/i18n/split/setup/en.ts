@@ -1,6 +1,6 @@
 const en = {
   // Mint button
-  buyTtti: "Mint TTTI-T",
+  buyTtti: "Mint TTI",
   // Setup flow shell
   flowDescription: "Three quick steps before your first mint.",
   back: "Back",
@@ -39,7 +39,7 @@ const en = {
   pickTokenTitle: "Which token do you have?",
   // Sign-in choice dialog
   signInEyebrow: "Step into the ranks",
-  signInTitle: "Sign in to mint TTTI-T",
+  signInTitle: "Sign in to mint TTI",
   signInDescription:
     "Your wallet signs every transfer. The app never holds your keys.",
   iiPending: "Waiting for Internet Identity…",

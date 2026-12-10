@@ -4,7 +4,7 @@ const en = {
   btcTransaction: "Bitcoin transaction",
   btcTransactions: "Bitcoin transactions",
   ckbtcMintBlock: "ckBTC mint block",
-  tttiMintBlock: "TTTI-T mint block",
+  tttiMintBlock: "TTI mint block",
   viewOnIcpDashboard: "View on the ICP Dashboard",
   viewBlockInHistory: "View block in History",
   trackOnMempool: "Track live on mempool.space",

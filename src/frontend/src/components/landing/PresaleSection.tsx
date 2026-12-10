@@ -1,23 +1,32 @@
 import { RefreshCw } from "lucide-react";
-import {
-  formatMintUsdE8,
-  useMintPriceDisplay,
-} from "../../hooks/useMintPriceDisplay";
-import { useGetSaleStatus } from "../../hooks/useQueries";
+import { useReserveConfig } from "../../hooks/useV24";
 import { MINT_REVENUE_TEXT } from "../../i18n/common";
 import { useDict } from "../../i18n/core";
 import { AUCTION_TEXT } from "../../i18n/pages/auction";
 import { CAP_TEXT, PRESALE_TEXT } from "../../i18n/pages/landing";
 import { TTTI_SYMBOL, formatDecimal, formatTtti } from "../../lib/token";
+import { MIN_MINT_TTI_E8S, TTI_CAP_E8S } from "../../lib/v24";
 import { FiatAmount } from "../FiatAmount";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
 import { Skeleton } from "../ui/skeleton";
-import { NO_VALUE } from "../wallet/valuation";
 
 export function PresaleSection() {
-  const { data: status, isLoading, isError, refetch } = useGetSaleStatus();
-  const { data: mintPreview } = useMintPriceDisplay();
+  const { data: reserve, isLoading, isError, refetch } = useReserveConfig();
+  const status = reserve
+    ? {
+        maxSupply: TTI_CAP_E8S,
+        totalSupply: reserve.reserveConfig.total_minted_e8s,
+        sold: reserve.reserveConfig.total_minted_e8s,
+        mintableRemaining: reserve.remainingMintableE8s,
+        available: reserve.remainingMintableE8s,
+        minPurchase: MIN_MINT_TTI_E8S,
+        complete: reserve.reserveConfig.primary_mint_closed,
+        salesPaused: reserve.reserveConfig.paused,
+        mintEnded: reserve.reserveConfig.primary_mint_closed,
+        remainderE8s: reserve.reserveConfig.primary_mint_remainder_e8s,
+      }
+    : undefined;
   const t = useDict(PRESALE_TEXT);
   const cap = useDict(CAP_TEXT);
   const auction = useDict(AUCTION_TEXT);
@@ -43,7 +52,7 @@ export function PresaleSection() {
               id="test-offering-title"
               className="mt-3 font-display text-3xl text-foreground md:text-4xl"
             >
-              TTTI-T
+              TTI
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground md:text-base">
               {t.intro}
@@ -52,7 +61,7 @@ export function PresaleSection() {
               className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base"
               data-ocid="landing.snapshot.cap_note"
             >
-              {cap.tttiT}
+              {cap.ttti}
             </p>
           </div>
 
@@ -112,10 +121,7 @@ export function PresaleSection() {
                     {t.pricePerToken}
                   </dt>
                   <dd className="mt-2 font-display text-2xl tabular-nums text-foreground">
-                    {mintPreview
-                      ? formatMintUsdE8(mintPreview.pricePerTttiUsdE8)
-                      : NO_VALUE}{" "}
-                    <span className="font-body text-xs">USD</span>
+                    10,000.00 <span className="font-body text-xs">USD</span>
                   </dd>
                 </div>
                 <div data-ocid="landing.snapshot.sold_card">

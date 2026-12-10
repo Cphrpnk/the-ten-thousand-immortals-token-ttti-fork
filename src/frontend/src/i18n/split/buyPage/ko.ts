@@ -7,9 +7,9 @@ const ko: typeof en = {
   shownAs: (symbol: string) => `지갑에서는 ${symbol}(으)로 표시됩니다.`,
   ackReadFirst: "백서의 ‘먼저 읽어 주세요’ 섹션을 읽었습니다.",
   ackNoRights:
-    "TTTI는 아무런 용도도 내재 가치도 없다는 것을 이해합니다. 제가 가진 유일한 권리는 준비금 대가로 TTTI-T를 양도할 권리입니다. TTTI-T를 컨트랙트에 반환하고 TTTI-T당 10,000 USD와 보증 준비금의 비례 몫 중 더 낮은 금액을 받을 수 있으며, 가치에 대한 약속은 없습니다.",
+    "TTI는 아무런 용도도 내재 가치도 없다는 것을 이해합니다. 제가 가진 유일한 권리는 준비금 대가로 TTI를 양도할 권리입니다. TTI를 컨트랙트에 반환하고 TTI당 10,000 USD와 보증 준비금의 비례 몫 중 더 낮은 금액을 받을 수 있으며, 가치에 대한 약속은 없습니다.",
   ackPriceZero:
-    "그 가격이 0까지 떨어질 수 있으며, 어떤 것도 그 가치를 약속하지 않는다는 것을 이해합니다. 민트된 TTTI-T 1개당 10,000 USD가 보증 준비금에서 USD로 산정되어 지불한 토큰(ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT) 그대로 환전 없이 보관되며, 어떤 보유자든 양도 규칙에 따라 TTTI-T를 컨트랙트에 반환할 수 있습니다. 어떤 보유자든 언제나 1 TTTI-T를 준비금 대가로 최대 10,000 USD에 양도할 수 있습니다: 10,000 USD와 준비금 중 해당 몫 가운데 낮은 금액입니다.",
+    "그 가격이 0까지 떨어질 수 있으며, 어떤 것도 그 가치를 약속하지 않는다는 것을 이해합니다. 민트된 TTI 1개당 10,000 USD가 보증 준비금에서 USD로 산정되어 지불한 토큰(ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT) 그대로 환전 없이 보관되며, 어떤 보유자든 양도 규칙에 따라 TTI를 컨트랙트에 반환할 수 있습니다. 어떤 보유자든 언제나 1 TTI를 준비금 대가로 최대 10,000 USD에 양도할 수 있습니다: 10,000 USD와 준비금 중 해당 몫 가운데 낮은 금액입니다.",
   ackIcpCreator:
     "발행 비용은 (10,000 USD + 제가 제공하는 유동성) × q를 0.99로 나눈 금액이며, ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT로 지불합니다. 10,000 USD × q는 보증 준비금으로 가고, 제가 지불하는 금액의 1 %는 제작자에게 가며, 나머지는 제가 제공하는 유동성으로 제 포지션에 그대로 제 소유로 남습니다.",
   ackNoProfit:
@@ -18,7 +18,7 @@ const ko: typeof en = {
   ackLegend: "첫 구매 전에 필요합니다.",
   wtTitle: "지갑 약관",
   wtDescription:
-    "아래 여섯 가지 항목을 읽은 뒤 체크박스를 선택하고 동의하십시오. 한 번만 요청되며, 발행 또는 준비금 대가로 TTTI-T 양도에 필요합니다.",
+    "아래 여섯 가지 항목을 읽은 뒤 체크박스를 선택하고 동의하십시오. 한 번만 요청되며, 발행 또는 준비금 대가로 TTI 양도에 필요합니다.",
   wtAcceptLabel: "이 약관을 읽었으며 이에 동의합니다",
   wtAcceptButton: "약관에 동의",
   wtBannerText: "지갑 약관에 아직 동의하지 않았습니다.",
@@ -66,13 +66,13 @@ const ko: typeof en = {
   buyWith: (symbol: string) => `${symbol}(으)로 발행`,
   received: (amount: string, display: string) =>
     `${amount} ${display}을(를) 받았습니다`,
-  buyTtti: "TTTI-T 발행",
+  buyTtti: "TTI 발행",
   buyHeading: "발행",
   mintInfoToggle: "buy-to-mint란 무엇인가요?",
   mintInfoBody1:
-    "TTTI-T는 누군가가 표시된 환율로 ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT를 지불할 때만 생성됩니다. 발행자가 제공한 유동성은 발행자 본인의 풀 포지션에 그대로 남습니다. 관리자를 포함해 누구도 다른 방법으로 TTTI-T를 생성할 수 없습니다.",
+    "TTI는 누군가가 표시된 환율로 ICP, ckBTC, ckETH, ckUSDC 또는 ckUSDT를 지불할 때만 생성됩니다. 발행자가 제공한 유동성은 발행자 본인의 풀 포지션에 그대로 남습니다. 관리자를 포함해 누구도 다른 방법으로 TTI를 생성할 수 없습니다.",
   mintInfoBody2:
-    "비트코인은 채굴자가 에너지와 하드웨어라는 실제 자원을 쓸 때만 생겨납니다. TTTI-T는 누군가가 실제 토큰을 가져올 때만 생겨납니다. 양쪽 모두 이것이 실제로 감수하는 몫(skin in the game)입니다.",
+    "비트코인은 채굴자가 에너지와 하드웨어라는 실제 자원을 쓸 때만 생겨납니다. TTI는 누군가가 실제 토큰을 가져올 때만 생겨납니다. 양쪽 모두 이것이 실제로 감수하는 몫(skin in the game)입니다.",
   walletPlug: "Plug",
   walletBuiltIn: "내장 지갑",
   balanceLabel: (symbol: string) => `${symbol} 잔액`,

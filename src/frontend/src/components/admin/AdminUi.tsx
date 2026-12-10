@@ -32,7 +32,7 @@ import {
 
 // --- Tokens ----------------------------------------------------------------
 
-/** Every token shown in admin, as DexToken keys (TTTI-T included). */
+/** Every token shown in admin, as DexToken keys (TTI included). */
 export const ADMIN_TOKENS: ReadonlyArray<DexToken> = [
   DexToken.icp,
   DexToken.ckbtc,
@@ -41,7 +41,7 @@ export const ADMIN_TOKENS: ReadonlyArray<DexToken> = [
   DexToken.tttiT,
 ];
 
-/** Pay token of each DEX token; TTTI-T is not a pay token. */
+/** Pay token of each DEX token; TTI is not a pay token. */
 export const DEX_PAY_TOKENS: Record<DexToken, PayToken | null> = {
   [DexToken.icp]: PayToken.icp,
   [DexToken.ckbtc]: PayToken.ckbtc,
@@ -51,7 +51,7 @@ export const DEX_PAY_TOKENS: Record<DexToken, PayToken | null> = {
   [DexToken.tttiT]: null,
 };
 
-/** Pay token of a token key; null for TTTI-T. */
+/** Pay token of a token key; null for TTI. */
 export function payTokenOf(token: string): PayToken | null {
   return (DEX_PAY_TOKENS as Record<string, PayToken | null>)[token] ?? null;
 }

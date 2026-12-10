@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const es: typeof en = {
-  mint: "Acuñar TTTI-T",
+  mint: "Acuñar TTI",
   btcCopied: "Dirección BTC copiada: pégala en Onramper",
   btcPending:
     "Su dirección BTC se está creando en el panel BTC → ckBTC. Cópiela desde allí en Onramper.",

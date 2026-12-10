@@ -195,6 +195,17 @@ canisters:
       value: "(variant { Upgrade = null })"
       format: candid
 
+  - name: frontend
+    recipe:
+      type: "@dfinity/static-site@v1.0.0"
+      configuration:
+        build:
+          - pnpm install --frozen-lockfile
+          - pnpm --dir src/frontend build
+        dir: src/frontend/dist
+        presync:
+          - node scripts/write-env.mjs
+
 networks:
   - name: local
     mode: managed
@@ -220,6 +231,7 @@ environments:
       - ckusdc-ledger
       - ckusdt-ledger
       - icp-ledger
+      - frontend
   - name: ic
     network: ic
     canisters:
@@ -230,3 +242,4 @@ environments:
       - dex-core
       - reserve-core
       - lending-core
+      - frontend

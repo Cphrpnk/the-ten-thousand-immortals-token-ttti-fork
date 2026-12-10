@@ -9,7 +9,7 @@ const ptBR: typeof en = {
   statusRemoved: "Removido",
   newPairBadge: "Par novo",
   approvalNotRecommendation: "A aprovação de um par não é uma recomendação.",
-  tttiPair: "Par TTTI-T",
+  tttiPair: "Par TTI",
   utilityPair: "Par utilitário",
   feeTier: "Nível de taxa",
   feeTierBps5: "0,05%",
@@ -17,18 +17,18 @@ const ptBR: typeof en = {
   feeTierBps100: "1%",
   poolSubaccount: "Subconta do pool",
   minimumLocked: "Liquidez mínima bloqueada",
-  minimumTttiSide: (amount: string) => `${amount} TTTI-T do lado TTTI-T`,
+  minimumTttiSide: (amount: string) => `${amount} TTI do lado TTI`,
   minimumPerToken: "Mínimo por token, definido pelo admin",
   minimumNotSet: "Ainda não definido",
   firstDepositRule: "O primeiro depósito em um pool vazio não tem mínimo.",
   launchDepthRule: (amount: string) =>
-    `As trocas são abertas quando um par TTTI-T tem ${amount} USD de TTTI-T no pool (seu lado TTTI-T ao preço do pool, igual ao seu outro lado à taxa do oráculo), ou quando um par utilitário atinge ${amount} USD de profundidade (os dois lados somados às taxas da hora). Abaixo desse limite, o pool continua em preenchimento: a criação do pool, o depósito, a adição de liquidez, a compra e o mint continuam abertos; apenas as trocas ficam fechadas.`,
+    `As trocas são abertas quando um par TTI tem ${amount} USD de TTI no pool (seu lado TTI ao preço do pool, igual ao seu outro lado à taxa do oráculo), ou quando um par utilitário atinge ${amount} USD de profundidade (os dois lados somados às taxas da hora). Abaixo desse limite, o pool continua em preenchimento: a criação do pool, o depósito, a adição de liquidez, a compra e o mint continuam abertos; apenas as trocas ficam fechadas.`,
   lockedSharesRule:
     "As cotas mínimas bloqueadas, calculadas como √(A×B) no primeiro depósito, pertencem ao contrato para sempre.",
   removedNotice:
     "Este par foi removido. Todas as posições foram liquidadas. As trocas e as adições estão fechadas.",
   protocolStatement:
-    "O protocolo nunca coloca uma ordem vinculada ao preço e não cria nenhum TTTI-T para os pools. A liquidez permanente é uma gestão de profundidade: um reequilíbrio mecânico e público da parte do protocolo, nunca condicionado ao preço. A parte do protocolo nas taxas de swap vai em dois terços para o criador e em um terço para a liquidez permanente, que ninguém pode retirar.",
+    "O protocolo nunca coloca uma ordem vinculada ao preço e não cria nenhum TTI para os pools. A liquidez permanente é uma gestão de profundidade: um reequilíbrio mecânico e público da parte do protocolo, nunca condicionado ao preço. A parte do protocolo nas taxas de swap vai em dois terços para o criador e em um terço para a liquidez permanente, que ninguém pode retirar.",
   loading: "Carregando os pools…",
   loadError: "Não foi possível carregar os pools.",
   requestTitle: "Solicitar um par",
@@ -43,7 +43,7 @@ const ptBR: typeof en = {
   depositApproval: (amount: string, margin: string) =>
     `Antes da solicitação, você autoriza até ${amount} ao contrato: o depósito, uma margem de ${margin} para variações de taxa e a taxa do ledger. Apenas o depósito exato é cobrado. A autorização expira após 15 minutos.`,
   depositRule: (usd: string, ttti: string) =>
-    `O depósito é de cerca de ${usd}, o equivalente a ${ttti} TTTI-T ao preço de mint, nas taxas horárias atuais. Se a solicitação for aprovada, ele é devolvido no token pago. Se for recusada, ele é retido e passa para a reserva de liquidez permanente.`,
+    `O depósito é de cerca de ${usd}, o equivalente a ${ttti} TTI ao preço de mint, nas taxas horárias atuais. Se a solicitação for aprovada, ele é devolvido no token pago. Se for recusada, ele é retido e passa para a reserva de liquidez permanente.`,
   payToken: "Token do depósito",
   depositRateUnavailable: (symbol: string) =>
     `A taxa de ${symbol} está indisponível, então o depósito não pode ser calculado.`,
@@ -164,7 +164,7 @@ const ptBR: typeof en = {
   payoutNotCoveredNote:
     "Antes de cada pagamento, o saldo real da conta pagadora é verificado. Se ele não cobrir o pagamento, nada é enviado: os fundos permanecem no saldo interno e o pagamento é tentado novamente mais tarde.",
   privacyPositions:
-    "As posições de liquidez são públicas e vinculadas ao seu identificador no TTTI.",
+    "As posições de liquidez são públicas e vinculadas ao seu identificador no TTI.",
   privacyDeposit: "Seu depósito continua visível na cadeia.",
   gaugeLabel: "Medidor de preenchimento",
   gaugeFilling: (current: string, target: string, remaining: string) =>
@@ -345,7 +345,7 @@ const ptBR: typeof en = {
   errCall: (detail: string) => `A chamada falhou: ${detail}`,
   bonusTitle: "Bônus em ICP das posições bloqueadas",
   bonusScope:
-    "Os bônus em ICP já ganhos pelas posições bloqueadas dos pares TTTI-T continuam resgatáveis. As taxas de troca não adicionam nenhum bônus novo.",
+    "Os bônus em ICP já ganhos pelas posições bloqueadas dos pares TTI continuam resgatáveis. As taxas de troca não adicionam nenhum bônus novo.",
   bonusWeightRule:
     "Peso de uma posição = valor em ICP × tempo de bloqueio restante ÷ 5 anos.",
   bonusObservedNote:
@@ -355,7 +355,7 @@ const ptBR: typeof en = {
   bonusLoadError: "Não foi possível carregar o bônus.",
   bonusClaimable: (amount: string) => `Disponível para resgate: ${amount}`,
   bonusClaimedTotal: (amount: string) => `Resgatado no total: ${amount}`,
-  bonusNoPositions: "Nenhuma posição bloqueada em um par TTTI-T.",
+  bonusNoPositions: "Nenhuma posição bloqueada em um par TTI.",
   bonusColPosition: "Posição",
   bonusColValueIcp: "Valor em ICP",
   bonusColRemainingLock: "Bloqueio restante",
@@ -432,16 +432,16 @@ const ptBR: typeof en = {
   depthLabel: "Profundidade",
   depthValue: (usd: string) => `${usd} USD`,
   depthBasisTwice:
-    "O dobro do valor em USD do lado diferente de TTTI-T, ao preço do pool.",
+    "O dobro do valor em USD do lado diferente de TTI, ao preço do pool.",
   depthBasisSum:
     "Soma dos dois lados em USD, ao preço do pool e às taxas da hora.",
   depthUnavailable:
     "Profundidade momentaneamente indisponível: falta uma taxa USD.",
   depthMissingRate: (tokens: string) => `Taxa ausente: ${tokens}.`,
   thresholdLabel: "Limite de troca",
-  thresholdValueTtti: (usd: string) => `${usd} USD de TTTI-T no pool`,
+  thresholdValueTtti: (usd: string) => `${usd} USD de TTI no pool`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `${measured} USD de TTTI-T / ${threshold} USD de TTTI-T no pool`,
+    `${measured} USD de TTI / ${threshold} USD de TTI no pool`,
   thresholdValueDepth: (usd: string) => `${usd} USD de profundidade`,
   thresholdRule: (usd: string) =>
     `As trocas ficam abertas enquanto a profundidade for de pelo menos ${usd} USD e as taxas USD estiverem disponíveis. O limite vale apenas para as trocas e é verificado a cada chamada.`,
@@ -504,7 +504,7 @@ const ptBR: typeof en = {
   referenceIntro: (tolerance: string) =>
     `O primeiro depósito de um pool vazio deve ficar a até ${tolerance} % do preço de referência.`,
   referenceTttiPrice: (price: string) =>
-    `Preço de referência do TTTI-T: ${price} USD`,
+    `Preço de referência do TTI: ${price} USD`,
   referenceExpected: (expected: string) => `Proporção esperada: ${expected}`,
   referenceSourcesTitle: "Fontes",
   referenceColSource: "Fonte",
@@ -591,7 +591,7 @@ const ptBR: typeof en = {
   depthBarOpen: "Abertas: o limite de troca foi atingido",
   depthBarClosed: "Fechadas: abaixo do limite de troca",
   depthBarAriaLabel: (pair: string) =>
-    `Quantidade de TTTI-T do pool ${pair} em relação ao limite de troca`,
+    `Quantidade de TTI do pool ${pair} em relação ao limite de troca`,
   depthBarAriaLabelDepth: (pair: string) =>
     `USD de profundidade do pool ${pair} em relação ao limite de troca`,
   countdownLabel: "Tempo restante",
@@ -645,7 +645,7 @@ const ptBR: typeof en = {
   positionFreeAfter: "Livre após revezamento ou vencimento",
   guaranteedDepthLabel: "Profundidade garantida",
   guaranteedDepthHint: "Posições bloqueadas mais liquidez permanente.",
-  consolidatedTitle: "Preço consolidado do TTTI-T",
+  consolidatedTitle: "Preço consolidado do TTI",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "Preço",
   consolidatedHourly: "Média por hora",
@@ -654,13 +654,13 @@ const ptBR: typeof en = {
   consolidatedNotAvailable: "Indisponível",
   consolidatedComputedLabel: "Calculado",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol}: ${price} USD · peso ${weight}`,
+    `TTI/${symbol}: ${price} USD · peso ${weight}`,
   consolidatedNote:
     "Ponderado pela profundidade dos pools e convertido em USD às taxas horárias atuais.",
   consolidatedUnavailableNoRate:
     "O preço consolidado está indisponível: não há taxa horária válida.",
   consolidatedUnavailableNoPool:
-    "O preço consolidado está indisponível: nenhum pool TTTI-T está aberto para trocas.",
+    "O preço consolidado está indisponível: nenhum pool TTI está aberto para trocas.",
   consolidatedLoadError: "Não foi possível carregar o preço consolidado.",
   spreadLabel: "Diferença em relação aos outros pools abertos",
   spreadNoIndependentReference: "Sem referência independente",
@@ -678,7 +678,7 @@ const ptBR: typeof en = {
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `Preço do pool ${poolPrice} USD · preço dos outros pools abertos ${consolidated} USD`,
   referenceConsolidatedPrice: (price: string) =>
-    `Preço consolidado do TTTI-T: ${price} USD`,
+    `Preço consolidado do TTI: ${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `Reservas garantidas: ${amount0} e ${amount1}`,
   relayTitle: "Revezamento dos compromissos",
@@ -723,9 +723,9 @@ const ptBR: typeof en = {
     "A taxa de 0,1 % do roteador da ICPSwap segue a mesma divisão.",
   feeSplitMintNote:
     "A taxa de mint de 1 % enche primeiro a reserva de ciclos, até um ano de consumo medido. O restante vai para o criador.",
-  transferFeeFixedTitle: "Taxa de transferência do TTTI-T",
+  transferFeeFixedTitle: "Taxa de transferência do TTI",
   transferFeeFixed:
-    "A taxa de transferência do TTTI-T é fixa em 0,000001 TTTI-T e é paga ao criador.",
+    "A taxa de transferência do TTI é fixa em 0,000001 TTI e é paga ao criador.",
   boardTitle: "Painel público",
   boardIntro:
     "Números lidos do contrato: reserva de ciclos, liquidez permanente e saldos do criador.",
@@ -754,7 +754,7 @@ const ptBR: typeof en = {
   boardTopUpError: (detail: string) => `A recarga falhou: ${detail}`,
   boardPermanentTitle: "Liquidez permanente",
   boardPermanentIntro:
-    "Cotas de pool bloqueadas que ninguém pode retirar. São adicionadas ao pool TTTI-T com menos liquidez e registradas em um diário público.",
+    "Cotas de pool bloqueadas que ninguém pode retirar. São adicionadas ao pool TTI com menos liquidez e registradas em um diário público.",
   boardPermanentNone: "Ainda não há liquidez permanente.",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `${shares} cotas permanentes (${pct} % do pool)`,
@@ -793,7 +793,7 @@ const ptBR: typeof en = {
   permKindFailedHint: "A etapa falhou e permanece no diário.",
   boardCreatorTitle: "Saldos do criador",
   boardCreatorIntro:
-    "Valores mantidos pelo contrato para o criador, por token, com as taxas recebidas em TTTI-T.",
+    "Valores mantidos pelo contrato para o criador, por token, com as taxas recebidas em TTI.",
   boardCreatorNone: "Ainda não há saldos do criador.",
   boardCreatorHeld: "Mantido",
   boardCreatorPaid: "Pago",
@@ -803,9 +803,9 @@ const ptBR: typeof en = {
   boardCreatorRouterShare: "Parte das taxas do roteador",
   boardCreatorTransferFee: "Taxas de transferência",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `Taxas de transferência recebidas em TTTI-T: ${amount}`,
+    `Taxas de transferência recebidas em TTI: ${amount}`,
   boardCreatorCollector: (amount: string) =>
-    `Saldo da conta de taxas em TTTI-T: ${amount}`,
+    `Saldo da conta de taxas em TTI: ${amount}`,
   boardCreatorLastCredit: (date: string) => `Último crédito: ${date}`,
 };
 export default ptBR;

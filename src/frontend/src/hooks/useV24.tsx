@@ -34,9 +34,11 @@ import type {
   OutZapMode,
   PoolPair,
   PplStatusView,
+  ProtocolError,
   ReserveConfig,
   ReserveCoreActor,
   SatellitePool,
+  TestIcpFaucetStatus,
   XrcMockActor,
 } from "../declarations/v24";
 import type { TokenDescriptor } from "../lib/tokenRegistry";
@@ -188,6 +190,48 @@ export function useV24(): V24ContextValue {
 export function useV24Config() {
   return useV24().config;
 }
+function protocolErrorText(error: ProtocolError): string {
+  const key = Object.keys(error)[0] ?? "Error";
+  const value = (error as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : key;
+}
+
+/** TEMPORARY: test-ICP faucet status for the mainnet canary. */
+export function useTestIcpFaucetStatus(enabled = true) {
+  const { dexCore, principal, config } = useV24();
+  return useQuery<TestIcpFaucetStatus, Error>({
+    queryKey: [
+      "testIcpFaucetStatus",
+      principal?.toText() ?? "anon",
+      config?.canisters["dex-core"],
+    ],
+    queryFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      return dexCore.get_test_icp_faucet_status();
+    },
+    enabled:
+      enabled && !!dexCore && !!principal && config?.testIcpFaucet === true,
+    refetchInterval: 30_000,
+  });
+}
+
+/** TEMPORARY: claim 100 test ICP from the canary faucet. */
+export function useClaimTestIcp() {
+  const { dexCore, principal } = useV24();
+  const queryClient = useQueryClient();
+  return useMutation<bigint, Error, void>({
+    mutationFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      if (!principal) throw new Error("Sign in first");
+      const result = await dexCore.claim_test_icp();
+      if ("Err" in result) throw new Error(protocolErrorText(result.Err));
+      return result.Ok;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+}
 
 export interface V24HealthState {
   dex: CanisterHealth | null;
@@ -218,6 +262,22 @@ export function useV24Health() {
     },
     enabled: !!config && (!!dexCore || !!reserveCore || !!lendingCore),
     staleTime: 30_000,
+  });
+}
+
+/** Refresh the XRC cache and the Reserve valuation snapshot. */
+export function useRefreshOraclesMutation() {
+  const { dexCore, reserveCore } = useV24();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (dexCore) await dexCore.refresh_xrc_now();
+      if (reserveCore) await reserveCore.refresh_valuation();
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries();
+    },
   });
 }
 
@@ -464,7 +524,7 @@ export function useV24Valuation() {
         xrcPrices,
       };
     },
-    enabled: !!config,
+    enabled: !!config && !!dexCore && !!reserveCore,
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
@@ -749,7 +809,7 @@ export function useV24IndexTransactions(
   });
 }
 
-async function ensureSpenderAllowance({
+export async function ensureSpenderAllowance({
   getLedgerActor,
   owner,
   ledgerId,

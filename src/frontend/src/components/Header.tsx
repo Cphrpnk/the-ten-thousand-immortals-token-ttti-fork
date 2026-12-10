@@ -31,6 +31,7 @@ import { FlatTokenIcon } from "./FlatTokenIcon";
 import { LanguagePicker } from "./LanguagePicker";
 import { ThemeToggle } from "./ThemeToggle";
 import { useWalletTerms } from "./acceptance";
+import { TestIcpFaucetDialog } from "./faucet/TestIcpFaucetDialog";
 import { BuyTttiButton } from "./funnel/BuyTttiButton";
 import { Button } from "./ui/button";
 import {
@@ -100,12 +101,13 @@ export function Header() {
     useInternetIdentity();
   const { principal: walletPrincipal, disconnect: disconnectWallet } =
     useConnectedWallet();
-  const { principal: v24Principal } = useV24();
+  const { principal: v24Principal, config: v24Config } = useV24();
   const { data: v24Health } = useV24Health();
   const queryClient = useQueryClient();
   const { openSetup, startBuy } = useBuyFunnel();
-  const { status: termsStatus, open: openWalletTerms } = useWalletTerms();
+  const { open: openWalletTerms } = useWalletTerms();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [faucetOpen, setFaucetOpen] = useState(false);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
   const authAttemptedRef = useRef(false);
   const t = useDict(LAYOUT_TEXT);
@@ -113,14 +115,17 @@ export function Header() {
 
   const isAuthenticated = !!identity || !!walletPrincipal;
   const isLoggingIn = loginStatus === "logging-in";
-  const govPrincipal = v24Health?.dex?.governance?.[0]?.toText();
+  const govPrincipal = v24Health?.dex?.governance?.toText();
   const isAdmin = Boolean(
     v24Principal && govPrincipal && v24Principal.toText() === govPrincipal,
   );
   const mintEnded = Boolean(
-    v24Health?.dex && "Phase2_Auction" in v24Health.dex.phase,
+    v24Health?.dex && !("Phase1Launch" in v24Health.dex.phase),
   );
-  const navItems = isAdmin ? [...SECONDARY_NAV, ADMIN_NAV] : SECONDARY_NAV;
+  const navItems =
+    isAdmin || v24Config?.isLocal
+      ? [...SECONDARY_NAV, ADMIN_NAV]
+      : SECONDARY_NAV;
 
   useEffect(() => {
     if (!authAttemptedRef.current) return;
@@ -282,6 +287,20 @@ export function Header() {
                     </button>
                   </CollapsibleContent>
                 </Collapsible>
+                {v24Config?.testIcpFaucet && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setFaucetOpen(true);
+                    }}
+                    className={`${mobileLinkClass} w-full text-left`}
+                    data-ocid="header.mobile_faucet_button"
+                  >
+                    <Droplets className="h-4 w-4" />
+                    {t.navFaucet}
+                  </button>
+                )}
                 {mintEnded ? (
                   <SheetClose asChild>
                     <Link
@@ -320,20 +339,18 @@ export function Header() {
                     </Link>
                   </SheetClose>
                 ))}
-                {!termsStatus.accepted && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      openWalletTerms();
-                    }}
-                    className={`${mobileLinkClass} w-full text-left`}
-                    data-ocid="header.mobile_wallet_terms_button"
-                  >
-                    <ScrollText className="h-4 w-4" />
-                    {t.navWalletTerms}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openWalletTerms();
+                  }}
+                  className={`${mobileLinkClass} w-full text-left`}
+                  data-ocid="header.mobile_wallet_terms_button"
+                >
+                  <ScrollText className="h-4 w-4" />
+                  {t.navWalletTerms}
+                </button>
               </nav>
               <div className="mt-auto flex flex-col gap-3 border-t border-border p-4">
                 <div className="flex items-center gap-1 self-start">
@@ -377,6 +394,7 @@ export function Header() {
               </div>
             </SheetContent>
           </Sheet>
+          <TestIcpFaucetDialog open={faucetOpen} onOpenChange={setFaucetOpen} />
         </div>
       </div>
     </header>

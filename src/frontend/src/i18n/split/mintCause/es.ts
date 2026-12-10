@@ -52,7 +52,7 @@ const es: typeof en = {
   causeSlippageSwap:
     "tolerancia de deslizamiento superada: el intercambio de equilibrio devolvería menos que el mínimo",
   causeInvalidSlippage: "la tolerancia de deslizamiento supera el máximo",
-  causeCapReached: "se alcanzó el tope de 1 TTTI-T",
+  causeCapReached: "se alcanzó el tope de 10.000 TTI",
   causeRateMissing: (token: string) =>
     `no hay una tasa ${token}/USD reciente: la tasa guardada falta o expiró`,
   causeRateMissingPool: "falta o expiró una tasa en USD de los tokens del pool",
@@ -64,10 +64,10 @@ const es: typeof en = {
   causeInsufficientAllowance: (token: string) =>
     `la aprobación de ${token} es demasiado baja`,
   causeUnknownPool: "el pool elegido no existe",
-  causeOtherPair: "el pool elegido no es un pool TTTI-T del token pagado",
+  causeOtherPair: "el pool elegido no es un pool TTI del token pagado",
   causePoolRemoving: "la retirada del pool está anunciada o en curso",
   causePoolRemoved: "el pool fue retirado",
-  causeNoPool: (token: string) => `no existe ningún pool TTTI-T/${token}`,
+  causeNoPool: (token: string) => `no existe ningún pool TTI/${token}`,
   causePoolBusy: "otra operación en este pool está en curso",
   causePoolFilling: "el pool todavía se está llenando",
   causePoolShallow:
@@ -85,7 +85,7 @@ const es: typeof en = {
   causeBelowMinimum: "el monto es inferior al mínimo de acuñación",
   causeTooManyDecimals: (max: string) =>
     `el monto tiene más de ${max} decimales`,
-  causeInvalidAmount: "ningún monto válido de TTTI-T corresponde a este pago",
+  causeInvalidAmount: "ningún monto válido de TTI corresponde a este pago",
   causeMinimumsNotSet: "los mínimos del pool no están definidos",
   causeMaxPay:
     "el monto a pagar supera el máximo fijado a partir de la vista previa",

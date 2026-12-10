@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const ko: typeof en = {
-  buyTtti: "TTTI-T 발행",
+  buyTtti: "TTI 발행",
   flowDescription: "첫 발행 전 간단한 세 단계입니다.",
   back: "뒤로",
   skip: "건너뛰기",
@@ -36,7 +36,7 @@ const ko: typeof en = {
   acceptedTokensAria: "허용되는 결제 토큰",
   pickTokenTitle: "어떤 토큰이 있나요?",
   signInEyebrow: "대열에 합류하세요",
-  signInTitle: "TTTI-T를 발행하려면 로그인하세요",
+  signInTitle: "TTI를 발행하려면 로그인하세요",
   signInDescription:
     "모든 전송은 지갑이 서명합니다. 앱은 키를 보관하지 않습니다.",
   iiPending: "Internet Identity 대기 중…",

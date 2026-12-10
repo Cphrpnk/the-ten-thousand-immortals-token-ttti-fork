@@ -4,16 +4,16 @@ const paGuru: typeof en = {
   requestFailed: "ਬੇਨਤੀ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   errorTitle: "Bitcoin ਖਰੀਦ",
   intro:
-    "ਆਪਣੇ ਖੁਦ ਦੇ Bitcoin ਪਤੇ 'ਤੇ BTC ਭੇਜੋ। ਇਹ ckBTC ਬਣ ਜਾਂਦਾ ਹੈ, ਫਿਰ ਘੰਟਾਵਾਰ ਦਰ 'ਤੇ TTTI-T। ਰਕਮ ਦਾ 1 % ਸਿਰਜਣਹਾਰ ਨੂੰ ਜਾਂਦਾ ਹੈ।",
+    "ਆਪਣੇ ਖੁਦ ਦੇ Bitcoin ਪਤੇ 'ਤੇ BTC ਭੇਜੋ। ਇਹ ckBTC ਬਣ ਜਾਂਦਾ ਹੈ, ਫਿਰ ਘੰਟਾਵਾਰ ਦਰ 'ਤੇ TTI। ਰਕਮ ਦਾ 1 % ਸਿਰਜਣਹਾਰ ਨੂੰ ਜਾਂਦਾ ਹੈ।",
   recordingAcks: "ਖਰੀਦ ਪੁਸ਼ਟੀਆਂ ਦਰਜ ਕੀਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ…",
   creatingAddress: "ਪਤਾ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
   getAddress: "ਮੇਰਾ Bitcoin ਪਤਾ ਪ੍ਰਾਪਤ ਕਰੋ",
   tickAll: "ਆਪਣਾ ਪਤਾ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ ਸਾਰੇ ਛੇ ਕਥਨਾਂ 'ਤੇ ਨਿਸ਼ਾਨ ਲਗਾਓ।",
   purchaseAddressLabel: "ਤੁਹਾਡਾ Bitcoin ਖਰੀਦ ਪਤਾ",
-  sentToDelivery: "TTTI-T ਹੇਠਾਂ ਦਿੱਤੇ ਤੁਹਾਡੇ ਡਿਲੀਵਰੀ ਪਤੇ 'ਤੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।",
+  sentToDelivery: "TTI ਹੇਠਾਂ ਦਿੱਤੇ ਤੁਹਾਡੇ ਡਿਲੀਵਰੀ ਪਤੇ 'ਤੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।",
   keepPageOpen:
     "ਜਦੋਂ ਤੱਕ ਤੁਹਾਡੀ ਜਮ੍ਹਾਂ ਰਕਮ ਦਾ ਪਤਾ ਨਹੀਂ ਲੱਗ ਜਾਂਦਾ, ਇਸ ਪੰਨੇ ਨੂੰ ਖੁੱਲ੍ਹਾ ਰੱਖੋ। ਜੇਕਰ ਤੁਸੀਂ ਚਲੇ ਜਾਂਦੇ ਹੋ, ਤਾਂ ਤੁਹਾਡੀ ਖਰੀਦ ਉਦੋਂ ਪੂਰੀ ਹੋਵੇਗੀ ਜਦੋਂ ਤੁਸੀਂ ਇਸ ਪੰਨੇ 'ਤੇ ਵਾਪਸ ਆਓਗੇ, ਉਸ ਸਮੇਂ ਦੀ ਵਟਾਂਦਰਾ ਦਰ 'ਤੇ। ਜੇਕਰ ਉਦੋਂ ਤੱਕ ਵਿਕਰੀ ਖਤਮ ਹੋ ਚੁੱਕੀ ਹੈ, ਤਾਂ ਤੁਹਾਨੂੰ ckBTC ਵਿੱਚ ਰਕਮ ਵਾਪਸ ਕੀਤੀ ਜਾਵੇਗੀ।",
-  delivered: (amount: string) => `${amount} TTTI-T ਡਿਲੀਵਰ ਕੀਤੇ ਗਏ`,
+  delivered: (amount: string) => `${amount} TTI ਡਿਲੀਵਰ ਕੀਤੇ ਗਏ`,
   deliveredDetail: "ਮਿੰਟ ਤੋਂ ਠੀਕ ਪਹਿਲਾਂ ਪੜ੍ਹੀ ckBTC ਦਰ 'ਤੇ",
   refunded: (amount: string) => `${amount} ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਵਾਪਸ ਭੇਜੇ ਗਏ`,
   refundedDetail: "ਤਬਦੀਲੀ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ, ਇਸ ਲਈ ckBTC ਆਪਣੇ-ਆਪ ਵਾਪਸ ਭੇਜ ਦਿੱਤਾ ਗਿਆ।",
@@ -35,7 +35,7 @@ const paGuru: typeof en = {
   notYet: "ਅਜੇ ਨਹੀਂ",
   finalWallet: "ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ckBTC",
   finalRefunded: "ckBTC ਵਿੱਚ ਵਾਪਸ ਕੀਤਾ ਗਿਆ",
-  finalDelivered: "TTTI-T ਡਿਲੀਵਰ ਕੀਤਾ ਗਿਆ",
+  finalDelivered: "TTI ਡਿਲੀਵਰ ਕੀਤਾ ਗਿਆ",
   stepAddress: "ਪਤਾ ਦਿਖਾਇਆ ਗਿਆ",
   stepDetected: "ਜਮ੍ਹਾਂ ਰਕਮ ਮਿਲੀ",
   stepConfirmations: (count: string) => `ਪੁਸ਼ਟੀਆਂ ${count}`,
@@ -44,7 +44,7 @@ const paGuru: typeof en = {
   amountCkbtcCreated: "ਬਣਾਇਆ ਗਿਆ ckBTC",
   amountCkbtcPending: "ਲੰਬਿਤ ckBTC",
   amountRefunded: "ਵਾਪਸ ਕੀਤਾ ਗਿਆ",
-  amountTttiDelivered: "ਡਿਲੀਵਰ ਕੀਤਾ TTTI-T",
+  amountTttiDelivered: "ਡਿਲੀਵਰ ਕੀਤਾ TTI",
   progressAria: "Bitcoin ਜਮ੍ਹਾਂ ਰਕਮ ਦੀ ਪ੍ਰਗਤੀ",
   pendingRate:
     "ਦਰ ਉਪਲਬਧ ਨਹੀਂ। ckBTC ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਅਗਲੀ ਕੋਸ਼ਿਸ਼ 'ਤੇ ਦਰ ਦੁਬਾਰਾ ਪੜ੍ਹੀ ਜਾਂਦੀ ਹੈ।",
@@ -52,7 +52,7 @@ const paGuru: typeof en = {
   checking: "ਜਾਂਚ ਜਾਰੀ ਹੈ…",
   check: "ਜਾਂਚ ਕਰੋ",
   flowWallet: "BTC → ckBTC (ਵਾਲਿਟ)",
-  flowPurchase: "BTC → TTTI-T (ਖਰੀਦ)",
+  flowPurchase: "BTC → TTI (ਖਰੀਦ)",
   noDepositYet: "ਇਸ ਪਤੇ 'ਤੇ ਅਜੇ ਕੋਈ ਜਮ੍ਹਾਂ ਰਕਮ ਪ੍ਰਾਪਤ ਨਹੀਂ ਹੋਈ।",
   earlierDeposits: "ਇਸ ਪਤੇ 'ਤੇ ਪਿਛਲੀਆਂ ਜਮ੍ਹਾਂ ਰਕਮਾਂ",
   depositNumber: (n: string) => `ਜਮ੍ਹਾਂ ਰਕਮ ${n}`,
@@ -74,7 +74,7 @@ const paGuru: typeof en = {
   reuseWallet:
     "ਕਿਸੇ ਵੀ Bitcoin ਵਾਲਿਟ ਤੋਂ ਇਸ ਪਤੇ 'ਤੇ BTC ਭੇਜੋ। ਹਰ ਨਵਾਂ ਟ੍ਰਾਂਸਫਰ ਆਪਣੇ ਆਪ ckBTC ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ। ਇਹੀ ਪਤਾ ਦੁਬਾਰਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
   reusePurchase:
-    "ਕਿਸੇ ਵੀ Bitcoin ਵਾਲਿਟ ਤੋਂ ਇਸ ਪਤੇ 'ਤੇ BTC ਭੇਜੋ। ਹਰ ਨਵਾਂ ਟ੍ਰਾਂਸਫਰ ਆਪਣੇ ਆਪ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ TTTI-T ਵਜੋਂ ਪਹੁੰਚਾਇਆ ਜਾਂਦਾ ਹੈ। ਇਹੀ ਪਤਾ ਦੁਬਾਰਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
+    "ਕਿਸੇ ਵੀ Bitcoin ਵਾਲਿਟ ਤੋਂ ਇਸ ਪਤੇ 'ਤੇ BTC ਭੇਜੋ। ਹਰ ਨਵਾਂ ਟ੍ਰਾਂਸਫਰ ਆਪਣੇ ਆਪ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ TTI ਵਜੋਂ ਪਹੁੰਚਾਇਆ ਜਾਂਦਾ ਹੈ। ਇਹੀ ਪਤਾ ਦੁਬਾਰਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
   waitingDepositStatus: "Bitcoin ਪਤਾ ਨਵੇਂ ਟ੍ਰਾਂਸਫਰ ਦੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ।",
   waitingDepositLink: "Bitcoin ਪਤਾ ਵੇਖੋ",
   refundCause: (cause: string) => `ਕਾਰਨ: ${cause}`,
@@ -86,7 +86,7 @@ const paGuru: typeof en = {
   refundTxLabel: "ਰਿਫੰਡ ਲੈਣ-ਦੇਣ",
   heldNote: (amount: string) =>
     `${amount} ਕੰਟਰੈਕਟ ਕੋਲ ਹੈ। ਇਸਨੂੰ ਹੁਣੇ ਬਦਲਣ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ Mint ਬਟਨ ਵਰਤੋ। ਜੇ ਤਬਦੀਲੀ ਪੂਰੀ ਨਾ ਹੋ ਸਕੇ, ਤਾਂ ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਰਿਫੰਡ ਆਪਣੇ-ਆਪ ਖੁੱਲ੍ਹ ਜਾਂਦਾ ਹੈ।`,
-  convertDelivered: (amount: string) => `${amount} TTTI-T ਪਹੁੰਚਾਏ ਗਏ`,
+  convertDelivered: (amount: string) => `${amount} TTI ਪਹੁੰਚਾਏ ਗਏ`,
   convertRefunded: (amount: string) => `${amount} ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਵਾਪਸ ਭੇਜੇ ਗਏ`,
   convertStillHeld: (amount: string) =>
     `${amount} ਹਾਲੇ ਵੀ ਕੰਟਰੈਕਟ ਕੋਲ ਹੈ। ਤਬਦੀਲੀ ਆਪਣੇ-ਆਪ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।`,

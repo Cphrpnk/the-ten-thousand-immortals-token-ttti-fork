@@ -2,6 +2,7 @@ use candid::{CandidType, Nat, Principal};
 use ic_cdk::call::Call;
 use icrc_ledger_types::icrc1::account::Account;
 use icrc_ledger_types::icrc1::transfer::{Memo, TransferArg};
+use icrc_ledger_types::icrc2::allowance::{Allowance, AllowanceArgs};
 use icrc_ledger_types::icrc2::approve::ApproveArgs;
 use icrc_ledger_types::icrc2::transfer_from::TransferFromArgs;
 use serde::{Deserialize, Serialize};
@@ -169,13 +170,512 @@ fn check_pool_preflight(
         }
         return Ok(());
     }
-    if reserve_usd_e8s < POOL_OPEN_SIDE_USD_E8S {
+    let has_other_healthy = snap
+        .pools
+        .iter()
+        .any(|p| p.quarantine == QuarantineStatus::Healthy);
+    let required_usd_e8s = if has_other_healthy {
+        POOL_OPEN_SIDE_USD_E8S.saturating_mul(2)
+    } else {
+        POOL_OPEN_SIDE_USD_E8S
+    };
+    if reserve_usd_e8s < required_usd_e8s {
+        if has_other_healthy {
+            return Err(ProtocolError::BelowThreshold(format!(
+                "dormant pair {:?}/{:?} requires >= $200 per side (>= 0.02 TTI) while live pools exist (50% opens new pool at >= $100/side)",
+                pair.asset_a, pair.asset_b
+            )));
+        }
         return Err(ProtocolError::BelowThreshold(format!(
             "dormant pair {:?}/{:?} requires >= $100 per side on first open",
             pair.asset_a, pair.asset_b
         )));
     }
     Ok(())
+}
+
+struct StagedReserveLeg {
+    reserve_asset: AssetKind,
+    res_ledger: Principal,
+    res_fee: u128,
+    ckbtc_ledger: Principal,
+    ckbtc_fee: u128,
+    creator_acct: Principal,
+    margin_amt: u128,
+    converted: bool,
+    ckbtc_credited: u128,
+    held_amt: u128,
+    ckbtc_basis: u128,
+    defer_enqueue: bool,
+    deferred_event: Option<String>,
+}
+
+async fn refund_caller_or_claimable(
+    caller: Principal,
+    asset: AssetKind,
+    ledger: Principal,
+    fee: u128,
+    gross_amount: u128,
+    memo_bytes: &[u8],
+) {
+    if gross_amount <= fee {
+        return;
+    }
+    let send_amt = gross_amount - fee;
+    let args = TransferArg {
+        from_subaccount: None,
+        to: Account {
+            owner: caller,
+            subaccount: None,
+        },
+        fee: Some(fee.into()),
+        created_at_time: Some(ic_cdk::api::time()),
+        memo: Some(Memo::from(memo_bytes.to_vec())),
+        amount: send_amt.into(),
+    };
+    if !matches!(
+        icrc1_transfer_outcome(ledger, args).await,
+        CallOutcome::Ok(_) | CallOutcome::Duplicate(_)
+    ) {
+        STATE.with(|s| {
+            *s.borrow_mut().claimable.entry((caller, asset)).or_insert(0) += send_amt;
+        });
+    }
+}
+
+async fn pull_reserve_leg_staged(
+    caller: Principal,
+    reserve_asset: AssetKind,
+    reserve_usd_e8s: u128,
+    margin_usd_e8s: u128,
+    memo_bytes: Vec<u8>,
+) -> Result<StagedReserveLeg, ProtocolError> {
+    let (
+        res_ledger,
+        res_fee,
+        ckbtc_ledger,
+        ckbtc_fee,
+        creator_acct,
+        dex_id,
+        auto_conv,
+        slip_bps,
+        res_amt,
+        margin_amt,
+        target_ckbtc,
+    ) = STATE.with(|s| {
+        let st = s.borrow();
+        let rl = asset_ledger(&st, reserve_asset)?;
+        let rf = asset_fee(&st, reserve_asset);
+        let bl = asset_ledger(&st, AssetKind::CkBtc)?;
+        let bf = asset_fee(&st, AssetKind::CkBtc);
+        let res_amt = valuation::usd_to_asset_ceil(&st, reserve_asset, reserve_usd_e8s)?;
+        let margin_amt = valuation::usd_to_asset_ceil(&st, reserve_asset, margin_usd_e8s)?;
+        let target_ckbtc =
+            valuation::usd_to_asset_floor(&st, AssetKind::CkBtc, reserve_usd_e8s).unwrap_or(0);
+        Ok::<_, ProtocolError>((
+            rl,
+            rf,
+            bl,
+            bf,
+            st.config.creator_fee_account,
+            st.config.dex_core,
+            st.config.auto_convert_mint_reserve_to_ckbtc,
+            st.config.max_conversion_slippage_bps,
+            res_amt,
+            margin_amt,
+            target_ckbtc,
+        ))
+    })?;
+
+    let self_id = ic_cdk::api::canister_self();
+    let now_ns = ic_cdk::api::time();
+
+    // Verify caller still has enough remaining allowance for both reserve leg and post-DEX margin pull.
+    let margin_allowance_needed = if margin_amt > 0 {
+        margin_amt.saturating_add(res_fee)
+    } else {
+        0
+    };
+    let min_reserve_needed = res_amt.saturating_add(res_fee);
+    let current_allowance = match Call::bounded_wait(res_ledger, "icrc2_allowance")
+        .with_arg(AllowanceArgs {
+            account: Account {
+                owner: caller,
+                subaccount: None,
+            },
+            spender: Account {
+                owner: self_id,
+                subaccount: None,
+            },
+        })
+        .await
+    {
+        Ok(r) => r
+            .candid::<Allowance>()
+            .ok()
+            .filter(|a| a.expires_at.map(|exp| exp > now_ns).unwrap_or(true))
+            .map(|a| nat_u128(&a.allowance)),
+        Err(_) => None,
+    };
+    if let Some(avail) = current_allowance {
+        if avail < min_reserve_needed.saturating_add(margin_allowance_needed) {
+            return Err(ProtocolError::LedgerError(format!(
+                "insufficient allowance for reserve + creator margin: have {avail}, need {}",
+                min_reserve_needed.saturating_add(margin_allowance_needed)
+            )));
+        }
+    }
+
+    let mut reserve_memo = memo_bytes.clone();
+    if reserve_memo.len() < 30 {
+        reserve_memo.extend_from_slice(b"RS");
+    }
+
+    if reserve_asset == AssetKind::CkBtc || !auto_conv {
+        let pull_res = TransferFromArgs {
+            spender_subaccount: None,
+            from: Account {
+                owner: caller,
+                subaccount: None,
+            },
+            to: Account {
+                owner: self_id,
+                subaccount: None,
+            },
+            amount: res_amt.into(),
+            fee: None,
+            memo: Some(Memo::from(reserve_memo)),
+            created_at_time: Some(now_ns),
+        };
+        match icrc2_transfer_from_outcome(res_ledger, pull_res).await {
+            CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => {}
+            CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
+                return Err(ProtocolError::LedgerError(format!(
+                    "reserve principal pull failed: {msg}"
+                )));
+            }
+        }
+        if reserve_asset == AssetKind::CkBtc {
+            return Ok(StagedReserveLeg {
+                reserve_asset,
+                res_ledger,
+                res_fee,
+                ckbtc_ledger,
+                ckbtc_fee,
+                creator_acct,
+                margin_amt,
+                converted: false,
+                ckbtc_credited: res_amt,
+                held_amt: 0,
+                ckbtc_basis: res_amt,
+                defer_enqueue: false,
+                deferred_event: None,
+            });
+        }
+        return Ok(StagedReserveLeg {
+            reserve_asset,
+            res_ledger,
+            res_fee,
+            ckbtc_ledger,
+            ckbtc_fee,
+            creator_acct,
+            margin_amt,
+            converted: false,
+            ckbtc_credited: 0,
+            held_amt: res_amt,
+            ckbtc_basis: target_ckbtc,
+            defer_enqueue: true,
+            deferred_event: None,
+        });
+    }
+
+    let slip_extra = mul_div_ceil(res_amt, slip_bps, BPS_DENOMINATOR)?;
+    let max_with_slip = res_amt
+        .saturating_add(slip_extra)
+        .saturating_add(res_fee.saturating_mul(2));
+
+    let try_slip_pull = current_allowance
+        .map(|avail| {
+            avail
+                >= max_with_slip
+                    .saturating_add(res_fee)
+                    .saturating_add(margin_allowance_needed)
+        })
+        .unwrap_or(true);
+
+    let (pulled_amt, allow_mint_conv) = if try_slip_pull {
+        let mut try_extra_memo = reserve_memo.clone();
+        if try_extra_memo.len() < 31 {
+            try_extra_memo.push(b'X');
+        }
+        let pull_max = TransferFromArgs {
+            spender_subaccount: None,
+            from: Account {
+                owner: caller,
+                subaccount: None,
+            },
+            to: Account {
+                owner: self_id,
+                subaccount: None,
+            },
+            amount: max_with_slip.into(),
+            fee: None,
+            memo: Some(Memo::from(try_extra_memo)),
+            created_at_time: Some(now_ns),
+        };
+        match icrc2_transfer_from_outcome(res_ledger, pull_max).await {
+            CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => (max_with_slip, true),
+            CallOutcome::Rejected(_) => {
+                let pull_exact = TransferFromArgs {
+                    spender_subaccount: None,
+                    from: Account {
+                        owner: caller,
+                        subaccount: None,
+                    },
+                    to: Account {
+                        owner: self_id,
+                        subaccount: None,
+                    },
+                    amount: res_amt.into(),
+                    fee: None,
+                    memo: Some(Memo::from(reserve_memo)),
+                    created_at_time: Some(now_ns),
+                };
+                match icrc2_transfer_from_outcome(res_ledger, pull_exact).await {
+                    CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => (res_amt, false),
+                    CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
+                        return Err(ProtocolError::LedgerError(format!(
+                            "reserve principal pull failed: {msg}"
+                        )));
+                    }
+                }
+            }
+            CallOutcome::Unknown(msg) => {
+                return Err(ProtocolError::Pending(format!(
+                    "reserve principal pull unknown: {msg}"
+                )));
+            }
+        }
+    } else {
+        let pull_exact = TransferFromArgs {
+            spender_subaccount: None,
+            from: Account {
+                owner: caller,
+                subaccount: None,
+            },
+            to: Account {
+                owner: self_id,
+                subaccount: None,
+            },
+            amount: res_amt.into(),
+            fee: None,
+            memo: Some(Memo::from(reserve_memo)),
+            created_at_time: Some(now_ns),
+        };
+        match icrc2_transfer_from_outcome(res_ledger, pull_exact).await {
+            CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => (res_amt, false),
+            CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
+                return Err(ProtocolError::LedgerError(format!(
+                    "reserve principal pull failed: {msg}"
+                )));
+            }
+        }
+    };
+
+    if allow_mint_conv && target_ckbtc > 0 {
+        let approve_amt = pulled_amt.saturating_sub(res_fee.saturating_mul(2));
+        let app_args = ApproveArgs {
+            from_subaccount: None,
+            spender: Account {
+                owner: dex_id,
+                subaccount: None,
+            },
+            amount: approve_amt.saturating_add(res_fee).into(),
+            expected_allowance: None,
+            expires_at: None,
+            fee: Some(res_fee.into()),
+            memo: Some(Memo::from(memo_bytes.clone())),
+            created_at_time: Some(ic_cdk::api::time()),
+        };
+        if matches!(
+            icrc2_approve_outcome(res_ledger, app_args).await,
+            CallOutcome::Ok(_) | CallOutcome::Duplicate(_)
+        ) {
+            let swap_call = Call::bounded_wait(dex_id, "reserve_swap_exact_out")
+                .with_args(&(
+                    reserve_asset,
+                    Nat::from(approve_amt),
+                    AssetKind::CkBtc,
+                    Nat::from(target_ckbtc),
+                    memo_bytes.clone(),
+                ))
+                .await;
+            let swap_res: Result<(u128, u128), String> = match swap_call {
+                Ok(r) => match r.candid::<Result<(Nat, Nat), ProtocolError>>() {
+                    Ok(Ok((gross_in_nat, out_nat))) => {
+                        Ok((nat_u128(&gross_in_nat), nat_u128(&out_nat)))
+                    }
+                    Ok(Err(e)) => Err(format!("{e:?}")),
+                    Err(e) => Err(format!("decode failed: {e}")),
+                },
+                Err(e) => Err(format!("call failed: {e:?}")),
+            };
+            match swap_res {
+                Ok((gross_in, ckbtc_out)) => {
+                    let unspent = approve_amt.saturating_sub(gross_in);
+                    if unspent > res_fee {
+                        refund_caller_or_claimable(
+                            caller,
+                            reserve_asset,
+                            res_ledger,
+                            res_fee,
+                            unspent,
+                            &memo_bytes,
+                        )
+                        .await;
+                    }
+                    return Ok(StagedReserveLeg {
+                        reserve_asset,
+                        res_ledger,
+                        res_fee,
+                        ckbtc_ledger,
+                        ckbtc_fee,
+                        creator_acct,
+                        margin_amt,
+                        converted: true,
+                        ckbtc_credited: ckbtc_out,
+                        held_amt: 0,
+                        ckbtc_basis: ckbtc_out,
+                        defer_enqueue: false,
+                        deferred_event: Some(format!(
+                            "ReserveConversionExecuted(mint, {reserve_asset:?}->CkBtc, in={gross_in}, out={ckbtc_out})"
+                        )),
+                    });
+                }
+                Err(reason) => emit_event(format!(
+                    "ReserveConversionGuardSkipped(mint, {reserve_asset:?}, err={reason})"
+                )),
+            }
+        } else {
+            emit_event(format!(
+                "ReserveConversionApproveFailed(mint, {reserve_asset:?})"
+            ));
+        }
+
+        let excess = pulled_amt
+            .saturating_sub(res_amt)
+            .saturating_sub(res_fee.saturating_mul(2));
+        if excess > res_fee {
+            refund_caller_or_claimable(
+                caller,
+                reserve_asset,
+                res_ledger,
+                res_fee,
+                excess,
+                &memo_bytes,
+            )
+            .await;
+        }
+    }
+
+    Ok(StagedReserveLeg {
+        reserve_asset,
+        res_ledger,
+        res_fee,
+        ckbtc_ledger,
+        ckbtc_fee,
+        creator_acct,
+        margin_amt,
+        converted: false,
+        ckbtc_credited: 0,
+        held_amt: res_amt,
+        ckbtc_basis: target_ckbtc,
+        defer_enqueue: true,
+        deferred_event: Some(format!(
+            "ReserveConversionDeferred(mint, {reserve_asset:?}, amt={res_amt})"
+        )),
+    })
+}
+
+async fn commit_staged_reserve_and_pull_margin(
+    caller: Principal,
+    staged: &StagedReserveLeg,
+    memo_bytes: &[u8],
+) {
+    if staged.margin_amt > 0 {
+        let mut margin_memo = memo_bytes.to_vec();
+        if margin_memo.len() < 30 {
+            margin_memo.extend_from_slice(b"CM");
+        }
+        let pull_margin = TransferFromArgs {
+            spender_subaccount: None,
+            from: Account {
+                owner: caller,
+                subaccount: None,
+            },
+            to: Account {
+                owner: staged.creator_acct,
+                subaccount: None,
+            },
+            amount: staged.margin_amt.into(),
+            fee: None,
+            memo: Some(Memo::from(margin_memo)),
+            created_at_time: Some(ic_cdk::api::time()),
+        };
+        if let CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) =
+            icrc2_transfer_from_outcome(staged.res_ledger, pull_margin).await
+        {
+            emit_event(format!(
+                "MintCreatorMarginPostSettlementWarning(caller={caller}, asset={:?}, amt={}, err={msg})",
+                staged.reserve_asset, staged.margin_amt
+            ));
+        }
+    }
+
+    STATE.with(|s| {
+        let mut st = s.borrow_mut();
+        if staged.converted || staged.reserve_asset == AssetKind::CkBtc {
+            *st.a_liquid.entry(AssetKind::CkBtc).or_insert(0) += staged.ckbtc_credited;
+            st.acquired_ckbtc_basis_e8s = st
+                .acquired_ckbtc_basis_e8s
+                .saturating_add(staged.ckbtc_basis);
+        } else {
+            *st.a_liquid.entry(staged.reserve_asset).or_insert(0) += staged.held_amt;
+            if staged.defer_enqueue {
+                conversion::enqueue_for_conversion(&mut st, staged.reserve_asset);
+            }
+            st.acquired_ckbtc_basis_e8s = st
+                .acquired_ckbtc_basis_e8s
+                .saturating_add(staged.ckbtc_basis);
+        }
+    });
+    if let Some(ev) = &staged.deferred_event {
+        emit_event(ev.clone());
+    }
+}
+
+async fn refund_staged_reserve(caller: Principal, staged: &StagedReserveLeg, memo_bytes: &[u8]) {
+    if staged.converted || staged.reserve_asset == AssetKind::CkBtc {
+        refund_caller_or_claimable(
+            caller,
+            AssetKind::CkBtc,
+            staged.ckbtc_ledger,
+            staged.ckbtc_fee,
+            staged.ckbtc_credited,
+            memo_bytes,
+        )
+        .await;
+    } else {
+        refund_caller_or_claimable(
+            caller,
+            staged.reserve_asset,
+            staged.res_ledger,
+            staged.res_fee,
+            staged.held_amt,
+            memo_bytes,
+        )
+        .await;
+    }
 }
 
 async fn pull_creator_margin_and_reserve_leg(
@@ -849,10 +1349,12 @@ pub async fn mint_tti_unpooled_path_b(
     let self_id = ic_cdk::api::canister_self();
 
     // 1. Pull non-TTI liquidity legs from caller -> reserve-core
+    let pull_gross_a = amt_a.saturating_add(fee_a.saturating_mul(2));
+    let pull_gross_b = amt_b.saturating_add(fee_b.saturating_mul(2));
     let mut pulled_a = 0u128;
-    for (idx, (asset, ledger, amt, fee)) in [
-        (pair.asset_a, ledger_a, amt_a, fee_a),
-        (pair.asset_b, ledger_b, amt_b, fee_b),
+    for (idx, (asset, ledger, pull_gross)) in [
+        (pair.asset_a, ledger_a, pull_gross_a),
+        (pair.asset_b, ledger_b, pull_gross_b),
     ]
     .into_iter()
     .enumerate()
@@ -870,7 +1372,7 @@ pub async fn mint_tti_unpooled_path_b(
                 subaccount: None,
             },
             // ICRC-2 bills the approve fee and the pull fee on top of the transferred amount.
-            amount: amt.saturating_add(fee.saturating_mul(2)).into(),
+            amount: pull_gross.into(),
             fee: None,
             memo: Some(Memo::from(lm)),
             created_at_time: Some(now_ns),
@@ -878,23 +1380,20 @@ pub async fn mint_tti_unpooled_path_b(
         match icrc2_transfer_from_outcome(ledger, args).await {
             CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => {
                 if idx == 0 {
-                    pulled_a = amt;
+                    pulled_a = pull_gross;
                 }
             }
             CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
-                if pulled_a > fee_a {
-                    let ref_args = TransferArg {
-                        from_subaccount: None,
-                        to: Account {
-                            owner: caller,
-                            subaccount: None,
-                        },
-                        fee: Some(fee_a.into()),
-                        created_at_time: Some(ic_cdk::api::time()),
-                        memo: Some(Memo::from(memo_bytes)),
-                        amount: (pulled_a - fee_a).into(),
-                    };
-                    let _ = icrc1_transfer_outcome(ledger_a, ref_args).await;
+                if pulled_a > 0 {
+                    refund_caller_or_claimable(
+                        caller,
+                        pair.asset_a,
+                        ledger_a,
+                        fee_a,
+                        pulled_a,
+                        &memo_bytes,
+                    )
+                    .await;
                 }
                 return Err(ProtocolError::LedgerError(format!(
                     "Path B liquidity leg {asset:?} pull failed: {msg}"
@@ -903,23 +1402,52 @@ pub async fn mint_tti_unpooled_path_b(
         }
     }
 
-    // 2. Pull creator margin + reserve leg
-    let (margin_amt, converted, ckbtc_credited, held_amt) = pull_creator_margin_and_reserve_leg(
+    // 2. Pull reserve leg staged (without mutating reserve-core RAM or settling creator margin yet)
+    let staged = match pull_reserve_leg_staged(
         caller,
         reserve_asset,
         reserve_usd_e8s,
         margin_usd_e8s,
         memo_bytes.clone(),
     )
-    .await?;
+    .await
+    {
+        Ok(s) => s,
+        Err(e) => {
+            refund_caller_or_claimable(
+                caller,
+                pair.asset_a,
+                ledger_a,
+                fee_a,
+                pull_gross_a,
+                &memo_bytes,
+            )
+            .await;
+            refund_caller_or_claimable(
+                caller,
+                pair.asset_b,
+                ledger_b,
+                fee_b,
+                pull_gross_b,
+                &memo_bytes,
+            )
+            .await;
+            return Err(e);
+        }
+    };
 
     // 3. Approve dex-core for both non-TTI liquidity legs & mint Global IS to caller
     let app_a = amt_a;
     let app_b = amt_b;
-    for (ledger, fee, app_amt, tag) in [
+    let mut approved_a = false;
+    let mut approved_b = false;
+    for (idx, (ledger, fee, app_amt, tag)) in [
         (ledger_a, fee_a, app_a, b'A'),
         (ledger_b, fee_b, app_b, b'B'),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let mut am = memo_bytes.clone();
         am.push(tag);
         let app_args = ApproveArgs {
@@ -936,10 +1464,18 @@ pub async fn mint_tti_unpooled_path_b(
             memo: Some(Memo::from(am)),
             created_at_time: Some(ic_cdk::api::time()),
         };
-        icrc2_approve_outcome(ledger, app_args).await;
+        let ok = matches!(
+            icrc2_approve_outcome(ledger, app_args).await,
+            CallOutcome::Ok(_) | CallOutcome::Duplicate(_)
+        );
+        if idx == 0 {
+            approved_a = ok;
+        } else {
+            approved_b = ok;
+        }
     }
 
-    let mint_is_res = Call::bounded_wait(dex_id, "reserve_mint_is_for_user")
+    let mint_is_call = Call::bounded_wait(dex_id, "reserve_mint_is_for_user")
         .with_args(&(
             caller,
             pair.asset_a,
@@ -949,16 +1485,43 @@ pub async fn mint_tti_unpooled_path_b(
             false,
             memo_bytes.clone(),
         ))
-        .await
-        .map_err(|e| {
-            ProtocolError::LedgerError(format!("reserve_mint_is_for_user call failed: {e}"))
-        })?
-        .candid::<Result<Nat, ProtocolError>>()
-        .map_err(|e| {
-            ProtocolError::LedgerError(format!("reserve_mint_is_for_user decode failed: {e}"))
-        })??;
+        .await;
 
-    // 4. Mint `q` TTI straight to caller's wallet (`from_subaccount: None`, `fee: None`)
+    let mint_is_res = match mint_is_call {
+        Ok(r) => match r.candid::<Result<Nat, ProtocolError>>() {
+            Ok(Ok(v)) => Ok(v),
+            Ok(Err(e)) => Err(e),
+            Err(e) => Err(ProtocolError::LedgerError(format!(
+                "reserve_mint_is_for_user decode failed: {e}"
+            ))),
+        },
+        Err(e) => Err(ProtocolError::LedgerError(format!(
+            "reserve_mint_is_for_user call failed: {e}"
+        ))),
+    };
+
+    let mint_is_res = match mint_is_res {
+        Ok(v) => v,
+        Err(e) => {
+            let rem_a = pull_gross_a.saturating_sub(if approved_a { fee_a } else { 0 });
+            let rem_b = pull_gross_b.saturating_sub(if approved_b { fee_b } else { 0 });
+            refund_caller_or_claimable(caller, pair.asset_a, ledger_a, fee_a, rem_a, &memo_bytes)
+                .await;
+            refund_caller_or_claimable(caller, pair.asset_b, ledger_b, fee_b, rem_b, &memo_bytes)
+                .await;
+            refund_staged_reserve(caller, &staged, &memo_bytes).await;
+            return Err(e);
+        }
+    };
+
+    // 4. Commit staged reserve state + creator margin only after DEX IS mint succeeded
+    commit_staged_reserve_and_pull_margin(caller, &staged, &memo_bytes).await;
+    let margin_amt = staged.margin_amt;
+    let converted = staged.converted;
+    let ckbtc_credited = staged.ckbtc_credited;
+    let held_amt = staged.held_amt;
+
+    // 5. Mint `q` TTI straight to caller's wallet (`from_subaccount: None`, `fee: None`)
     let mut tti_memo = memo_bytes;
     tti_memo.extend_from_slice(b"WT");
     let mint_tti_args = TransferArg {

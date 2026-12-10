@@ -122,7 +122,7 @@ const buyIcpRoute = createRoute({
   component: BuyIcpPage,
 });
 
-/** Buy TTTI-T page (component file kept at pages/ExchangePage.tsx). */
+/** Buy TTI page (component file kept at pages/ExchangePage.tsx). */
 const buyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/buy",

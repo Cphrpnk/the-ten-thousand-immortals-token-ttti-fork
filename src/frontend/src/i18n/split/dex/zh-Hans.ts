@@ -9,7 +9,7 @@ const zhHans: typeof en = {
   statusRemoved: "已移除",
   newPairBadge: "新交易对",
   approvalNotRecommendation: "批准某个交易对并不构成推荐。",
-  tttiPair: "TTTI-T 交易对",
+  tttiPair: "TTI 交易对",
   utilityPair: "实用交易对",
   feeTier: "费率档位",
   feeTierBps5: "0.05%",
@@ -17,16 +17,16 @@ const zhHans: typeof en = {
   feeTierBps100: "1%",
   poolSubaccount: "池子账户",
   minimumLocked: "最低锁定流动性",
-  minimumTttiSide: (amount: string) => `TTTI-T 一侧 ${amount} TTTI-T`,
+  minimumTttiSide: (amount: string) => `TTI 一侧 ${amount} TTI`,
   minimumPerToken: "每种代币的最低值，由管理员设定",
   minimumNotSet: "尚未设定",
   firstDepositRule: "空池的首笔存入没有最低限额。",
   launchDepthRule: (amount: string) =>
-    `当 TTTI-T 交易对的池中有 ${amount} USD 的 TTTI-T（其 TTTI-T 一侧按池价格计算，等于其另一侧按预言机汇率计算的价值），或实用交易对达到 ${amount} USD 深度（两侧按每小时汇率相加）时，兑换开放。低于该阈值时，池保持注入中：创建池、存入、添加流动性、购买和铸造仍然开放；仅兑换关闭。`,
+    `当 TTI 交易对的池中有 ${amount} USD 的 TTI（其 TTI 一侧按池价格计算，等于其另一侧按预言机汇率计算的价值），或实用交易对达到 ${amount} USD 深度（两侧按每小时汇率相加）时，兑换开放。低于该阈值时，池保持注入中：创建池、存入、添加流动性、购买和铸造仍然开放；仅兑换关闭。`,
   lockedSharesRule: "最低锁定份额在首次存入时按 √(A×B) 计算，永久归合约所有。",
   removedNotice: "该交易对已被移除。所有仓位均已清算。兑换和添加已关闭。",
   protocolStatement:
-    "协议从不下达任何与价格挂钩的订单，也不会为流动性池创建任何 TTTI-T。永久流动性是深度管理：对协议份额进行机械、公开的再平衡，从不以价格为条件。兑换费用中的协议份额，三分之二归创建者，三分之一归永久流动性，任何人都无法提取。",
+    "协议从不下达任何与价格挂钩的订单，也不会为流动性池创建任何 TTI。永久流动性是深度管理：对协议份额进行机械、公开的再平衡，从不以价格为条件。兑换费用中的协议份额，三分之二归创建者，三分之一归永久流动性，任何人都无法提取。",
   loading: "正在加载流动性池…",
   loadError: "无法加载流动性池。",
   requestTitle: "申请交易对",
@@ -41,7 +41,7 @@ const zhHans: typeof en = {
   depositApproval: (amount: string, margin: string) =>
     `提交申请前，您需向合约授权最多 ${amount}：押金、${margin} 的汇率变动余量以及账本手续费。实际只收取确切的押金。该授权在 15 分钟后过期。`,
   depositRule: (usd: string, ttti: string) =>
-    `押金约为 ${usd}，按当前每小时汇率相当于铸造价格下的 ${ttti} TTTI-T。申请获批时，押金以所付代币退还；被拒绝时，押金保留并计入永久流动性储备。`,
+    `押金约为 ${usd}，按当前每小时汇率相当于铸造价格下的 ${ttti} TTI。申请获批时，押金以所付代币退还；被拒绝时，押金保留并计入永久流动性储备。`,
   payToken: "押金代币",
   depositRateUnavailable: (symbol: string) =>
     `${symbol} 汇率不可用，无法计算押金。`,
@@ -149,7 +149,7 @@ const zhHans: typeof en = {
     `支付被拒绝：付款账户的实际余额（${balance}）不足以支付此笔款项（${amount}）。未发送任何款项，资金仍保留在您的内部余额中。请稍后重试。`,
   payoutNotCoveredNote:
     "每次支付前都会核对付款账户的实际余额。若余额不足以支付，则不发送任何款项：资金仍保留在内部余额中，稍后会重新尝试支付。",
-  privacyPositions: "流动性头寸是公开的，并与您在 TTTI 上的标识符相关联。",
+  privacyPositions: "流动性头寸是公开的，并与您在 TTI 上的标识符相关联。",
   privacyDeposit: "您的存入在链上仍然可见。",
   gaugeLabel: "注入进度",
   gaugeFilling: (current: string, target: string, remaining: string) =>
@@ -308,7 +308,7 @@ const zhHans: typeof en = {
   errCall: (detail: string) => `调用失败：${detail}`,
   bonusTitle: "锁定头寸的 ICP 加成",
   bonusScope:
-    "TTTI-T 交易对中的锁定头寸已获得的 ICP 加成仍可领取。兑换费用不再产生新的加成。",
+    "TTI 交易对中的锁定头寸已获得的 ICP 加成仍可领取。兑换费用不再产生新的加成。",
   bonusWeightRule: "头寸权重 = ICP 价值 × 剩余锁定时间 ÷ 5 年。",
   bonusObservedNote: "加成仅显示已观察到的金额。不估算也不承诺任何未来金额。",
   bonusSignIn: "登录以查看您的 ICP 加成。",
@@ -316,7 +316,7 @@ const zhHans: typeof en = {
   bonusLoadError: "无法加载加成。",
   bonusClaimable: (amount: string) => `可领取：${amount}`,
   bonusClaimedTotal: (amount: string) => `累计已领取：${amount}`,
-  bonusNoPositions: "没有 TTTI-T 交易对中的锁定头寸。",
+  bonusNoPositions: "没有 TTI 交易对中的锁定头寸。",
   bonusColPosition: "头寸",
   bonusColValueIcp: "ICP 价值",
   bonusColRemainingLock: "剩余锁定",
@@ -389,14 +389,14 @@ const zhHans: typeof en = {
   poolsEmpty: "暂无池。",
   depthLabel: "深度",
   depthValue: (usd: string) => `${usd} USD`,
-  depthBasisTwice: "按池价格计算，非 TTTI-T 一侧 USD 价值的两倍。",
+  depthBasisTwice: "按池价格计算，非 TTI 一侧 USD 价值的两倍。",
   depthBasisSum: "按池价格和每小时汇率计算的两侧 USD 价值之和。",
   depthUnavailable: "深度暂时不可用：缺少 USD 汇率。",
   depthMissingRate: (tokens: string) => `缺少汇率：${tokens}。`,
   thresholdLabel: "兑换阈值",
-  thresholdValueTtti: (usd: string) => `池中 ${usd} USD 的 TTTI-T`,
+  thresholdValueTtti: (usd: string) => `池中 ${usd} USD 的 TTI`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `池中 ${measured} USD 的 TTTI-T / ${threshold} USD 的 TTTI-T`,
+    `池中 ${measured} USD 的 TTI / ${threshold} USD 的 TTI`,
   thresholdValueDepth: (usd: string) => `${usd} USD 深度`,
   thresholdRule: (usd: string) =>
     `当深度不低于 ${usd} USD 且 USD 汇率可用时，兑换开放。该阈值仅适用于兑换，每次调用都会检查。`,
@@ -451,7 +451,7 @@ const zhHans: typeof en = {
   referenceTitle: "参考价格",
   referenceIntro: (tolerance: string) =>
     `空池的首次存入必须在参考价格的 ${tolerance} % 范围内。`,
-  referenceTttiPrice: (price: string) => `TTTI-T 参考价格：${price} USD`,
+  referenceTttiPrice: (price: string) => `TTI 参考价格：${price} USD`,
   referenceExpected: (expected: string) => `预期比例：${expected}`,
   referenceSourcesTitle: "来源",
   referenceColSource: "来源",
@@ -530,7 +530,7 @@ const zhHans: typeof en = {
   poolSwapStateLabel: "兑换状态",
   depthBarOpen: "开放：已达到兑换阈值",
   depthBarClosed: "关闭：低于兑换阈值",
-  depthBarAriaLabel: (pair: string) => `${pair} 池中 TTTI-T 数量相对于兑换阈值`,
+  depthBarAriaLabel: (pair: string) => `${pair} 池中 TTI 数量相对于兑换阈值`,
   depthBarAriaLabelDepth: (pair: string) =>
     `${pair} 池的 USD 深度相对于兑换阈值`,
   countdownLabel: "剩余时间",
@@ -584,7 +584,7 @@ const zhHans: typeof en = {
   positionFreeAfter: "接力或到期后自由",
   guaranteedDepthLabel: "保证深度",
   guaranteedDepthHint: "锁定头寸加永久流动性。",
-  consolidatedTitle: "TTTI-T 综合价格",
+  consolidatedTitle: "TTI 综合价格",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "价格",
   consolidatedHourly: "每小时平均",
@@ -593,11 +593,11 @@ const zhHans: typeof en = {
   consolidatedNotAvailable: "不可用",
   consolidatedComputedLabel: "计算时间",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol}：${price} USD · 权重 ${weight}`,
+    `TTI/${symbol}：${price} USD · 权重 ${weight}`,
   consolidatedNote: "按流动性池深度加权，并按当前每小时汇率换算为 USD。",
   consolidatedUnavailableNoRate: "综合价格不可用：没有有效的每小时汇率。",
   consolidatedUnavailableNoPool:
-    "综合价格不可用：没有向兑换开放的 TTTI-T 流动性池。",
+    "综合价格不可用：没有向兑换开放的 TTI 流动性池。",
   consolidatedLoadError: "无法加载综合价格。",
   spreadLabel: "与其他已开放资金池的价差",
   spreadNoIndependentReference: "没有独立参考价",
@@ -613,8 +613,7 @@ const zhHans: typeof en = {
     `流动性池 ${pool}：该池价格与其他已开放资金池的价格比较，价差为 ${spread}，超过 ${threshold} % 的阈值。你在该流动性池中持有头寸。`,
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `流动性池价格 ${poolPrice} USD · 其他已开放资金池的价格 ${consolidated} USD`,
-  referenceConsolidatedPrice: (price: string) =>
-    `TTTI-T 综合价格：${price} USD`,
+  referenceConsolidatedPrice: (price: string) => `TTI 综合价格：${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `保证储备：${amount0} 和 ${amount1}`,
   relayTitle: "承诺接力",
@@ -652,8 +651,8 @@ const zhHans: typeof en = {
   feeSplitRouterNote: "ICPSwap 路由器 0.1% 的费用遵循相同的分配。",
   feeSplitMintNote:
     "铸造的 1% 费用首先用于补充 Cycles 储备，最高相当于一年的实测消耗量，其余归创建者。",
-  transferFeeFixedTitle: "TTTI-T 转账手续费",
-  transferFeeFixed: "TTTI-T 的转账手续费固定为 0.000001 TTTI-T，支付给创建者。",
+  transferFeeFixedTitle: "TTI 转账手续费",
+  transferFeeFixed: "TTI 的转账手续费固定为 0.000001 TTI，支付给创建者。",
   boardTitle: "公开看板",
   boardIntro: "从合约读取的数据：Cycles 储备、永久流动性和创建者持有量。",
   boardLoading: "正在加载公开看板…",
@@ -678,7 +677,7 @@ const zhHans: typeof en = {
   boardTopUpError: (detail: string) => `充值失败：${detail}`,
   boardPermanentTitle: "永久流动性",
   boardPermanentIntro:
-    "已锁定且任何人都无法提取的池份额。它们被添加到流动性最低的 TTTI-T 池，并记录在公开日志中。",
+    "已锁定且任何人都无法提取的池份额。它们被添加到流动性最低的 TTI 池，并记录在公开日志中。",
   boardPermanentNone: "暂无永久流动性。",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `${shares} 份永久份额（占池的 ${pct}%）`,
@@ -714,7 +713,7 @@ const zhHans: typeof en = {
   permKindWaitingHint: "等待汇率或阈值。",
   permKindFailedHint: "该步骤失败，并保留在日志中。",
   boardCreatorTitle: "创建者持有量",
-  boardCreatorIntro: "合约为创建者按代币持有的金额，包括以 TTTI-T 收到的费用。",
+  boardCreatorIntro: "合约为创建者按代币持有的金额，包括以 TTI 收到的费用。",
   boardCreatorNone: "暂无创建者持有量。",
   boardCreatorHeld: "持有",
   boardCreatorPaid: "已支付",
@@ -724,9 +723,8 @@ const zhHans: typeof en = {
   boardCreatorRouterShare: "路由器费用份额",
   boardCreatorTransferFee: "转账手续费",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `以 TTTI-T 收到的转账手续费：${amount}`,
-  boardCreatorCollector: (amount: string) =>
-    `费用账户的 TTTI-T 余额：${amount}`,
+    `以 TTI 收到的转账手续费：${amount}`,
+  boardCreatorCollector: (amount: string) => `费用账户的 TTI 余额：${amount}`,
   boardCreatorLastCredit: (date: string) => `最近入账：${date}`,
 };
 export default zhHans;

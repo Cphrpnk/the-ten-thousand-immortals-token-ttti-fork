@@ -14,12 +14,11 @@ import { MESSAGES_TEXT } from "../i18n/common/messages";
 import { pickDict } from "../i18n/core/dict";
 import type { SetupExit } from "../lib/funnel-exit";
 import { type SetupPayChoice, isSetupPayChoice } from "../lib/token";
-import { hasSeenWhitePaper, markWhitePaperSeen } from "../lib/whitePaperGate";
 import { useConnectedWallet } from "./useConnectedWallet";
 import { useInternetIdentity } from "./useInternetIdentity";
 import { SetupOutcome, SetupStatus, useSetupStatus } from "./useSetupStatus";
 
-export { SetupOutcome, hasSeenWhitePaper, markWhitePaperSeen };
+export { SetupOutcome };
 export type { SetupPayChoice };
 
 /** Route of the buy page. */
@@ -122,7 +121,7 @@ const BuyFunnelContext = createContext<BuyFunnelContextValue | undefined>(
 );
 
 /**
- * Shared Buy TTTI-T funnel. Must be rendered inside the router so it can
+ * Shared Buy TTI funnel. Must be rendered inside the router so it can
  * navigate. The guided SetupFlow dialog is mounted once by SetupFlowHost.
  */
 export function BuyFunnelProvider({ children }: { children: React.ReactNode }) {
@@ -171,11 +170,6 @@ export function BuyFunnelProvider({ children }: { children: React.ReactNode }) {
   }, [principalText, isLoading, hasSeen, status, open, markSeen]);
 
   const startBuy = useCallback(() => {
-    if (!hasSeenWhitePaper()) {
-      markWhitePaperSeen();
-      void navigate({ to: "/white-paper" });
-      return;
-    }
     const needsSetup =
       !isSignedIn ||
       (!!principalText && !isLoading && status === SetupStatus.notStarted);

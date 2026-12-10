@@ -59,8 +59,12 @@ function getDefaultIdentityPrincipal() {
 
 const args = parseArgs(process.argv.slice(2));
 const env = args.env ?? process.env.ICP_ENVIRONMENT ?? "local";
-const mappingPath = join(root, ".icp", "cache", "mappings", `${env}.ids.json`);
-const mappings = existsSync(mappingPath)
+const mappingCandidates = [
+  join(root, ".icp", "data", "mappings", `${env}.ids.json`),
+  join(root, ".icp", "cache", "mappings", `${env}.ids.json`),
+];
+const mappingPath = mappingCandidates.find((path) => existsSync(path));
+const mappings = mappingPath
   ? JSON.parse(readFileSync(mappingPath, "utf8"))
   : {};
 
@@ -122,6 +126,9 @@ function renderLedgerInit({
   controllerId,
   initialBalances = [],
 }) {
+  // Mainnet ledgers get a 1 TC archive budget so they fit the 2 TC deployment
+  // allocation; local replicas keep the original 10 TC for archive spawning.
+  const archiveCycles = env === "ic" ? 1_000_000_000_000 : 10_000_000_000_000;
   const feeCollectorBlock = feeCollectorOwner
     ? `opt record {\n        owner = principal "${feeCollectorOwner}";\n        subaccount = null;\n      }`
     : "null";
@@ -160,7 +167,7 @@ function renderLedgerInit({
         trigger_threshold = 2_000 : nat64;
         max_transactions_per_response = opt (1_000 : nat64);
         max_message_size_bytes = opt (2_097_152 : nat64);
-        cycles_for_archive_creation = opt (10_000_000_000_000 : nat64);
+        cycles_for_archive_creation = opt (${archiveCycles} : nat64);
         node_max_memory_size_bytes = opt (3_221_225_472 : nat64);
         controller_id = principal "${controllerId}";
         more_controller_ids = null;

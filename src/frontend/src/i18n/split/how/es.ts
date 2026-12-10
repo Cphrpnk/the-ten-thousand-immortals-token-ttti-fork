@@ -8,9 +8,9 @@ const es: typeof en = {
   icpTitle: "Pagar",
   icpText:
     "Pague en ICP, ckBTC, ckETH, ckUSDC o ckUSDT, o mediante un depósito de BTC o Ethereum, desde 1 USD.",
-  buyTitle: "Acuñar TTTI-T",
+  buyTitle: "Acuñar TTI",
   buyText:
-    "Un botón: 10.000 USD por TTTI-T van a la reserva, una parte va al mercado, y sus TTTI-T llegan.",
+    "Un botón: 10.000 USD por TTI van a la reserva, una parte va al mercado, y sus TTI llegan.",
 };
 
 export default es;

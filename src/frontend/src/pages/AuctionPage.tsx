@@ -1,32 +1,45 @@
-import { RefreshCw } from "lucide-react";
-import { RemainderChoice } from "../backend";
-import { AuctionEmpty } from "../components/auction/AuctionEmpty";
-import { AuctionSummary } from "../components/auction/AuctionSummary";
-import { BidForm } from "../components/auction/BidForm";
-import { ClosedAuctions } from "../components/auction/ClosedAuctions";
-import { MyBalances } from "../components/auction/MyBalances";
-import { MyBids } from "../components/auction/MyBids";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Gavel } from "lucide-react";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
-import { useAuctionView, useAuctionViewSync } from "../hooks/useAuction";
-import { useCountdown } from "../hooks/useCountdown";
-import { useInternetIdentity } from "../hooks/useInternetIdentity";
-import { LAYOUT_TEXT } from "../i18n/common/layout";
-import { useDict } from "../i18n/core";
-import { AUCTION_TEXT } from "../i18n/pages/auction";
+import { useReserveConfig, useV24Health } from "../hooks/useV24";
+import { formatUnits } from "../lib/token";
+import { TTI_CAP_E8S } from "../lib/v24";
 
-/** Sealed-bid auction of the returned TTTI-T: summary, offer form, own offers. */
+function phaseLabel(phase: unknown): string {
+  if (!phase) return "Unknown phase";
+  if (typeof phase === "object" && "Phase1Launch" in phase)
+    return "Phase 1 · Launch";
+  if (typeof phase === "object" && "Phase2Auctions" in phase)
+    return "Phase 2 · Auctions";
+  if (typeof phase === "object" && "Phase3Credit" in phase)
+    return "Phase 3 · Credit";
+  if (typeof phase === "object" && "Phase4YieldAssets" in phase)
+    return "Phase 4 · Yield assets";
+  return "Unknown phase";
+}
+
+/**
+ * Phase-aware auction entry point. The full v2.4 sealed-bid UI is tracked
+ * separately; this page never calls the removed legacy backend.
+ */
 export function AuctionPage() {
-  const t = useDict(AUCTION_TEXT);
-  const layout = useDict(LAYOUT_TEXT);
-  const { identity, login, loginStatus } = useInternetIdentity();
-  const principal = identity?.getPrincipal();
-  const owner = principal && !principal.isAnonymous() ? principal : undefined;
-  const view = useAuctionView();
-  // ENCHÈRE-A: auction bids always use choice A (pool).
-  const choice = RemainderChoice.pool;
-  const countdown = useCountdown(view.data?.closesAt);
-  useAuctionViewSync(view.data);
+  const health = useV24Health();
+  const reserve = useReserveConfig();
+  const phase = health.data?.dexConfig?.phase;
+  const minted = reserve.data?.reserveConfig.total_minted_e8s ?? 0n;
+  const remaining = reserve.data?.remainingMintableE8s ?? TTI_CAP_E8S - minted;
+  const mintClosed = reserve.data?.reserveConfig.primary_mint_closed ?? false;
+  const paused = reserve.data?.reserveConfig.paused ?? false;
+  const isLoading =
+    (health.isLoading && !health.data) || (reserve.isLoading && !reserve.data);
 
   return (
     <div
@@ -34,87 +47,98 @@ export function AuctionPage() {
       data-ocid="auction.page"
     >
       <header className="flex flex-col gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">
+          Returned TTI
+        </p>
         <h1 className="font-display text-4xl uppercase tracking-[0.25em] md:text-5xl">
-          {t.title}
+          Auction
         </h1>
-        <p className="max-w-2xl text-muted-foreground">{t.intro}</p>
+        <p className="max-w-2xl text-muted-foreground">
+          Sealed-bid auctions of TTI returned to the protocol. Bids stay hidden
+          until the lot closes.
+        </p>
       </header>
 
-      {view.isPending ? (
-        <div
-          className="flex flex-col gap-4"
-          data-ocid="auction.loading_state"
-          aria-busy="true"
-        >
-          <span className="sr-only">{t.loading}</span>
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      ) : view.isError || !view.data ? (
-        <div
-          className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-6"
-          data-ocid="auction.error_state"
-        >
-          <p className="callout-danger px-3 py-2 text-sm">{t.loadError}</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void view.refetch()}
-            className="min-h-11 gap-2"
-            data-ocid="auction.retry_button"
-          >
-            <RefreshCw className="size-4" aria-hidden="true" />
-            {t.retryButton}
-          </Button>
-        </div>
-      ) : (
-        <>
-          {view.data.closingPending && (
-            <output
-              className="block rounded-md border border-border bg-card px-3 py-2 text-sm"
-              data-ocid="auction.closing_pending_state"
-            >
-              {t.closingPendingNotice}
-            </output>
-          )}
-          {view.data.open ? (
-            <AuctionSummary view={view.data} />
-          ) : (
-            <AuctionEmpty view={view.data} />
-          )}
-          {owner ? (
-            <>
-              {view.data.open && (
-                <BidForm
-                  view={view.data}
-                  owner={owner}
-                  closed={countdown.reached}
-                  choice={choice}
-                />
-              )}
-              <MyBids view={view.data} />
-              <MyBalances />
-            </>
-          ) : view.data.open ? (
-            <div
-              className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-6"
-              data-ocid="auction.signin_state"
-            >
-              <p className="text-sm text-muted-foreground">{t.signInPrompt}</p>
-              <Button
-                type="button"
-                onClick={() => login()}
-                disabled={loginStatus === "logging-in"}
-                className="min-h-11"
-                data-ocid="auction.signin_button"
-              >
-                {layout.signIn}
-              </Button>
+      <Card className="rounded-xl border border-gold bg-card shadow-elevated">
+        <CardHeader className="gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="border-gold text-primary">
+              {phaseLabel(phase)}
+            </Badge>
+            {paused && (
+              <Badge variant="outline" className="border-warning text-warning">
+                Protocol paused
+              </Badge>
+            )}
+          </div>
+          <CardTitle className="flex items-center gap-2 font-display text-2xl">
+            <Gavel className="h-5 w-5 text-primary" aria-hidden="true" />
+            {mintClosed ? "Primary mint closed" : "No auction yet"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {isLoading ? (
+            <div className="space-y-3" data-ocid="auction.loading_state">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-24 w-full" />
             </div>
-          ) : null}
-          <ClosedAuctions />
-        </>
-      )}
+          ) : (
+            <>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {mintClosed
+                  ? "The primary mint is closed. Returned-TTI auctions become available in Phase 2. The v2.4 auction interface is being prepared."
+                  : "Sealed auctions start after the primary mint closes. Until then, mint TTI through Path A or Path B."}
+              </p>
+              <dl className="grid gap-4 border-y border-border/70 py-5 sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    Total minted
+                  </dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums text-foreground">
+                    {formatUnits(minted, 8, 0)} TTI
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    Remaining
+                  </dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums text-foreground">
+                    {formatUnits(remaining, 8, 0)} TTI
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    Hard cap
+                  </dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums text-foreground">
+                    10,000 TTI
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild className="min-h-11 gap-2">
+                  <Link to="/buy">
+                    Go to mint
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    void health.refetch();
+                    void reserve.refetch();
+                  }}
+                >
+                  Refresh
+                </Button>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

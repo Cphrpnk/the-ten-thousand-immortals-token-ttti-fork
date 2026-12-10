@@ -210,6 +210,11 @@ type Result_4 = variant { Ok : record { nat; nat }; Err : ProtocolError };
 type Result_5 = variant { Ok : BootstrapStatusView; Err : ProtocolError };
 type Result_6 = variant { Ok : ClosedEpochRecord; Err : ProtocolError };
 type Result_7 = variant { Ok : QuarantineStatus; Err : ProtocolError };
+type TestIcpFaucetStatus = record {
+  amount : nat;
+  claimed_at : opt nat64;
+  can_claim_at : opt nat64;
+};
 type SatellitePool = record {
   id : nat64;
   token_a : principal;
@@ -228,6 +233,7 @@ service : (InitArgs) -> {
   claim_creator_fees : (ClientTxKey) -> (Result_3);
   claim_delisted_pool : (PoolPair) -> (Result_4);
   claim_fee_basket : () -> (Result_3);
+  claim_test_icp : () -> (Result);
   claim_fees_as : (AssetKind, nat) -> (Result_3);
   create_satellite_pool : (principal, principal) -> (Result_1);
   credit_recovery_interest : (principal, AssetKind, nat) -> (Result_2);
@@ -242,6 +248,7 @@ service : (InitArgs) -> {
   get_claimable_balance : (principal, EscrowAsset) -> (nat) query;
   get_closed_epoch_proof : (nat64) -> (Result_6) query;
   get_config : () -> (DexConfig) query;
+  get_test_icp_faucet_status : () -> (TestIcpFaucetStatus) query;
   get_dex_valuation_snapshot : () -> (DexValuationSnapshot) query;
   get_escrow_balance : (principal, AssetKind) -> (EscrowBalance) query;
   get_fee_split_stats : () -> (FeeStats) query;

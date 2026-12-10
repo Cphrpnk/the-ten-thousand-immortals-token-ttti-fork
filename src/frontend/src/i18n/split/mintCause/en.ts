@@ -58,7 +58,7 @@ const en = {
   causeSlippageSwap:
     "slippage tolerance exceeded: the balancing swap would return less than the minimum",
   causeInvalidSlippage: "the slippage tolerance is above the maximum",
-  causeCapReached: "the 1 TTTI-T cap is reached",
+  causeCapReached: "the 10,000 TTI cap is reached",
   causeRateMissing: (token: string) =>
     `no fresh ${token}/USD rate: the stored rate is missing or expired`,
   causeRateMissingPool: "a USD rate of the pool tokens is missing or expired",
@@ -70,10 +70,10 @@ const en = {
   causeInsufficientAllowance: (token: string) =>
     `the ${token} approval is too low`,
   causeUnknownPool: "the chosen pool does not exist",
-  causeOtherPair: "the chosen pool is not a TTTI-T pool of the paid token",
+  causeOtherPair: "the chosen pool is not a TTI pool of the paid token",
   causePoolRemoving: "the removal of the pool is announced or in progress",
   causePoolRemoved: "the pool was removed",
-  causeNoPool: (token: string) => `no TTTI-T/${token} pool exists`,
+  causeNoPool: (token: string) => `no TTI/${token} pool exists`,
   causePoolBusy: "another operation on this pool is in progress",
   causePoolFilling: "the pool is still filling",
   causePoolShallow: "the pool has not enough liquidity for the balancing swap",
@@ -89,7 +89,7 @@ const en = {
   causeBelowMinimum: "the amount is below the minimum mint",
   causeTooManyDecimals: (max: string) =>
     `the amount has more than ${max} decimals`,
-  causeInvalidAmount: "no valid TTTI-T amount fits this payment",
+  causeInvalidAmount: "no valid TTI amount fits this payment",
   causeMinimumsNotSet: "the pool minimums are not set",
   causeMaxPay: "the amount payable is above the maximum set from the preview",
   causeDirection: "the pool price moved away from 10,000 USD or passed it",

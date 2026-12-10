@@ -23,6 +23,8 @@ export interface V24RuntimeConfig {
   isLocal: boolean;
   canisters: V24CanisterIds;
   icRootKeyHex?: string;
+  /** TEMPORARY: mainnet canary test-ICP faucet. */
+  testIcpFaucet?: boolean;
 }
 
 export type V24AssetKey =
@@ -211,6 +213,7 @@ interface EnvJsonShape {
   backend_host?: string;
   backend_canister_id?: string;
   canisters?: Record<string, string>;
+  test_icp_faucet?: boolean;
 }
 
 function cleanValue(value: string | undefined | null): string | undefined {
@@ -312,6 +315,7 @@ export async function loadV24Config(
       isLocal,
       canisters,
       icRootKeyHex: cookie.rootKeyHex,
+      testIcpFaucet: envJson.test_icp_faucet === true,
     };
     lastResolvedConfig = resolved;
     return resolved;

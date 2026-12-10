@@ -128,7 +128,7 @@ function ConsolidatedBody({ price }: { price: ConsolidatedPriceView }) {
 }
 
 /**
- * Consolidated TTTI-T price (USD, weighted by pool depth) with its hourly and
+ * Consolidated TTI price (USD, weighted by pool depth) with its hourly and
  * 24 h averages, in a closed accordion. Shown once on the pools page.
  */
 export function ConsolidatedPrice() {

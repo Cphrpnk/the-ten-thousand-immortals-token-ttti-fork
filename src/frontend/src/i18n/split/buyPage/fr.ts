@@ -7,9 +7,9 @@ const fr: typeof en = {
   shownAs: (symbol: string) => `Affiché comme ${symbol} dans les wallets.`,
   ackReadFirst: "J'ai lu la section « À lire en premier » du livre blanc.",
   ackNoRights:
-    "Je comprends que TTTI n'a aucun usage et aucune valeur intrinsèque. Le seul droit dont je dispose est le droit de céder des TTTI-T contre la garantie : je peux rendre du TTTI-T au contrat et recevoir le plus faible de 10 000 USD par TTTI-T ou de la part proportionnelle de la réserve de garantie, sans promesse de valeur.",
+    "Je comprends que TTI n'a aucun usage et aucune valeur intrinsèque. Le seul droit dont je dispose est le droit de céder des TTI contre la garantie : je peux rendre du TTI au contrat et recevoir le plus faible de 10 000 USD par TTI ou de la part proportionnelle de la réserve de garantie, sans promesse de valeur.",
   ackPriceZero:
-    "Je comprends que son prix peut tomber à zéro et que rien ne lui promet une valeur. 10 000 USD par TTTI-T minté sont calculés en USD et détenus dans le jeton payé (ICP, ckBTC, ckETH, ckUSDC ou ckUSDT) dans la réserve de garantie, sans conversion, et n'importe quel détenteur peut rendre du TTTI-T au contrat selon les règles de cession. N'importe quel détenteur peut toujours céder 1 TTTI-T contre la garantie pour au plus 10 000 $ : le plus bas de 10 000 $ et de sa part de la réserve.",
+    "Je comprends que son prix peut tomber à zéro et que rien ne lui promet une valeur. 10 000 USD par TTI minté sont calculés en USD et détenus dans le jeton payé (ICP, ckBTC, ckETH, ckUSDC ou ckUSDT) dans la réserve de garantie, sans conversion, et n'importe quel détenteur peut rendre du TTI au contrat selon les règles de cession. N'importe quel détenteur peut toujours céder 1 TTI contre la garantie pour au plus 10 000 $ : le plus bas de 10 000 $ et de sa part de la réserve.",
   ackIcpCreator:
     "La frappe coûte (10\u202f000 USD + la liquidité que j’apporte) × q divisé par 0,99, en ICP, ckBTC, ckETH, ckUSDC ou ckUSDT. 10\u202f000 USD × q vont à la réserve de garantie, 1 % du montant que je paie revient au créateur, et le reste est la liquidité que j’apporte, qui reste à moi dans ma position.",
   ackNoProfit:
@@ -19,7 +19,7 @@ const fr: typeof en = {
   ackLegend: "Requis avant votre premier achat.",
   wtTitle: "Conditions du portefeuille",
   wtDescription:
-    "Lisez les six points ci-dessous, puis cochez la case et acceptez. Cette demande n'est faite qu'une seule fois ; elle est requise pour effectuer un mint ou une cession de TTTI-T contre la garantie.",
+    "Lisez les six points ci-dessous, puis cochez la case et acceptez. Cette demande n'est faite qu'une seule fois ; elle est requise pour effectuer un mint ou une cession de TTI contre la garantie.",
   wtAcceptLabel: "J'ai lu et j'accepte ces conditions",
   wtAcceptButton: "Accepter les conditions",
   wtBannerText: "Les conditions du portefeuille ne sont pas encore acceptées.",
@@ -67,13 +67,13 @@ const fr: typeof en = {
   buyWith: (symbol: string) => `Frapper avec ${symbol}`,
   received: (amount: string, display: string) =>
     `Vous avez reçu ${amount} ${display}`,
-  buyTtti: "Frapper du TTTI-T",
+  buyTtti: "Frapper du TTI",
   buyHeading: "Frapper",
   mintInfoToggle: "Qu'est-ce que le buy-to-mint ?",
   mintInfoBody1:
-    "Un TTTI-T n'est créé que lorsque quelqu'un paie en ICP, ckBTC, ckETH, ckUSDC ou ckUSDT au taux affiché. La liquidité que le minteur apporte lui reste, dans sa propre position du pool. Personne, administrateur compris, ne peut créer de TTTI-T d'une autre manière.",
+    "Un TTI n'est créé que lorsque quelqu'un paie en ICP, ckBTC, ckETH, ckUSDC ou ckUSDT au taux affiché. La liquidité que le minteur apporte lui reste, dans sa propre position du pool. Personne, administrateur compris, ne peut créer de TTI d'une autre manière.",
   mintInfoBody2:
-    "Un bitcoin ne vient au monde que lorsqu'un mineur dépense une ressource réelle : de l'énergie et du matériel. Un TTTI-T ne vient au monde que lorsque quelqu'un apporte un jeton réel. Des deux côtés, c'est l'engagement réel (skin in the game).",
+    "Un bitcoin ne vient au monde que lorsqu'un mineur dépense une ressource réelle : de l'énergie et du matériel. Un TTI ne vient au monde que lorsque quelqu'un apporte un jeton réel. Des deux côtés, c'est l'engagement réel (skin in the game).",
   walletPlug: "Plug",
   walletBuiltIn: "Wallet intégré",
   balanceLabel: (symbol: string) => `Solde ${symbol}`,

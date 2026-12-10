@@ -26,9 +26,9 @@ interface TokenRateCardProps {
   rateLine: string;
   priceAvailable: boolean;
   isLoading: boolean;
-  /** TTTI-T bought with one whole token, null without a rate. */
+  /** TTI bought with one whole token, null without a rate. */
   oneTokenBuys: bigint | null;
-  /** Smallest mint, e.g. "0.0001 TTTI-T". */
+  /** Smallest mint, e.g. "0.0001 TTI". */
   minimumText: string;
   className: string;
 }
@@ -101,9 +101,7 @@ export function TokenRateCard({
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">{t.oneBuys(symbol)}</dt>
             <dd className="font-mono tabular-nums">
-              {oneTokenBuys !== null
-                ? `${formatTtti(oneTokenBuys)} TTTI-T`
-                : "—"}{" "}
+              {oneTokenBuys !== null ? `${formatTtti(oneTokenBuys)} TTI` : "—"}{" "}
               <FiatAmount token="ttti" amount={oneTokenBuys} />
             </dd>
           </div>

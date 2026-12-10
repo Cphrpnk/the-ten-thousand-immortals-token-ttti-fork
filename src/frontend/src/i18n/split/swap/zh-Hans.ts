@@ -2,7 +2,7 @@ import type en from "./en";
 
 const zhHans: typeof en = {
   description:
-    "通过 ICPSwap 资金池，从您自己的钱包兑换 ICP、TTTI-T、ckBTC、ckUSDC、ckUSDT、ckETH 以及您添加的 ICPSwap 上架代币。",
+    "通过 ICPSwap 资金池，从您自己的钱包兑换 ICP、TTI、ckBTC、ckUSDC、ckUSDT、ckETH 以及您添加的 ICPSwap 上架代币。",
   from: "从",
   to: "到",
   switchTokens: "互换两个代币",
@@ -85,7 +85,7 @@ const zhHans: typeof en = {
   removeToken: (symbol: string) => `移除 ${symbol}`,
   closeAddToken: "关闭",
   unifiedDescription:
-    "通过原生池或 ICPSwap，从您自己的钱包兑换 ICP、TTTI-T、ckBTC、ckUSDC、ckUSDT、ckETH 以及您添加的 ICPSwap 上架代币。",
+    "通过原生池或 ICPSwap，从您自己的钱包兑换 ICP、TTI、ckBTC、ckUSDC、ckUSDT、ckETH 以及您添加的 ICPSwap 上架代币。",
   routesTitle: "路线",
   routeBestPrice: "最优价格",
   routeSelected: "已选择",

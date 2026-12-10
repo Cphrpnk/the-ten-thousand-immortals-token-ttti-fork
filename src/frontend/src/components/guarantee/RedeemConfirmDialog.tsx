@@ -38,7 +38,7 @@ import { useGuaranteeRedeem } from "./useGuaranteeRedeem";
 interface RedeemConfirmDialogProps {
   owner: Principal | undefined;
   quote: RedeemQuote;
-  /** Active TTTI-T allowance for the contract, in base units. */
+  /** Active TTI allowance for the contract, in base units. */
   allowance: bigint | undefined;
   /** Called when the dialog closes; `done` is true after a recorded redemption. */
   onClose: (done: boolean) => void;

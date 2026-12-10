@@ -133,8 +133,14 @@ export function SwapPanel({
     withdrawError?: string;
   } | null>(null);
 
-  // Phase-4 Satellite selector state
-  const satellitePools = poolsData?.satellitePools ?? [];
+  // Phase-4 Satellite selector state. Satellite swaps stay hidden until
+  // Phase 4 is active, even if an empty pool record exists.
+  const dexPhase = poolsData?.dexConfig?.phase;
+  const isPhase4Active =
+    dexPhase !== undefined && "Phase4YieldAssets" in dexPhase;
+  const satellitePools = isPhase4Active
+    ? (poolsData?.satellitePools ?? [])
+    : [];
   const [satPoolId, setSatPoolId] = useState<string>(
     satellitePools[0]?.id.toString() ?? "",
   );
@@ -145,6 +151,12 @@ export function SwapPanel({
       setSatPoolId(satellitePools[0].id.toString());
     }
   }, [satPoolId, satellitePools]);
+
+  useEffect(() => {
+    if (!isPhase4Active && mode === "satellite") {
+      setMode("core");
+    }
+  }, [isPhase4Active, mode]);
 
   const fromInfo = coreTokenInfos.find((t) => t.assetKey === fromKey);
   const toInfo = coreTokenInfos.find((t) => t.assetKey === toKey);

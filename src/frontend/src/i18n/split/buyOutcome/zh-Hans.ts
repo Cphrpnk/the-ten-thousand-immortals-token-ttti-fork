@@ -8,14 +8,12 @@ const zhHans: typeof en = {
   refundedTitle: (symbol: string, fee: string) =>
     `交付失败 — 您的 ${symbol} 已退还，扣除 ${fee} 手续费`,
   refundFailed: "交付失败，自动退款也失败了",
-  refundedMessage: () => "TTTI-T 交付失败；付款已退还，扣除账本手续费。",
-  refundFailedMessage: () =>
-    "TTTI-T 交付失败，退款也失败了；此购买需要人工跟进。",
+  refundedMessage: () => "TTI 交付失败；付款已退还，扣除账本手续费。",
+  refundFailedMessage: () => "TTI 交付失败，退款也失败了；此购买需要人工跟进。",
   salesPausedTitle: "销售已暂停",
   salesPausedMessage: () => "购买功能暂时停用。",
   saleCompleteTitle: "销售已结束",
-  saleCompleteMessage: () =>
-    "TTTI-T 销售已结束：已没有剩余的 TTTI-T 可供出售。",
+  saleCompleteMessage: () => "TTI 销售已结束：已没有剩余的 TTI 可供出售。",
   belowMinimumTitle: "低于最低购买量",
   belowMinimumMessage: (
     minimum: string,
@@ -66,7 +64,7 @@ const zhHans: typeof en = {
   ledgerErrorTitle: (symbol: string) => `${symbol} 账本错误`,
   ledgerErrorMessage: () => "无法连接账本或操作失败。请重试。",
   signInTitle: "登录以铸造",
-  signInMessage: () => "请登录以铸造 TTTI-T。",
+  signInMessage: () => "请登录以铸造 TTI。",
   notCompletedTitle: "购买未完成",
   failedTitle: "购买失败",
 };

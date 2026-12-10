@@ -4,16 +4,16 @@ const ptBR: typeof en = {
   requestFailed: "Não foi possível concluir a solicitação. Tente novamente.",
   errorTitle: "Compra com Bitcoin",
   intro:
-    "Envie BTC para o seu próprio endereço Bitcoin. Ele se torna ckBTC e depois TTTI-T à cotação horária. 1 % do valor vai para o criador.",
+    "Envie BTC para o seu próprio endereço Bitcoin. Ele se torna ckBTC e depois TTI à cotação horária. 1 % do valor vai para o criador.",
   recordingAcks: "Registrando as confirmações de compra…",
   creatingAddress: "Criando o endereço…",
   getAddress: "Obter meu endereço Bitcoin",
   tickAll: "Marque as seis declarações para obter seu endereço.",
   purchaseAddressLabel: "Seu endereço Bitcoin de compra",
-  sentToDelivery: "O TTTI-T é enviado ao seu endereço de entrega abaixo.",
+  sentToDelivery: "O TTI é enviado ao seu endereço de entrega abaixo.",
   keepPageOpen:
     "Mantenha esta página aberta até que seu depósito seja detectado. Se você sair, sua compra será concluída quando você voltar a esta página, à taxa de câmbio daquele momento. Se a venda já tiver terminado até lá, você será reembolsado em ckBTC.",
-  delivered: (amount: string) => `${amount} TTTI-T entregues`,
+  delivered: (amount: string) => `${amount} TTI entregues`,
   deliveredDetail: "À cotação do ckBTC lida logo antes da cunhagem",
   refunded: (amount: string) => `${amount} devolvidos à sua carteira`,
   refundedDetail:
@@ -37,7 +37,7 @@ const ptBR: typeof en = {
   notYet: "Ainda não",
   finalWallet: "ckBTC na sua carteira",
   finalRefunded: "Reembolsado em ckBTC",
-  finalDelivered: "TTTI-T entregue",
+  finalDelivered: "TTI entregue",
   stepAddress: "Endereço exibido",
   stepDetected: "Depósito detectado",
   stepConfirmations: (count: string) => `Confirmações ${count}`,
@@ -46,7 +46,7 @@ const ptBR: typeof en = {
   amountCkbtcCreated: "ckBTC criado",
   amountCkbtcPending: "ckBTC pendente",
   amountRefunded: "Reembolsado",
-  amountTttiDelivered: "TTTI-T entregue",
+  amountTttiDelivered: "TTI entregue",
   progressAria: "Progresso do depósito Bitcoin",
   pendingRate:
     "Cotação indisponível. O ckBTC fica retido e a cotação é lida de novo na próxima tentativa.",
@@ -54,7 +54,7 @@ const ptBR: typeof en = {
   checking: "Verificando…",
   check: "Verificar",
   flowWallet: "BTC → ckBTC (carteira)",
-  flowPurchase: "BTC → TTTI-T (compra)",
+  flowPurchase: "BTC → TTI (compra)",
   noDepositYet: "Nenhum depósito recebido neste endereço ainda.",
   earlierDeposits: "Depósitos anteriores neste endereço",
   depositNumber: (n: string) => `Depósito ${n}`,
@@ -76,7 +76,7 @@ const ptBR: typeof en = {
   reuseWallet:
     "Envie BTC para este endereço a partir de qualquer carteira Bitcoin. Cada nova transferência é convertida em ckBTC automaticamente. O mesmo endereço pode ser reutilizado.",
   reusePurchase:
-    "Envie BTC para este endereço a partir de qualquer carteira Bitcoin. Cada nova transferência é convertida e entregue como TTTI-T automaticamente. O mesmo endereço pode ser reutilizado.",
+    "Envie BTC para este endereço a partir de qualquer carteira Bitcoin. Cada nova transferência é convertida e entregue como TTI automaticamente. O mesmo endereço pode ser reutilizado.",
   waitingDepositStatus: "Endereço Bitcoin aguardando uma nova transferência.",
   waitingDepositLink: "Ver o endereço Bitcoin",
   refundCause: (cause: string) => `Causa: ${cause}`,
@@ -88,7 +88,7 @@ const ptBR: typeof en = {
   refundTxLabel: "Transação de reembolso",
   heldNote: (amount: string) =>
     `${amount} mantidos pelo contrato. Use o botão Mint abaixo para convertê-los agora. Se a conversão não puder ser concluída, um reembolso para a sua carteira é aberto automaticamente.`,
-  convertDelivered: (amount: string) => `${amount} TTTI-T entregues`,
+  convertDelivered: (amount: string) => `${amount} TTI entregues`,
   convertRefunded: (amount: string) => `${amount} devolvidos à sua carteira`,
   convertStillHeld: (amount: string) =>
     `${amount} ainda mantidos pelo contrato. A conversão é tentada novamente de forma automática.`,

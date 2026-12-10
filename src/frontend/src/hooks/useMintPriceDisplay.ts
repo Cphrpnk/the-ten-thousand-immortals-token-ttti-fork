@@ -4,7 +4,7 @@ import { formatUsdE8 } from "../lib/token";
 import { useActor } from "./useActor";
 
 /**
- * Mint price figures computed by the backend (price per TTTI-T, minimum mint,
+ * Mint price figures computed by the backend (price per TTI, minimum mint,
  * per-token payment amounts). The frontend only formats them.
  */
 export function useMintPriceDisplay() {

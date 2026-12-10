@@ -6,7 +6,7 @@ const paGuru: typeof en = {
   btcTransaction: "ਬਿਟਕੋਇਨ ਲੈਣ-ਦੇਣ",
   btcTransactions: "ਬਿਟਕੋਇਨ ਲੈਣ-ਦੇਣ",
   ckbtcMintBlock: "ckBTC mint ਬਲਾਕ",
-  tttiMintBlock: "TTTI-T mint ਬਲਾਕ",
+  tttiMintBlock: "TTI mint ਬਲਾਕ",
   viewOnIcpDashboard: "ICP Dashboard 'ਤੇ ਵੇਖੋ",
   viewBlockInHistory: "ਇਤਿਹਾਸ ਵਿੱਚ ਬਲਾਕ ਵੇਖੋ",
   trackOnMempool: "mempool.space 'ਤੇ ਲਾਈਵ ਟ੍ਰੈਕ ਕਰੋ",
