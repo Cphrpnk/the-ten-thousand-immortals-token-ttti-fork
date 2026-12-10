@@ -11,13 +11,13 @@ const zhHans: typeof en = {
   ruleAnyHolder:
     "担保储备由所有持有者共有。任何持有者都可以转让 TTI 以换取担保，包括从未铸造过的持有者。",
   ruleMintLock:
-    "铸造时，TTI 的可变份额 m 会以铸造者的名义存入资金池并锁定。中继最迟在 3 个月后将其释放。",
+    "没有流动性锁定。路径 A 将铸造的 TTI 与配对资产放入池中；路径 B 将 TTI 发送到铸造者的钱包。",
   ruleMintChoice:
-    "付款前，铸造者选择将其余部分 (1 − m) 存入资金池（选项 A）或保留在钱包中（选项 B）。",
+    "路径 A 向铸造者发放池中仓位的 IS。路径 B 将一个单独的非 TTI 交易对放入池中，并为该交易对发放 IS。",
   ruleMintReserve:
     "无论选择哪一项，担保储备每铸造 1 个 TTI 都会收到 10,000 USD。该金额按美元计算，以所付代币（ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT）原样保存，不作兑换。",
   redeemHeldNote:
-    "任何持有的 TTI 都可以转让，以从担保储备中换取担保，最高 10,000 USD，包括选项 B 下保留在钱包中的 TTI。",
+    "任何持有的 TTI 都可从担保储备向担保转让，最高 10,000 USD，包括钱包中持有的 TTI。",
   signInPrompt: "请登录后转让 TTI 以换取担保。",
   loadError: "无法加载你的转让记录。",
   retryButton: "重试",
