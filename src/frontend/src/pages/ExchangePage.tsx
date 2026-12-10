@@ -39,6 +39,7 @@ import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import {
   useMintPathAMutation,
   useMintPathBMutation,
+  useRefreshOraclesMutation,
   useReserveConfig,
   useV24,
   useV24MintQuote,
@@ -83,6 +84,7 @@ export function ExchangePage() {
 
   const mintPathA = useMintPathAMutation();
   const mintPathB = useMintPathBMutation();
+  const refreshOracles = useRefreshOraclesMutation();
 
   const [path, setPath] = useState<MintPath>("pathA");
   const [qText, setQText] = useState("0.01");
@@ -735,10 +737,30 @@ export function ExchangePage() {
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle>Quote Unavailable</AlertTitle>
-                  <AlertDescription className="text-xs break-words">
-                    {quoteQuery.error instanceof Error
-                      ? quoteQuery.error.message
-                      : "Failed to fetch quote."}
+                  <AlertDescription className="space-y-2 text-xs break-words">
+                    <p>
+                      {quoteQuery.error instanceof Error
+                        ? quoteQuery.error.message
+                        : "Failed to fetch quote."}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-9 gap-2"
+                      onClick={() => refreshOracles.mutate()}
+                      disabled={refreshOracles.isPending}
+                      data-ocid="buy.refresh_oracle_button"
+                    >
+                      <RefreshCw
+                        className={`h-4 w-4 ${refreshOracles.isPending ? "animate-spin" : ""}`}
+                      />
+                      Refresh oracle
+                    </Button>
+                    <p className="text-muted-foreground">
+                      If the oracle is stale, refresh it. If the canisters are
+                      low on cycles, top them up.
+                    </p>
                   </AlertDescription>
                 </Alert>
               ) : quote ? (
