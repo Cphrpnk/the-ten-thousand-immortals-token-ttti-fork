@@ -60,7 +60,7 @@ interface BtcDepositProgressProps {
   view: DepositView;
   ocidPrefix?: string;
   /**
-   * TTTI-T ledger mint block of the newest delivered purchase deposit
+   * TTI ledger mint block of the newest delivered purchase deposit
    * (Conversion.mintBlock), shown as a /history link once known.
    */
   tttiMintBlock?: bigint;
@@ -195,7 +195,7 @@ function amountRows(
     rows.push({
       id: "ttti_delivered",
       label: t.amountTttiDelivered,
-      value: `${formatTtti(amounts.tttiDelivered)} TTTI-T`,
+      value: `${formatTtti(amounts.tttiDelivered)} TTI`,
       fiatToken: "ttti" as FiatToken,
       fiatAmount: amounts.tttiDelivered,
     });

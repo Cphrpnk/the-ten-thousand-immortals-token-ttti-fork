@@ -28,14 +28,14 @@ const es: typeof en = {
   migrationLater: "Más tarde",
   orderLegend: "Importe de la orden",
   orderAmountIn: (symbol: string) => `Importe en ${symbol}`,
-  orderAmountTtti: "Importe en TTTI-T",
+  orderAmountTtti: "Importe en TTI",
   payWith: "Pagar con",
   unavailable: "No disponible",
   maxSupply: "Suministro máximo",
   totalSupply: "Suministro total",
   remaining: "Restante",
   supplyValueNote:
-    "Los equivalentes en USD usan el precio consolidado del TTTI-T (promedio de la hora).",
+    "Los equivalentes en USD usan el precio consolidado del TTI (promedio de la hora).",
   complete: "Finalizada",
   paused: "En pausa",
   live: "En curso",
@@ -71,7 +71,7 @@ const es: typeof en = {
     `El saldo no cubre las comisiones de red de ${fees}.`,
   percentShare: (symbol: string) => `Parte del saldo ${symbol} del wallet`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · recibe ${ttti} TTTI-T`,
+    `${percent}% = ${amount} · recibe ${ttti} TTI`,
   percentComputedOn: (fees: string) =>
     `Calculado sobre el saldo menos ${fees} de comisiones de red.`,
 };

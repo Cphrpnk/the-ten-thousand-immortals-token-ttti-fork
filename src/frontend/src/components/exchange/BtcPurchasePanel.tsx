@@ -103,7 +103,7 @@ function failureMessage(error: unknown, lang: Lang): string {
     : BUY_BTC_TEXT[lang].requestFailed;
 }
 
-/** BTC → ckBTC → TTTI-T purchase: own deposit address, QR code and progress. */
+/** BTC → ckBTC → TTI purchase: own deposit address, QR code and progress. */
 export function BtcPurchasePanel({
   acknowledgements,
   ackKnown,
@@ -246,7 +246,7 @@ export function BtcPurchasePanel({
   const canRequest =
     !closed && ackKnown && (!needsAck || allChecked) && !requesting;
 
-  // TTTI-T mint block of the shown delivered deposit, read from its conversion.
+  // TTI mint block of the shown delivered deposit, read from its conversion.
   const conversions = useMyConversions();
   const { refetch: refetchConversions } = conversions;
   const shown = view.focus;

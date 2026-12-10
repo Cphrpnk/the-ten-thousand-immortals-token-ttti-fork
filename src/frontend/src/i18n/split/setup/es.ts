@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const es: typeof en = {
-  buyTtti: "Acuñar TTTI-T",
+  buyTtti: "Acuñar TTI",
   flowDescription: "Tres pasos rápidos antes de tu primera acuñación.",
   back: "Atrás",
   skip: "Omitir",
@@ -35,7 +35,7 @@ const es: typeof en = {
   acceptedTokensAria: "Tokens de pago aceptados",
   pickTokenTitle: "¿Qué token tienes?",
   signInEyebrow: "Únete a las filas",
-  signInTitle: "Inicia sesión para acuñar TTTI-T",
+  signInTitle: "Inicia sesión para acuñar TTI",
   signInDescription:
     "Tu wallet firma cada transferencia. La app nunca guarda tus claves.",
   iiPending: "Esperando a Internet Identity…",

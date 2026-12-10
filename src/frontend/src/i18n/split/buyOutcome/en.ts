@@ -63,7 +63,7 @@ const en = {
   ledgerErrorTitle: (symbol: string) => `${symbol} ledger error`,
   ledgerErrorMessage: (server: string) => server,
   signInTitle: "Sign in to mint",
-  signInMessage: (_server: string) => "Please sign in to mint TTTI-T.",
+  signInMessage: (_server: string) => "Please sign in to mint TTI.",
   notCompletedTitle: "Purchase not completed",
   failedTitle: "Purchase failed",
 };

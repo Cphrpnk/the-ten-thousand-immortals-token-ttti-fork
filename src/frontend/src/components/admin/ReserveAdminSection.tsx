@@ -40,7 +40,7 @@ import { formatTimestamp } from "./ConversionsCard";
 import { ReserveTopUpCard } from "./ReserveTopUpCard";
 import { GOLD_CARD, SECONDARY_GOLD } from "./styles";
 
-/** Reserve tokens, in display order; TTTI-T is not part of the reserve. */
+/** Reserve tokens, in display order; TTI is not part of the reserve. */
 const RESERVE_TOKENS: ReadonlyArray<DexToken> = [
   DexToken.icp,
   DexToken.ckbtc,
@@ -64,7 +64,7 @@ function payTokenOfDex(token: DexToken): PayToken | null {
 
 function tokenSymbol(token: DexToken): string {
   const pay = payTokenOfDex(token);
-  return pay === null ? "TTTI-T" : payTokenSymbol(pay);
+  return pay === null ? "TTI" : payTokenSymbol(pay);
 }
 
 /** One reserve token's deposit address, copyable in one click. */
@@ -207,7 +207,7 @@ function GapBlock() {
           className="font-mono tabular-nums"
           data-ocid="admin.reserve.gap_circulation"
         >
-          {`${formatUnits(data.circulationOutside, TTTI_DECIMALS, 2, "en")} TTTI-T`}
+          {`${formatUnits(data.circulationOutside, TTTI_DECIMALS, 2, "en")} TTI`}
         </span>
         <Badge
           variant={coverageShort ? "destructive" : "secondary"}

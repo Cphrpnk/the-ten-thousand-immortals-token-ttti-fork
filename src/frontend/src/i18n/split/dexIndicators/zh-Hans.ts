@@ -3,7 +3,7 @@ import type en from "./en";
 const zhHans: typeof en = {
   title: "指标",
   intro:
-    "数据来自最近一次存储的快照，不会在每次读取时重新计算。流动性头寸是公开的，并与您在 TTTI 上的标识符相关联。您的存入在链上仍然可见。",
+    "数据来自最近一次存储的快照，不会在每次读取时重新计算。流动性头寸是公开的，并与您在 TTI 上的标识符相关联。您的存入在链上仍然可见。",
   computedAt: (date: string) => `计算时间：${date}`,
   loading: "正在加载指标…",
   loadError: "无法加载指标。",
@@ -106,7 +106,7 @@ const zhHans: typeof en = {
   colThreshold: "兑换阈值（USD）",
   colSwaps: "兑换",
   depthBasisNote:
-    "池深度按池价格计算。TTTI-T 交易对按非 TTTI-T 一侧 USD 价值的两倍计算；其他交易对按每小时汇率计算两侧价值之和。",
+    "池深度按池价格计算。TTI 交易对按非 TTI 一侧 USD 价值的两倍计算；其他交易对按每小时汇率计算两侧价值之和。",
   swapsOpen: "开放",
   swapsBelowThreshold: "关闭：深度低于阈值",
   swapsRateUnavailable: "关闭：USD 汇率不可用",

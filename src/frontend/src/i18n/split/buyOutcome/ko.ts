@@ -10,14 +10,14 @@ const ko: typeof en = {
     `전달 실패 — ${fee} 수수료를 제외한 ${symbol}이(가) 환불되었습니다`,
   refundFailed: "전달에 실패했으며 자동 환불도 실패했습니다",
   refundedMessage: () =>
-    "TTTI-T 전달에 실패했습니다. 원장 수수료를 제외한 결제 금액이 환불되었습니다.",
+    "TTI 전달에 실패했습니다. 원장 수수료를 제외한 결제 금액이 환불되었습니다.",
   refundFailedMessage: () =>
-    "TTTI-T 전달에 실패했으며 환불도 실패했습니다. 이 구매는 수동 후속 조치가 필요합니다.",
+    "TTI 전달에 실패했으며 환불도 실패했습니다. 이 구매는 수동 후속 조치가 필요합니다.",
   salesPausedTitle: "판매가 일시 중지되었습니다",
   salesPausedMessage: () => "구매가 일시적으로 비활성화되었습니다.",
   saleCompleteTitle: "판매 종료",
   saleCompleteMessage: () =>
-    "TTTI-T 판매가 종료되었습니다. 판매할 TTTI-T가 남아 있지 않습니다.",
+    "TTI 판매가 종료되었습니다. 판매할 TTI가 남아 있지 않습니다.",
   belowMinimumTitle: "최소 구매량 미만",
   belowMinimumMessage: (
     minimum: string,
@@ -71,7 +71,7 @@ const ko: typeof en = {
   ledgerErrorMessage: () =>
     "원장에 연결할 수 없거나 작업이 실패했습니다. 다시 시도하세요.",
   signInTitle: "발행하려면 로그인하세요",
-  signInMessage: () => "TTTI-T를 발행하려면 로그인하세요.",
+  signInMessage: () => "TTI를 발행하려면 로그인하세요.",
   notCompletedTitle: "구매가 완료되지 않았습니다",
   failedTitle: "구매 실패",
 };

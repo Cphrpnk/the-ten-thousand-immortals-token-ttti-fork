@@ -1,22 +1,22 @@
 const en = {
   priceStatement:
-    "Price: 10,000 USD per TTTI-T, can be ceded against the guarantee at any time for at most 10,000 USD (the lower of 10,000 USD and its share of the reserve). For q TTTI-T, the amount payable is (10,000 USD + the liquidity you contribute) × q ÷ 0.99, in ICP, ckBTC, ckETH, ckUSDC or ckUSDT. Minimum: 0.0001 TTTI-T.",
+    "Price: 10,000 USD per TTI, can be ceded against the guarantee at any time for at most 10,000 USD (the lower of 10,000 USD and its share of the reserve). For q TTI, the amount payable is (10,000 USD + the liquidity you contribute) × q ÷ 0.99, in ICP, ckBTC, ckETH, ckUSDC or ckUSDT. Minimum: 0.0001 TTI.",
   modeLegend: "Amount entry",
-  modeTtti: "Amount in TTTI-T",
+  modeTtti: "Amount in TTI",
   modeUsd: "Amount in dollars",
-  tttiLabel: "TTTI-T to mint",
-  tttiHint: "Minimum 0.0001 TTTI-T, up to 8 decimals.",
+  tttiLabel: "TTI to mint",
+  tttiHint: "Minimum 0.0001 TTI, up to 8 decimals.",
   usdLabel: "Amount to pay, in dollars",
   usdHint:
-    "Dollar value of the payment. The TTTI-T quantity is rounded down to 8 decimals.",
+    "Dollar value of the payment. The TTI quantity is rounded down to 8 decimals.",
   invalidTtti:
-    "Enter a TTTI-T amount with up to 8 decimals. A dot or a comma may be used.",
+    "Enter a TTI amount with up to 8 decimals. A dot or a comma may be used.",
   invalidUsd:
     "Enter a dollar amount greater than 0 with up to 8 decimals. A dot or a comma may be used.",
   previewHeading: "Preview",
   previewIdle: "Enter an amount to see the preview.",
   previewLoading: "Calculating the preview…",
-  rowMinted: "TTTI-T minted",
+  rowMinted: "TTI minted",
   rowPay: "You pay",
   splitHeading: "Split of the payment",
   rowPosition: "Liquidity position",
@@ -24,12 +24,12 @@ const en = {
   rowFee: "Fee: 1 %",
   rowPrice: "Price",
   priceValue:
-    "10,000 USD per TTTI-T, can be ceded against the guarantee at any time for at most 10,000 USD (the lower of 10,000 USD and its share of the reserve)",
+    "10,000 USD per TTI, can be ceded against the guarantee at any time for at most 10,000 USD (the lower of 10,000 USD and its share of the reserve)",
   rowLiquidity: "Liquidity you contribute",
   liquidityNote: "stays yours, in your position",
   holdingsHeading: "You hold after the mint",
   rowLocked: "Locked part",
-  rowHand: "TTTI-T in hand",
+  rowHand: "TTI in hand",
   lockedShareLabel: "Locked share m",
   lockedShareNote:
     "m is the share of the position locked for 3 months. It is taken at payment time: if it changes after this preview, the value at payment time applies.",
@@ -38,11 +38,11 @@ const en = {
   choicePoolText: "The remainder is pooled in your position with no lock.",
   choiceWalletTitle: "B · Keep in wallet",
   choiceWalletText:
-    "The remainder stays in your wallet as TTTI-T; the matching liquidity is not paid.",
+    "The remainder stays in your wallet as TTI; the matching liquidity is not paid.",
   paymentRule:
     "Payment: (10,000 USD + the liquidity you contribute) × q ÷ 0.99, rounded up. 10,000 USD × q goes to the Guarantee reserve and 1 % of the amount paid goes to the creator. The rest is the liquidity you contribute, which stays yours in your position.",
   lockedRule:
-    "A share m of the position is locked for 3 months. The remainder (1 − m) follows your choice: A pools it with no lock; B keeps the matching TTTI-T in your wallet.",
+    "A share m of the position is locked for 3 months. The remainder (1 − m) follows your choice: A pools it with no lock; B keeps the matching TTI in your wallet.",
   rowDust: "Rounding remainder",
   poolPriceHeading: "Targeted pool price, before and after the zap",
   priceBefore: "Before",
@@ -50,13 +50,13 @@ const en = {
   emptyPool: "Empty pool",
   consolidatedPriceHeading: "Consolidated price (reference)",
   consolidatedPriceNote:
-    "USD per TTTI-T: the price of the other open pools, without the targeted pool, weighted by their depth.",
-  poolPriceNote: "USD per TTTI-T in the TTTI-T pool of the paid token.",
+    "USD per TTI: the price of the other open pools, without the targeted pool, weighted by their depth.",
+  poolPriceNote: "USD per TTI in the TTI pool of the paid token.",
   gapHeading: "Gap between the pool price and the reference price",
   gapUnavailable: "Gap not available",
   noIndependentReference: "No independent reference",
   firstDepositNote:
-    "Empty pool: the first deposit is made 1 to 1, at 10,000 USD per TTTI-T.",
+    "Empty pool: the first deposit is made 1 to 1, at 10,000 USD per TTI.",
   zapLabel: "Balancing swap",
   noZap: "No balancing swap is needed.",
   maxPayLabel: "Maximum payment at this tolerance",
@@ -78,7 +78,7 @@ const en = {
   errBelowMinimum: (minimum: string, minimumUsd?: string) =>
     `The minimum is ${minimum}${minimumUsd ? ` (${minimumUsd})` : ""}.`,
   errTooManyDecimals: (max: string, step: string) =>
-    `A TTTI-T amount has at most ${max} decimals (smallest step ${step}).`,
+    `A TTI amount has at most ${max} decimals (smallest step ${step}).`,
   errInvalidAmount: "Enter an amount greater than 0.",
   errAboveCap: (cap: string, remaining: string) =>
     `The total cap of ${cap} is reached or would be exceeded. Remaining: ${remaining}.`,
@@ -111,10 +111,10 @@ const en = {
     `The mint was refused: the Coinbase and CoinGecko rates for ${symbol} differ by more than ${maxPercent}% or one of them is missing. Coinbase: ${coinbase}. CoinGecko: ${coingecko}. Nothing was taken.`,
   errDexPaused: "Pools are paused. Minting is unavailable.",
   errPoolRemoved: (symbol: string) =>
-    `The TTTI-T/${symbol} pool has been removed.`,
+    `The TTI/${symbol} pool has been removed.`,
   errRemovalAnnounced: (symbol: string, date: string) =>
-    `A removal of the TTTI-T/${symbol} pool is announced for ${date}. Minting into it is suspended.`,
-  errPoolNotFound: (symbol: string) => `There is no TTTI-T/${symbol} pool.`,
+    `A removal of the TTI/${symbol} pool is announced for ${date}. Minting into it is suspended.`,
+  errPoolNotFound: (symbol: string) => `There is no TTI/${symbol} pool.`,
   errMinimumsNotSet: "The pool minimums are not set yet.",
   errLedger: (symbol: string, message: string) =>
     `${symbol} ledger error: ${message}`,

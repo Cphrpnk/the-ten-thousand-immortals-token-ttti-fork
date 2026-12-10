@@ -119,11 +119,11 @@ export interface WalletPurchaseParams {
   icpAmount?: bigint;
   /** Delivery account; null credits the saved address or the caller. */
   recipient?: Account | null;
-  /** Exact TTTI-T base units to deliver (TTTI-T mode); null or absent in amount-paid mode. */
+  /** Exact TTI base units to deliver (TTI mode); null or absent in amount-paid mode. */
   tttiTarget?: bigint | null;
 }
 
-/** Purchase TTTI-T as the connected wallet (the same principal that approved). */
+/** Purchase TTI as the connected wallet (the same principal that approved). */
 export function useWalletPurchase() {
   const queryClient = useQueryClient();
   const { getBackend } = useConnectedWallet();

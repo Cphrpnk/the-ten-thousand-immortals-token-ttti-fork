@@ -59,7 +59,7 @@ export function erc20StageLabel(
         ? t.finalWallet(ckSymbol)
         : t.stepReceived(ckSymbol);
     case DepositStage.minting:
-      return t.stepMinting("TTTI-T");
+      return t.stepMinting("TTI");
     case DepositStage.delivered:
       return t.finalDelivered;
     case DepositStage.refunded:
@@ -107,8 +107,8 @@ export function Erc20Amounts({
   } else if (purchase) {
     rows.push({
       id: "ttti",
-      label: t.amountReceived("TTTI-T"),
-      value: `${formatTtti(entry.tttiReceived)} TTTI-T`,
+      label: t.amountReceived("TTI"),
+      value: `${formatTtti(entry.tttiReceived)} TTI`,
       token: "ttti",
       amount: entry.tttiReceived,
     });

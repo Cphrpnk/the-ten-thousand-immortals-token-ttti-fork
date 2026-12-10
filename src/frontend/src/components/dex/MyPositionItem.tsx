@@ -33,7 +33,7 @@ type Feedback = { tone: "info" | "danger"; text: string };
 
 /**
  * One of the user's positions in a pool: amounts, lock, Withdraw, Extend lock
- * and, in a TTTI-T pool, Lend. Once its gel is over, a lent position can stop
+ * and, in a TTI pool, Lend. Once its gel is over, a lent position can stop
  * lending (it stays in its pool) or be withdrawn; either waits until other
  * lent liquidity replaces it.
  */

@@ -18,7 +18,7 @@ interface Erc20PurchasePanelProps {
   slippageBps: bigint | null;
 }
 
-/** USDT or USDC from Ethereum → ckUSDT or ckUSDC → TTTI-T, on the mint page. */
+/** USDT or USDC from Ethereum → ckUSDT or ckUSDC → TTI, on the mint page. */
 export function Erc20PurchasePanel({
   token,
   onTokenChange,

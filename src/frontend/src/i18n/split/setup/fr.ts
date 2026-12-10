@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const fr: typeof en = {
-  buyTtti: "Frapper du TTTI-T",
+  buyTtti: "Frapper du TTI",
   flowDescription: "Trois étapes rapides avant votre première frappe.",
   back: "Retour",
   skip: "Passer",
@@ -36,7 +36,7 @@ const fr: typeof en = {
   acceptedTokensAria: "Jetons de paiement acceptés",
   pickTokenTitle: "Quel jeton avez-vous ?",
   signInEyebrow: "Rejoignez les rangs",
-  signInTitle: "Connectez-vous pour frapper du TTTI-T",
+  signInTitle: "Connectez-vous pour frapper du TTI",
   signInDescription:
     "Votre wallet signe chaque transfert. L'app ne détient jamais vos clés.",
   iiPending: "En attente d'Internet Identity…",

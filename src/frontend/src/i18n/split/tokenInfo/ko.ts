@@ -4,7 +4,7 @@ const ko: typeof en = {
   errorTitle: "토큰 세부 정보를 사용할 수 없습니다",
   errorText: "지금은 원장에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   eyebrow: "원장",
-  liveFigures: "TTTI-T 원장의 실시간 수치입니다.",
+  liveFigures: "TTI 원장의 실시간 수치입니다.",
   maximumSupply: "최대 공급량",
   totalSupply: "총 공급량",
   mintPriceLabel: "민트 가격",
@@ -27,7 +27,7 @@ const ko: typeof en = {
   minPurchase: "최소 구매액 (ICP)",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount} (수수료 포함 ${usd})`,
-  ledgerCanister: "TTTI-T 원장 canister ID",
+  ledgerCanister: "TTI 원장 canister ID",
   indexCanister: "인덱스 canister",
   icpLedgerCanister: "ICP 원장 canister ID",
   ckbtcMinter: "ckBTC minter canister ID",
@@ -45,7 +45,7 @@ const ko: typeof en = {
   buildHash: "빌드 해시",
   legacyBoundary: "이전 블록 경계",
   sourceCode: "소스 코드",
-  conversion: "TTTI-T에서 TTTI로의 전환",
+  conversion: "토큰 전환",
   noConversion: "아직 전환 기능이 없습니다",
   notPublished: "아직 공개되지 않음",
   notRead: "아직 읽지 않음",
@@ -71,7 +71,7 @@ const ko: typeof en = {
   copiedAria: (name: string) => `${name} 복사됨`,
   copyAria: (name: string) => `${name} 복사`,
   ledgerHistoryLine:
-    "icrc2_transfer_from은 2xfer 블록을 기록합니다. ICRC-3 전환 이전에 테스트 버전이 기록한 블록은 이전 텍스트 형식을 유지하며 체인으로 연결되지 않습니다. ICRC-3 체인은 첫 표준 블록에서 시작하며, 이 블록은 마지막 이전 블록의 해시를 가리킵니다.",
+    "icrc2_transfer_from은 2xfer 블록을 기록합니다. ICRC-3 체인은 첫 표준 블록에서 시작합니다.",
 };
 
 export default ko;

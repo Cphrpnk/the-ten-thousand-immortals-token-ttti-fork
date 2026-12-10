@@ -4,16 +4,16 @@ const ko: typeof en = {
   requestFailed: "요청을 완료할 수 없습니다. 다시 시도하세요.",
   errorTitle: "비트코인 구매",
   intro:
-    "본인의 비트코인 주소로 BTC를 보내세요. BTC는 ckBTC로 전환된 후 시간별 환율에 따라 TTTI-T로 전환됩니다. 금액의 1 %는 제작자에게 갑니다.",
+    "본인의 비트코인 주소로 BTC를 보내세요. BTC는 ckBTC로 전환된 후 시간별 환율에 따라 TTI로 전환됩니다. 금액의 1 %는 제작자에게 갑니다.",
   recordingAcks: "구매 확인을 기록하는 중…",
   creatingAddress: "주소 생성 중…",
   getAddress: "내 비트코인 주소 받기",
   tickAll: "주소를 받으려면 여섯 가지 진술을 모두 체크하세요.",
   purchaseAddressLabel: "내 비트코인 구매 주소",
-  sentToDelivery: "TTTI-T는 아래의 전달 주소로 전송됩니다.",
+  sentToDelivery: "TTI는 아래의 전달 주소로 전송됩니다.",
   keepPageOpen:
     "입금이 감지될 때까지 이 페이지를 열어 두세요. 페이지를 떠나면, 이 페이지로 돌아왔을 때 그 시점의 환율로 구매가 완료됩니다. 그때 판매가 이미 종료되었다면 ckBTC로 환불됩니다.",
-  delivered: (amount: string) => `${amount} TTTI-T 전달됨`,
+  delivered: (amount: string) => `${amount} TTI 전달됨`,
   deliveredDetail: "발행 직전에 읽은 ckBTC 환율 적용",
   refunded: (amount: string) => `${amount}이(가) 지갑으로 반환됨`,
   refundedDetail: "전환을 완료할 수 없어 ckBTC가 자동으로 반환되었습니다.",
@@ -36,7 +36,7 @@ const ko: typeof en = {
   notYet: "아직 아님",
   finalWallet: "지갑에 ckBTC 입금됨",
   finalRefunded: "ckBTC로 환불됨",
-  finalDelivered: "TTTI-T 전달됨",
+  finalDelivered: "TTI 전달됨",
   stepAddress: "주소 표시됨",
   stepDetected: "입금 감지됨",
   stepConfirmations: (count: string) => `컨펌 ${count}`,
@@ -45,7 +45,7 @@ const ko: typeof en = {
   amountCkbtcCreated: "생성된 ckBTC",
   amountCkbtcPending: "대기 중인 ckBTC",
   amountRefunded: "환불됨",
-  amountTttiDelivered: "전달된 TTTI-T",
+  amountTttiDelivered: "전달된 TTI",
   progressAria: "비트코인 입금 진행 상황",
   pendingRate:
     "환율을 사용할 수 없습니다. ckBTC는 보관되며 다음 시도 때 환율을 다시 읽습니다.",
@@ -53,7 +53,7 @@ const ko: typeof en = {
   checking: "확인 중…",
   check: "확인",
   flowWallet: "BTC → ckBTC (지갑)",
-  flowPurchase: "BTC → TTTI-T (구매)",
+  flowPurchase: "BTC → TTI (구매)",
   noDepositYet: "이 주소로 아직 입금되지 않았습니다.",
   earlierDeposits: "이 주소의 이전 입금",
   depositNumber: (n: string) => `입금 ${n}`,
@@ -75,7 +75,7 @@ const ko: typeof en = {
   reuseWallet:
     "어떤 비트코인 지갑에서든 이 주소로 BTC를 보내십시오. 새 전송은 각각 자동으로 ckBTC로 변환됩니다. 같은 주소를 다시 사용할 수 있습니다.",
   reusePurchase:
-    "어떤 비트코인 지갑에서든 이 주소로 BTC를 보내십시오. 새 전송은 각각 자동으로 변환되어 TTTI-T로 전달됩니다. 같은 주소를 다시 사용할 수 있습니다.",
+    "어떤 비트코인 지갑에서든 이 주소로 BTC를 보내십시오. 새 전송은 각각 자동으로 변환되어 TTI로 전달됩니다. 같은 주소를 다시 사용할 수 있습니다.",
   waitingDepositStatus: "비트코인 주소가 새 전송을 기다리는 중입니다.",
   waitingDepositLink: "비트코인 주소 보기",
   refundCause: (cause: string) => `원인: ${cause}`,
@@ -87,7 +87,7 @@ const ko: typeof en = {
   refundTxLabel: "환불 거래",
   heldNote: (amount: string) =>
     `컨트랙트가 ${amount}을(를) 보유하고 있습니다. 아래 Mint 버튼으로 지금 전환할 수 있습니다. 전환을 완료할 수 없으면 지갑으로의 환불이 자동으로 시작됩니다.`,
-  convertDelivered: (amount: string) => `${amount} TTTI-T 전달됨`,
+  convertDelivered: (amount: string) => `${amount} TTI 전달됨`,
   convertRefunded: (amount: string) => `${amount}이(가) 지갑으로 반환됨`,
   convertStillHeld: (amount: string) =>
     `컨트랙트가 아직 ${amount}을(를) 보유하고 있습니다. 전환은 자동으로 다시 시도됩니다.`,

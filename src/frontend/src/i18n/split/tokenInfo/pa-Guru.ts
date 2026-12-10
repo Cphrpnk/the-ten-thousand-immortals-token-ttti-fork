@@ -5,7 +5,7 @@ const paGuru: typeof en = {
   errorText:
     "ਇਸ ਵੇਲੇ ਲੈਜਰ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   eyebrow: "ਲੈਜਰ",
-  liveFigures: "TTTI-T ਲੈਜਰ ਤੋਂ ਲਾਈਵ ਅੰਕੜੇ।",
+  liveFigures: "TTI ਲੈਜਰ ਤੋਂ ਲਾਈਵ ਅੰਕੜੇ।",
   maximumSupply: "ਵੱਧ ਤੋਂ ਵੱਧ ਸਪਲਾਈ",
   totalSupply: "ਕੁੱਲ ਸਪਲਾਈ",
   mintPriceLabel: "ਮਿੰਟ ਕੀਮਤ",
@@ -28,7 +28,7 @@ const paGuru: typeof en = {
   minPurchase: "ਘੱਟੋ-ਘੱਟ ਖਰੀਦ (ICP)",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount} (ਫੀਸ ਸਮੇਤ ${usd})`,
-  ledgerCanister: "TTTI-T ਲੈਜਰ canister ID",
+  ledgerCanister: "TTI ਲੈਜਰ canister ID",
   indexCanister: "ਇੰਡੈਕਸ canister",
   icpLedgerCanister: "ICP ਲੈਜਰ canister ID",
   ckbtcMinter: "ckBTC minter canister ID",
@@ -46,7 +46,7 @@ const paGuru: typeof en = {
   buildHash: "ਬਿਲਡ ਹੈਸ਼",
   legacyBoundary: "ਪੁਰਾਣੇ ਬਲਾਕਾਂ ਦੀ ਹੱਦ",
   sourceCode: "ਸਰੋਤ ਕੋਡ",
-  conversion: "TTTI-T ਤੋਂ TTTI ਵਿੱਚ ਬਦਲਾਅ",
+  conversion: "ਟੋਕਨ ਬਦਲਾਅ",
   noConversion: "ਹਾਲੇ ਕੋਈ ਬਦਲਾਅ ਫੰਕਸ਼ਨ ਮੌਜੂਦ ਨਹੀਂ ਹੈ",
   notPublished: "ਹਾਲੇ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ",
   notRead: "ਹਾਲੇ ਪੜ੍ਹਿਆ ਨਹੀਂ ਗਿਆ",
@@ -71,7 +71,7 @@ const paGuru: typeof en = {
   copiedAria: (name: string) => `${name} ਕਾਪੀ ਹੋ ਗਿਆ`,
   copyAria: (name: string) => `${name} ਕਾਪੀ ਕਰੋ`,
   ledgerHistoryLine:
-    "icrc2_transfer_from 2xfer ਬਲਾਕ ਲਿਖਦਾ ਹੈ। ICRC-3 ਵਿੱਚ ਤਬਦੀਲੀ ਤੋਂ ਪਹਿਲਾਂ ਟੈਸਟ ਵਰਜਨਾਂ ਦੁਆਰਾ ਲਿਖੇ ਬਲਾਕ ਆਪਣਾ ਪੁਰਾਣਾ ਟੈਕਸਟ ਫਾਰਮੈਟ ਰੱਖਦੇ ਹਨ ਅਤੇ ਚੇਨ ਨਾਲ ਨਹੀਂ ਜੁੜੇ; ICRC-3 ਚੇਨ ਪਹਿਲੇ ਮਿਆਰੀ ਬਲਾਕ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ, ਜੋ ਆਖਰੀ ਪੁਰਾਣੇ ਬਲਾਕ ਦੇ ਹੈਸ਼ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ।",
+    "icrc2_transfer_from 2xfer ਬਲਾਕ ਲਿਖਦਾ ਹੈ। ICRC-3 ਚੇਨ ਪਹਿਲੇ ਮਿਆਰੀ ਬਲਾਕ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ।",
 };
 
 export default paGuru;

@@ -27,14 +27,14 @@ const ptBR: typeof en = {
   migrationLater: "Mais tarde",
   orderLegend: "Valor da ordem",
   orderAmountIn: (symbol: string) => `Valor em ${symbol}`,
-  orderAmountTtti: "Quantidade em TTTI-T",
+  orderAmountTtti: "Quantidade em TTI",
   payWith: "Pagar com",
   unavailable: "Indisponível",
   maxSupply: "Oferta máxima",
   totalSupply: "Oferta total",
   remaining: "Restante",
   supplyValueNote:
-    "Os equivalentes em USD usam o preço consolidado do TTTI-T (média da hora).",
+    "Os equivalentes em USD usam o preço consolidado do TTI (média da hora).",
   complete: "Encerrada",
   paused: "Pausada",
   live: "Em andamento",
@@ -68,7 +68,7 @@ const ptBR: typeof en = {
     `O saldo não cobre as taxas de rede de ${fees}.`,
   percentShare: (symbol: string) => `Parte do saldo de ${symbol} da carteira`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · você recebe ${ttti} TTTI-T`,
+    `${percent}% = ${amount} · você recebe ${ttti} TTI`,
   percentComputedOn: (fees: string) =>
     `Calculado sobre o saldo menos ${fees} de taxas de rede.`,
 };

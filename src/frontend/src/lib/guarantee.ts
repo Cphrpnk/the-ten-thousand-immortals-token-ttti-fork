@@ -47,7 +47,7 @@ export class GuaranteeFailure extends Error {
 // --- Amounts -----------------------------------------------------------------
 
 /**
- * TTTI-T amount typed by the user, in base units; '.' and ',' both accepted.
+ * TTI amount typed by the user, in base units; '.' and ',' both accepted.
  * Null when empty, malformed or zero.
  */
 export function parseTttiAmount(text: string): bigint | null {
@@ -55,7 +55,7 @@ export function parseTttiAmount(text: string): bigint | null {
   return value === null || value <= 0n ? null : value;
 }
 
-/** TTTI-T quantity with symbol: "0.5 TTTI-T". */
+/** TTI quantity with symbol: "0.5 TTI". */
 export function formatTttiQuantity(amount: bigint, lang: Lang): string {
   return `${formatTtti(amount, TTTI_DECIMALS, lang)} ${TTTI_SYMBOL}`;
 }
@@ -116,7 +116,7 @@ export function formatEntryRate(
 }
 
 /**
- * TTTI-T the holder can return: the lower of the usable balance (balance
+ * TTI the holder can return: the lower of the usable balance (balance
  * minus the ledger fee of the pull) and the circulation outside the contract.
  * Undefined while either figure is unknown.
  */
@@ -165,7 +165,7 @@ export function redemptionStatusLabel(
   }
 }
 
-/** History target of the TTTI-T block taken from the user, when known. */
+/** History target of the TTI block taken from the user, when known. */
 export function pullBlockTarget(
   redemption: Redemption,
 ): BlockLinkTarget | null {

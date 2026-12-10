@@ -91,7 +91,7 @@ interface Erc20DepositProgressProps {
   onCheck: () => void;
   checking: boolean;
   ocidPrefix: string;
-  /** TTTI-T ledger mint block of the newest delivered purchase. */
+  /** TTI ledger mint block of the newest delivered purchase. */
   tttiMintBlock?: bigint;
 }
 
@@ -143,7 +143,7 @@ export function Erc20DepositProgress({
   const labels = [
     t.stepDetected,
     t.stepConfirmations,
-    ...(purchase ? [t.stepReceived(ckSymbol), t.stepMinting("TTTI-T")] : []),
+    ...(purchase ? [t.stepReceived(ckSymbol), t.stepMinting("TTI")] : []),
     !purchase
       ? t.finalWallet(ckSymbol)
       : refunded

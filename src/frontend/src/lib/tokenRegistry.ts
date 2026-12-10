@@ -27,8 +27,8 @@ export interface TokenDescriptor {
 }
 
 /**
- * Wallet tokens in display order (ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH), with
- * defaults used until (or if) the ledger metadata cannot be read. TTTI-T is
+ * Wallet tokens in display order (ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH), with
+ * defaults used until (or if) the ledger metadata cannot be read. TTI is
  * the app's backend canister.
  */
 export function tokenRegistry(tttiCanisterId: string): Array<TokenDescriptor> {

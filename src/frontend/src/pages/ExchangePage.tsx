@@ -1,6 +1,7 @@
 import { Principal } from "@icp-sdk/core/principal";
 import {
   AlertCircle,
+  ArrowDownUp,
   ArrowRight,
   CheckCircle2,
   Coins,
@@ -47,7 +48,7 @@ import {
   useV24Valuation,
 } from "../hooks/useV24";
 import { useWalletBalance } from "../hooks/useWallet";
-import { formatUnits, parseUnits } from "../lib/token";
+import { formatUnits, parseUnits, unitsInputValue } from "../lib/token";
 import {
   type CoreAssetKey,
   MIN_MINT_TTI_E8S,
@@ -75,6 +76,45 @@ function formatUsdE8(usdE8: bigint): string {
   return `$${formatUnits(usdE8, 8, 2)}`;
 }
 
+/** USD with at most two decimals, for compact helper lines. */
+function formatUsd2(usdE8: bigint): string {
+  return formatUsdE8((usdE8 / 1_000_000n) * 1_000_000n);
+}
+
+/**
+ * USD e8 per TTI, including the 1.5% conversion buffer:
+ * 10,000 reserve + 10,000 pool + 202.02 margin + 150 buffer.
+ */
+const USD_PER_TTI_E8S = 2_035_202_000_000n;
+/** $1 per TTI of headroom so the wallet check cannot fail on protocol rounding. */
+const USD_PER_TTI_TOTAL_SAFE_E8S = USD_PER_TTI_E8S + 100_000_000n;
+/** Path B: Reserve + margin + buffer only; the non-TTI pair is paid separately. */
+const USD_PER_TTI_RESERVE_SAFE_E8S = 1_035_302_000_000n;
+
+/** TTI e8 bought by `payBase` at `rateUsdE8` per whole pay token. */
+function qE8FromPay(
+  payBase: bigint,
+  rateUsdE8: bigint,
+  decimals: number,
+  usdPerTtiE8: bigint,
+): bigint | null {
+  if (rateUsdE8 <= 0n) return null;
+  const usdE8 = (payBase * rateUsdE8) / 10n ** BigInt(decimals);
+  return (usdE8 * 100_000_000n) / usdPerTtiE8;
+}
+
+/** Pay-token base units for `qE8s` at `rateUsdE8` per whole pay token. */
+function payBaseFromQ(
+  qE8s: bigint,
+  rateUsdE8: bigint,
+  decimals: number,
+  usdPerTtiE8: bigint,
+): bigint | null {
+  if (rateUsdE8 <= 0n) return null;
+  const usdE8 = (qE8s * usdPerTtiE8) / 100_000_000n;
+  return (usdE8 * 10n ** BigInt(decimals)) / rateUsdE8;
+}
+
 export function ExchangePage() {
   const { login, loginStatus } = useInternetIdentity();
   const { config, principal, isAuthenticated, reserveCore } = useV24();
@@ -88,10 +128,12 @@ export function ExchangePage() {
 
   const [path, setPath] = useState<MintPath>("pathA");
   const [qText, setQText] = useState("0.01");
+  const [amountSource, setAmountSource] = useState<"tti" | "pay">("tti");
+  const [payText, setPayText] = useState("");
   const [reserveAsset, setReserveAsset] = useState<NonTtiAsset>("ICP");
   const [counterAsset, setCounterAsset] = useState<NonTtiAsset>("ICP");
-  const [pairAssetA, setPairAssetA] = useState<NonTtiAsset>("ICP");
-  const [pairAssetB, setPairAssetB] = useState<NonTtiAsset>("ckBTC");
+  const [pairAssetA, setPairAssetA] = useState<NonTtiAsset>("ckBTC");
+  const [pairAssetB, setPairAssetB] = useState<NonTtiAsset>("ICP");
 
   const [step, setStep] = useState<"approving" | "minting" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,9 +182,63 @@ export function ExchangePage() {
     [icpBal.data, btcBal.data, usdcBal.data, usdtBal.data, ethBal.data],
   );
 
-  const qTtiE8s = parseUnits(qText, 8);
+  // The two amounts are linked like a wallet quote. The field last edited is
+  // the source; the other is derived through the same protocol cost formula.
+  const payIsTotal = path === "pathA" && reserveAsset === counterAsset;
+  const usdPerTtiE8 = payIsTotal
+    ? USD_PER_TTI_TOTAL_SAFE_E8S
+    : USD_PER_TTI_RESERVE_SAFE_E8S;
+  const payMeta = V24_ASSETS[reserveAsset];
+  const payRate = valuation?.ratesByAsset[reserveAsset] ?? null;
+  const payBase = parseUnits(payText, payMeta.decimals);
+  const qFromPay =
+    payBase !== null && payRate !== null && payRate > 0n
+      ? qE8FromPay(payBase, payRate, payMeta.decimals, usdPerTtiE8)
+      : null;
+
+  const qTtiE8s = amountSource === "tti" ? parseUnits(qText, 8) : qFromPay;
+
+  const derivedPayBase =
+    amountSource === "tti" &&
+    qTtiE8s !== null &&
+    qTtiE8s > 0n &&
+    payRate !== null &&
+    payRate > 0n
+      ? payBaseFromQ(qTtiE8s, payRate, payMeta.decimals, usdPerTtiE8)
+      : null;
+  const derivedPayText =
+    derivedPayBase !== null
+      ? unitsInputValue(derivedPayBase, payMeta.decimals)
+      : "";
+
+  const ttiInputValue =
+    amountSource === "tti"
+      ? qText
+      : qFromPay !== null
+        ? unitsInputValue(qFromPay, 8)
+        : "";
+  const payInputValue = amountSource === "pay" ? payText : derivedPayText;
+
+  const displayedPayBase = parseUnits(payInputValue, payMeta.decimals);
+  const displayedPayUsdE8 =
+    displayedPayBase !== null && payRate !== null && payRate > 0n
+      ? (displayedPayBase * payRate) / 10n ** BigInt(payMeta.decimals)
+      : null;
+  const payRateMissing =
+    amountSource === "pay" &&
+    payInputValue.trim() !== "" &&
+    (payRate === null || payRate <= 0n);
+
   const belowMin =
     qTtiE8s !== null && qTtiE8s > 0n && qTtiE8s < MIN_MINT_TTI_E8S;
+
+  const resetToTti = () => {
+    if (amountSource === "pay" && qFromPay !== null) {
+      setQText(unitsInputValue(qFromPay, 8));
+    }
+    setAmountSource("tti");
+    setPayText("");
+  };
 
   const pairAForQuote: CoreAssetKey = path === "pathA" ? "TTI" : pairAssetA;
   const pairBForQuote: CoreAssetKey =
@@ -160,11 +256,19 @@ export function ExchangePage() {
 
   const quote = quoteQuery.data;
 
-  // Dormant pair preflight: opening a dormant Core pool requires >= $100 per side (>= 0.01 TTI)
+  // Dormant pair preflight: opening a dormant Core pool requires >= $100 per side on first open
+  // (>= 0.01 TTI), or >= $200 per side (>= 0.02 TTI) once other live pools exist because Case-2
+  // 50/50 zap allocates 50% to open the new pool and routes 50% into live pools.
+  const hasOtherHealthyPools = (valuation?.dexSnapshot?.pools ?? []).some(
+    (p) => "Healthy" in p.quarantine,
+  );
+  const requiredOpenSideUsdE8s = hasOtherHealthyPools
+    ? POOL_OPEN_SIDE_USD_E8S * 2n
+    : POOL_OPEN_SIDE_USD_E8S;
   const dormantBelowOpenThreshold =
     quote !== undefined &&
     !quote.pool_is_live &&
-    quote.reserve_usd_e8s < POOL_OPEN_SIDE_USD_E8S;
+    quote.reserve_usd_e8s < requiredOpenSideUsdE8s;
 
   // Per-ledger required funding breakdown
   const fundingBreakdown = useMemo(() => {
@@ -278,6 +382,47 @@ export function ExchangePage() {
     qTtiE8s >= MIN_MINT_TTI_E8S &&
     !busy;
 
+  const minDormantPayBase =
+    payIsTotal && payRate !== null && payRate > 0n
+      ? payBaseFromQ(1_000_000n, payRate, payMeta.decimals, usdPerTtiE8)
+      : null;
+  const minMintPayBase =
+    payIsTotal && payRate !== null && payRate > 0n
+      ? payBaseFromQ(MIN_MINT_TTI_E8S, payRate, payMeta.decimals, usdPerTtiE8)
+      : null;
+  const minDormantText =
+    minDormantPayBase !== null
+      ? `${formatUnits(minDormantPayBase, payMeta.decimals, 2)} ${payMeta.symbol}`
+      : null;
+  const minMintText =
+    minMintPayBase !== null
+      ? `${formatUnits(minMintPayBase, payMeta.decimals, 2)} ${payMeta.symbol}`
+      : null;
+
+  const submitHint = mintClosed
+    ? "The primary mint is closed."
+    : protocolPaused
+      ? "Primary minting is paused."
+      : !reserveCore
+        ? "The mint canister is unavailable."
+        : invalidPair
+          ? "Choose two different, allowed assets for the liquidity pair."
+          : payRateMissing
+            ? "The USD rate is unavailable — enter the TTI amount instead."
+            : dormantBelowOpenThreshold
+              ? `The first pool needs at least ${
+                  minDormantText ?? "the opening minimum"
+                } total.`
+              : qTtiE8s === null || qTtiE8s < MIN_MINT_TTI_E8S
+                ? minMintText
+                  ? `The minimum mint is ${minMintText} total (0.0001 TTI).`
+                  : "Enter at least 0.0001 TTI."
+                : quote === undefined
+                  ? "Waiting for the live quote..."
+                  : anyInsufficient
+                    ? "Your wallet does not cover the required amount."
+                    : null;
+
   const handleMint = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit || !quote || qTtiE8s === null) return;
@@ -335,8 +480,8 @@ export function ExchangePage() {
               Primary TTI Mint
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Every 1 TTI requires $10,000 in Reserve Principal + $10,000 paired
-              liquidity (+1% creator margin) under the 10,000 TTI hard cap.
+              10,000 TTI hard cap. Each TTI uses a $10,000 Reserve deposit and
+              $10,000 of paired liquidity.
             </p>
           </div>
           {valuation?.intrinsicB && (
@@ -345,7 +490,7 @@ export function ExchangePage() {
                 Reserve Intrinsic B
               </div>
               <div className="font-mono text-lg font-semibold text-primary tabular-nums">
-                {formatUsdE8(valuation.intrinsicB.b_usd_e8s)}
+                {formatUsd2(valuation.intrinsicB.b_usd_e8s)}
               </div>
             </div>
           )}
@@ -409,8 +554,7 @@ export function ExchangePage() {
               Configure Mint Order
             </CardTitle>
             <CardDescription>
-              Choose Path A (pooled TTI/Asset → IS) or Path B (unpooled TTI to
-              wallet + non-TTI pair → IS).
+              Choose how the minted TTI is placed.
             </CardDescription>
           </CardHeader>
 
@@ -421,6 +565,7 @@ export function ExchangePage() {
                 type="button"
                 onClick={() => {
                   setPath("pathA");
+                  resetToTti();
                   setError(null);
                   setReceipt(null);
                 }}
@@ -449,6 +594,7 @@ export function ExchangePage() {
                 type="button"
                 onClick={() => {
                   setPath("pathB");
+                  resetToTti();
                   setError(null);
                   setReceipt(null);
                 }}
@@ -475,33 +621,144 @@ export function ExchangePage() {
               </button>
             </div>
 
-            {/* TTI Quantity */}
+            {/* Linked amounts: total pay and TTI received */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="mint-q-tti">TTI Quantity (q)</Label>
-                <span className="font-mono text-xs text-muted-foreground">
-                  Min: 0.0001 TTI (live pool) / 0.01 TTI (new pool)
-                </span>
+              <div className="rounded-xl border-2 border-gold-strong bg-card p-4 shadow-gold transition-smooth focus-within:border-primary focus-within:shadow-gold-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label
+                    htmlFor="mint-pay"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    {path === "pathA" ? "You pay" : "Reserve payment"}
+                  </Label>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    Balance:{" "}
+                    {balanceByAsset[reserveAsset] !== undefined
+                      ? `${formatUnits(
+                          balanceByAsset[reserveAsset] ?? 0n,
+                          payMeta.decimals,
+                          2,
+                        )} ${payMeta.symbol}`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="relative mt-2">
+                  <Input
+                    id="mint-pay"
+                    type="text"
+                    inputMode="decimal"
+                    value={payInputValue}
+                    onFocus={(e) => {
+                      if (amountSource !== "pay") {
+                        e.currentTarget.select();
+                      }
+                    }}
+                    onChange={(e) => {
+                      setAmountSource("pay");
+                      setPayText(e.target.value);
+                      setError(null);
+                    }}
+                    disabled={busy}
+                    placeholder="0.00"
+                    className="h-16 border-0 bg-transparent px-0 pr-24 font-mono text-3xl font-semibold tracking-tight text-foreground tabular-nums shadow-none focus-visible:ring-0"
+                    data-ocid="buy.pay_input"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 font-mono text-lg font-semibold text-primary">
+                    {payMeta.symbol}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2 text-[11px] text-muted-foreground">
+                  <span>
+                    {displayedPayUsdE8 !== null
+                      ? `${formatUsd2(displayedPayUsdE8)} ${
+                          path === "pathA" ? "total" : "reserve payment"
+                        }`
+                      : payRateMissing
+                        ? "USD rate unavailable — enter TTI instead"
+                        : path === "pathA"
+                          ? "Total payment"
+                          : "Reserve payment"}
+                  </span>
+                  <span className="text-right">
+                    {path === "pathA"
+                      ? "Reserve + pool + 1% fee"
+                      : "Reserve + 1% fee; pair below"}
+                  </span>
+                </div>
               </div>
-              <div className="relative">
-                <Input
-                  id="mint-q-tti"
-                  type="text"
-                  inputMode="decimal"
-                  value={qText}
-                  onChange={(e) => {
-                    setQText(e.target.value);
-                    setError(null);
-                  }}
-                  disabled={busy}
-                  placeholder="0.01"
-                  className="h-12 border-gold bg-background/60 pr-16 font-mono text-lg tabular-nums"
-                  data-ocid="buy.amount_input"
-                />
-                <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 font-mono text-sm font-semibold text-primary">
-                  TTI
-                </span>
+
+              <div className="flex justify-center">
+                <div
+                  className="rounded-full border border-border bg-card p-1.5 text-primary"
+                  aria-hidden="true"
+                >
+                  <ArrowDownUp className="h-3.5 w-3.5" />
+                </div>
               </div>
+
+              <div className="rounded-xl border-2 border-gold-strong bg-card p-4 shadow-gold transition-smooth focus-within:border-primary focus-within:shadow-gold-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label
+                    htmlFor="mint-q-tti"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    {path === "pathA"
+                      ? "TTI added to pool"
+                      : "TTI to your wallet"}
+                  </Label>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {amountSource === "pay"
+                      ? "Derived from the amount you pay"
+                      : quote?.pool_is_live
+                        ? "Min: 0.0001 TTI"
+                        : `Min: ${
+                            hasOtherHealthyPools ? "0.02" : "0.01"
+                          } TTI (pool opening)`}
+                  </span>
+                </div>
+                <div className="relative mt-2">
+                  <Input
+                    id="mint-q-tti"
+                    type="text"
+                    inputMode="decimal"
+                    value={ttiInputValue}
+                    onFocus={(e) => {
+                      if (amountSource !== "tti") {
+                        e.currentTarget.select();
+                      }
+                    }}
+                    onChange={(e) => {
+                      setAmountSource("tti");
+                      setQText(e.target.value);
+                      setError(null);
+                    }}
+                    disabled={busy}
+                    placeholder="0.01"
+                    className="h-16 border-0 bg-transparent px-0 pr-20 font-mono text-3xl font-semibold tracking-tight text-foreground tabular-nums shadow-none focus-visible:ring-0"
+                    data-ocid="buy.amount_input"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 font-mono text-lg font-semibold text-primary">
+                    TTI
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2 text-[11px] text-muted-foreground">
+                  <span>
+                    {qTtiE8s !== null && qTtiE8s > 0n
+                      ? path === "pathA"
+                        ? "You receive IS — your pool share"
+                        : "You receive IS for the non-TTI pair"
+                      : "Edit either amount"}
+                  </span>
+                  <span>10,000 TTI hard cap</span>
+                </div>
+              </div>
+
+              {path === "pathB" && (
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Reserve leg only. The non-TTI pair is paid below.
+                </p>
+              )}
+
               <div className="flex flex-wrap gap-1.5">
                 {Q_PRESETS.map((preset) => (
                   <button
@@ -509,11 +766,12 @@ export function ExchangePage() {
                     type="button"
                     disabled={busy}
                     onClick={() => {
+                      setAmountSource("tti");
                       setQText(preset);
                       setError(null);
                     }}
-                    className={`rounded-md border px-2.5 py-1 font-mono text-xs transition-smooth ${
-                      qText === preset
+                    className={`rounded-md border px-3 py-1.5 font-mono text-sm transition-smooth ${
+                      amountSource === "tti" && qText === preset
                         ? "border-gold-strong bg-primary/15 text-primary"
                         : "border-border text-muted-foreground hover:border-gold hover:text-foreground"
                     }`}
@@ -522,6 +780,7 @@ export function ExchangePage() {
                   </button>
                 ))}
               </div>
+
               {belowMin && (
                 <p className="text-xs text-destructive">
                   Minimum mint amount is 0.0001 TTI (10,000 e8s).
@@ -531,7 +790,7 @@ export function ExchangePage() {
 
             {/* Reserve Asset */}
             <div className="space-y-2">
-              <Label>Reserve Asset ($10,000 × q + Creator Margin)</Label>
+              <Label>Reserve asset (10,000 per TTI + 1% fee)</Label>
               <Select
                 value={reserveAsset}
                 onValueChange={(v) => setReserveAsset(v as NonTtiAsset)}
@@ -563,11 +822,11 @@ export function ExchangePage() {
               {reserveAsset !== "ckBTC" &&
                 reserveConfig?.auto_convert_mint_reserve_to_ckbtc && (
                   <p className="text-[11px] text-muted-foreground">
-                    Auto-convert to ckBTC is enabled ({"≤"}{" "}
+                    Auto-convert to ckBTC: on (max{" "}
                     {(
                       Number(reserveConfig.max_conversion_slippage_bps) / 100
                     ).toFixed(2)}
-                    % slippage buffer approved upfront; unused excess refunded).
+                    % slippage; unused refunded).
                   </p>
                 )}
             </div>
@@ -575,12 +834,14 @@ export function ExchangePage() {
             {/* Pool Pairing Selection */}
             {path === "pathA" ? (
               <div className="space-y-2">
-                <Label>
-                  Path A Pool Counterpart (TTI / Counter Asset → IS)
-                </Label>
+                <Label>Pool pair</Label>
                 <Select
                   value={counterAsset}
-                  onValueChange={(v) => setCounterAsset(v as NonTtiAsset)}
+                  onValueChange={(v) => {
+                    setCounterAsset(v as NonTtiAsset);
+                    resetToTti();
+                    setError(null);
+                  }}
                   disabled={busy}
                 >
                   <SelectTrigger className="h-11 border-gold bg-background/60">
@@ -606,14 +867,15 @@ export function ExchangePage() {
               </div>
             ) : (
               <div className="space-y-2">
-                <Label>
-                  Path B Liquidity Pair (Non-TTI Core Pair → IS; TTI goes to
-                  wallet)
-                </Label>
+                <Label>Liquidity pair (TTI to your wallet)</Label>
                 <div className="grid grid-cols-2 gap-3">
                   <Select
                     value={pairAssetA}
-                    onValueChange={(v) => setPairAssetA(v as NonTtiAsset)}
+                    onValueChange={(v) => {
+                      setPairAssetA(v as NonTtiAsset);
+                      resetToTti();
+                      setError(null);
+                    }}
                     disabled={busy}
                   >
                     <SelectTrigger className="h-11 border-gold bg-background/60">
@@ -670,27 +932,37 @@ export function ExchangePage() {
                   : "Sign in with Internet Identity to Mint"}
               </Button>
             ) : (
-              <Button
-                type="submit"
-                disabled={!canSubmit}
-                className={`w-full ${GOLD_BUTTON}`}
-                data-ocid="buy.submit_button"
-              >
-                {busy ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {step === "approving"
-                      ? "Approving ICRC-2 Allowances..."
-                      : "Minting via reserve-core..."}
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Approve & Mint {qText || "0"} TTI (
-                    {path === "pathA" ? "Path A" : "Path B"})
-                  </>
+              <>
+                <Button
+                  type="submit"
+                  disabled={!canSubmit}
+                  className={`w-full ${GOLD_BUTTON}`}
+                  data-ocid="buy.submit_button"
+                >
+                  {busy ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {step === "approving"
+                        ? "Approving ICRC-2 Allowances..."
+                        : "Minting via reserve-core..."}
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      Approve & Mint {formatUnits(qTtiE8s ?? 0n, 8, 0)} TTI (
+                      {path === "pathA" ? "Path A" : "Path B"})
+                    </>
+                  )}
+                </Button>
+                {!canSubmit && submitHint && (
+                  <p
+                    className="text-center text-xs text-muted-foreground"
+                    data-ocid="buy.submit_hint"
+                  >
+                    {submitHint}
+                  </p>
                 )}
-              </Button>
+              </>
             )}
 
             {error && (
@@ -785,11 +1057,11 @@ export function ExchangePage() {
                   {dormantBelowOpenThreshold && (
                     <Alert variant="destructive">
                       <AlertCircle className="h-4 w-4" />
-                      <AlertTitle>Dormant Pool Opening Minimum</AlertTitle>
+                      <AlertTitle>Pool opening minimum</AlertTitle>
                       <AlertDescription className="text-xs">
-                        Opening a dormant Core pool requires ≥ $100 per side (≥{" "}
-                        0.01 TTI). Increase quantity to at least 0.01 TTI or
-                        pick a live pool.
+                        {hasOtherHealthyPools
+                          ? "This pool needs $200 per side (0.02 TTI) because other pools are live. Increase the amount or pick a live pool."
+                          : "The first pool needs $100 per side (0.01 TTI). Increase the amount."}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -797,7 +1069,7 @@ export function ExchangePage() {
                   <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-xs">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        Reserve Principal ({formatUsdE8(quote.reserve_usd_e8s)})
+                        Reserve ({formatUsd2(quote.reserve_usd_e8s)})
                       </span>
                       <span className="font-mono">
                         {formatUnits(
@@ -809,8 +1081,7 @@ export function ExchangePage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        Creator Margin (
-                        {formatUsdE8(quote.creator_margin_usd_e8s)})
+                        Creator fee ({formatUsd2(quote.creator_margin_usd_e8s)})
                       </span>
                       <span className="font-mono">
                         {formatUnits(
@@ -822,7 +1093,7 @@ export function ExchangePage() {
                     </div>
                     {quote.max_conversion_slippage_amount > 0n && (
                       <div className="flex justify-between text-muted-foreground">
-                        <span>Max Conversion Slippage Buffer</span>
+                        <span>Slippage buffer</span>
                         <span className="font-mono">
                           +
                           {formatUnits(
@@ -835,8 +1106,7 @@ export function ExchangePage() {
                     )}
                     <div className="border-t border-border pt-2 flex justify-between">
                       <span className="text-muted-foreground">
-                        Pool Side A (
-                        {assetKindKey(quote.liquidity_pair.asset_a)})
+                        Pool A ({assetKindKey(quote.liquidity_pair.asset_a)})
                       </span>
                       <span className="font-mono">
                         {formatUnits(
@@ -849,8 +1119,7 @@ export function ExchangePage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        Pool Side B (
-                        {assetKindKey(quote.liquidity_pair.asset_b)})
+                        Pool B ({assetKindKey(quote.liquidity_pair.asset_b)})
                       </span>
                       <span className="font-mono">
                         {formatUnits(
@@ -866,7 +1135,7 @@ export function ExchangePage() {
                   {/* Per-ledger approval & balance summary */}
                   <div className="space-y-2">
                     <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Combined ICRC-2 Allowances & Wallet Check
+                      Wallet check
                     </div>
                     {fundingBreakdown.map((row) => (
                       <div

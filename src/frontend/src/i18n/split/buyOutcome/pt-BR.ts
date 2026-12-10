@@ -10,14 +10,14 @@ const ptBR: typeof en = {
     `A entrega falhou — seu ${symbol} foi reembolsado, descontada a taxa de ${fee}`,
   refundFailed: "A entrega falhou e o reembolso automático também falhou",
   refundedMessage: () =>
-    "A entrega do TTTI-T falhou; o pagamento foi reembolsado, descontada a taxa do ledger.",
+    "A entrega do TTI falhou; o pagamento foi reembolsado, descontada a taxa do ledger.",
   refundFailedMessage: () =>
-    "A entrega do TTTI-T falhou e o reembolso também falhou; esta compra exige acompanhamento manual.",
+    "A entrega do TTI falhou e o reembolso também falhou; esta compra exige acompanhamento manual.",
   salesPausedTitle: "As vendas estão pausadas",
   salesPausedMessage: () => "As compras estão temporariamente desativadas.",
   saleCompleteTitle: "Venda encerrada",
   saleCompleteMessage: () =>
-    "Venda de TTTI-T encerrada: não resta TTTI-T para vender.",
+    "Venda de TTI encerrada: não resta TTI para vender.",
   belowMinimumTitle: "Abaixo da compra mínima",
   belowMinimumMessage: (
     minimum: string,
@@ -71,7 +71,7 @@ const ptBR: typeof en = {
   ledgerErrorMessage: () =>
     "Não foi possível acessar o ledger ou a operação falhou. Tente novamente.",
   signInTitle: "Entre para cunhar",
-  signInMessage: () => "Entre na sua conta para cunhar TTTI-T.",
+  signInMessage: () => "Entre na sua conta para cunhar TTI.",
   notCompletedTitle: "Compra não concluída",
   failedTitle: "A compra falhou",
 };

@@ -30,7 +30,7 @@ export function AuctionEmpty({ view }: { view: AuctionView }) {
         <span className="text-muted-foreground">{t.nextLot}: </span>
         {view.pendingLotE8s > 0n ? (
           <span className="font-mono tabular-nums">
-            {formatTttiE8(view.pendingLotE8s, lang)} TTTI-T
+            {formatTttiE8(view.pendingLotE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={view.pendingLotE8s}
@@ -46,7 +46,7 @@ export function AuctionEmpty({ view }: { view: AuctionView }) {
         <p className="text-sm" data-ocid="auction.next_lot_remainder">
           <span className="text-muted-foreground">{t.lotRemainderLabel}: </span>
           <span className="font-mono tabular-nums">
-            {formatTttiE8(view.pendingRemainderE8s, lang)} TTTI-T
+            {formatTttiE8(view.pendingRemainderE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={view.pendingRemainderE8s}

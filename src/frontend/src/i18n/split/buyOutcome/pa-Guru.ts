@@ -10,14 +10,13 @@ const paGuru: typeof en = {
     `ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ — ਤੁਹਾਡਾ ${symbol} ${fee} ਫੀਸ ਘਟਾ ਕੇ ਵਾਪਸ ਕਰ ਦਿੱਤਾ ਗਿਆ`,
   refundFailed: "ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ ਅਤੇ ਆਟੋਮੈਟਿਕ ਰਿਫੰਡ ਵੀ ਅਸਫਲ ਰਿਹਾ",
   refundedMessage: () =>
-    "TTTI-T ਦੀ ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ; ਭੁਗਤਾਨ ledger ਫੀਸ ਘਟਾ ਕੇ ਵਾਪਸ ਕਰ ਦਿੱਤਾ ਗਿਆ।",
+    "TTI ਦੀ ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ; ਭੁਗਤਾਨ ledger ਫੀਸ ਘਟਾ ਕੇ ਵਾਪਸ ਕਰ ਦਿੱਤਾ ਗਿਆ।",
   refundFailedMessage: () =>
-    "TTTI-T ਦੀ ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ ਅਤੇ ਰਿਫੰਡ ਵੀ ਅਸਫਲ ਰਿਹਾ; ਇਸ ਖਰੀਦ ਲਈ ਹੱਥੀਂ ਪੈਰਵੀ ਦੀ ਲੋੜ ਹੈ।",
+    "TTI ਦੀ ਡਿਲੀਵਰੀ ਅਸਫਲ ਰਹੀ ਅਤੇ ਰਿਫੰਡ ਵੀ ਅਸਫਲ ਰਿਹਾ; ਇਸ ਖਰੀਦ ਲਈ ਹੱਥੀਂ ਪੈਰਵੀ ਦੀ ਲੋੜ ਹੈ।",
   salesPausedTitle: "ਵਿਕਰੀ ਰੋਕੀ ਗਈ ਹੈ",
   salesPausedMessage: () => "ਖਰੀਦਾਂ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਬੰਦ ਹਨ।",
   saleCompleteTitle: "ਵਿਕਰੀ ਪੂਰੀ ਹੋਈ",
-  saleCompleteMessage: () =>
-    "TTTI-T ਦੀ ਵਿਕਰੀ ਪੂਰੀ ਹੋਈ: ਵੇਚਣ ਲਈ ਕੋਈ TTTI-T ਬਾਕੀ ਨਹੀਂ ਹੈ।",
+  saleCompleteMessage: () => "TTI ਦੀ ਵਿਕਰੀ ਪੂਰੀ ਹੋਈ: ਵੇਚਣ ਲਈ ਕੋਈ TTI ਬਾਕੀ ਨਹੀਂ ਹੈ।",
   belowMinimumTitle: "ਘੱਟੋ-ਘੱਟ ਖਰੀਦ ਤੋਂ ਘੱਟ",
   belowMinimumMessage: (
     minimum: string,
@@ -70,7 +69,7 @@ const paGuru: typeof en = {
   ledgerErrorMessage: () =>
     "ledger ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਹੋ ਸਕੀ ਜਾਂ ਕਾਰਵਾਈ ਅਸਫਲ ਰਹੀ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   signInTitle: "ਮਿੰਟ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ",
-  signInMessage: () => "TTTI-T ਮਿੰਟ ਕਰਨ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਸਾਈਨ ਇਨ ਕਰੋ।",
+  signInMessage: () => "TTI ਮਿੰਟ ਕਰਨ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਸਾਈਨ ਇਨ ਕਰੋ।",
   notCompletedTitle: "ਖਰੀਦ ਪੂਰੀ ਨਹੀਂ ਹੋਈ",
   failedTitle: "ਖਰੀਦ ਅਸਫਲ ਰਹੀ",
 };

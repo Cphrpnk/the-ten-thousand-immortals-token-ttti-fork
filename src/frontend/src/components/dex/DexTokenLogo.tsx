@@ -3,7 +3,7 @@ import { PAY_TOKENS, PAY_TOKEN_ORDER } from "../../lib/token";
 import { PaymentTokenLogo } from "../../lib/tokenLogos";
 import { FlatTokenIcon } from "../FlatTokenIcon";
 
-/** Round logo of a pool token: TTTI-T emblem, payment token logo or initial. */
+/** Round logo of a pool token: TTI emblem, payment token logo or initial. */
 export function DexTokenLogo({ token }: { token: PoolTokenView }) {
   if (token.isTttiT) {
     return <FlatTokenIcon alt="" className="h-7 w-7" />;

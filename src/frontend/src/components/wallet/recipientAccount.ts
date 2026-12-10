@@ -86,7 +86,7 @@ export function resolveRecipient(
 
 const DEX_SYMBOLS: Record<DexToken, string> = {
   [DexToken.icp]: "ICP",
-  [DexToken.tttiT]: "TTTI-T",
+  [DexToken.tttiT]: "TTI",
   [DexToken.ckbtc]: "ckBTC",
   [DexToken.cketh]: "ckETH",
   [DexToken.ckusdc]: "ckUSDC",

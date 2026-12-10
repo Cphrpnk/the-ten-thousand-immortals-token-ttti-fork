@@ -8,9 +8,9 @@ const paGuru: typeof en = {
   icpTitle: "ਭੁਗਤਾਨ ਕਰੋ",
   icpText:
     "ICP, ckBTC, ckETH, ckUSDC ਜਾਂ ckUSDT ਵਿੱਚ, ਜਾਂ BTC ਜਾਂ Ethereum ਜਮ੍ਹਾਂ ਰਾਹੀਂ, 1 USD ਤੋਂ ਭੁਗਤਾਨ ਕਰੋ।",
-  buyTitle: "TTTI-T ਮਿੰਟ ਕਰੋ",
+  buyTitle: "TTI ਮਿੰਟ ਕਰੋ",
   buyText:
-    "ਇੱਕ ਬਟਨ: ਪ੍ਰਤੀ TTTI-T 10,000 USD ਰਿਜ਼ਰਵ ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਇੱਕ ਹਿੱਸਾ ਬਾਜ਼ਾਰ ਵਿੱਚ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ TTTI-T ਪਹੁੰਚ ਜਾਂਦੇ ਹਨ।",
+    "ਇੱਕ ਬਟਨ: ਪ੍ਰਤੀ TTI 10,000 USD ਰਿਜ਼ਰਵ ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਇੱਕ ਹਿੱਸਾ ਬਾਜ਼ਾਰ ਵਿੱਚ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ TTI ਪਹੁੰਚ ਜਾਂਦੇ ਹਨ।",
 };
 
 export default paGuru;

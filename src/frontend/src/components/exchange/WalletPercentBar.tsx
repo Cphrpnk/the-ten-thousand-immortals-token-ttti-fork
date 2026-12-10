@@ -62,7 +62,7 @@ export interface PercentBarProps {
   formatAmount?: (amount: bigint) => string;
   /** Token of the amount, for the discreet USD equivalent of the summary. */
   fiatToken?: FiatToken | null;
-  /** Optional quote for an amount (e.g. TTTI-T received); null without a rate. */
+  /** Optional quote for an amount (e.g. TTI received); null without a rate. */
   quote?: (amount: bigint) => bigint | null;
   /** Quote display; defaults to formatAmount. */
   formatQuote?: (value: bigint) => string;
@@ -269,12 +269,12 @@ interface WalletPercentBarProps {
   /** Current pay amount, used to place the thumb when no percentage is set. */
   currentAmount: bigint;
   disabled: boolean;
-  /** TTTI-T received (rounded down) for a pay amount; null without a rate. */
+  /** TTI received (rounded down) for a pay amount; null without a rate. */
   quote: (amount: bigint) => bigint | null;
   onSelect: (percent: number) => void;
 }
 
-/** Mint page bar: pay token, 2 ledger fees (approve + transfer_from), TTTI-T quote. */
+/** Mint page bar: pay token, 2 ledger fees (approve + transfer_from), TTI quote. */
 export function WalletPercentBar({
   token,
   balance,

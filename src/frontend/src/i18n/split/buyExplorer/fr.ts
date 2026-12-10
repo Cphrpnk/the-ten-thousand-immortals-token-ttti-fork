@@ -6,7 +6,7 @@ const fr: typeof en = {
   btcTransaction: "Transaction Bitcoin",
   btcTransactions: "Transactions Bitcoin",
   ckbtcMintBlock: "Bloc de mint ckBTC",
-  tttiMintBlock: "Bloc de mint TTTI-T",
+  tttiMintBlock: "Bloc de mint TTI",
   viewOnIcpDashboard: "Voir sur l'ICP Dashboard",
   viewBlockInHistory: "Voir le bloc dans l'historique",
   trackOnMempool: "Suivre en direct sur mempool.space",

@@ -243,7 +243,7 @@ function reviewFields(t: TransferReview): Field[] {
           ? toHex(t.destination.subaccount) || "Default"
           : "—",
       },
-      { label: "TTTI-T pull block", value: t.block?.toString() ?? "—" },
+      { label: "TTI pull block", value: t.block?.toString() ?? "—" },
       { label: "Sends", value: t.sends.toString() },
       { label: "Last error", value: t.lastError ?? "—" },
       { label: "Outcome", value: outcomeText(t.outcome) },

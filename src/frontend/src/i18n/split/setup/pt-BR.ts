@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const ptBR: typeof en = {
-  buyTtti: "Cunhar TTTI-T",
+  buyTtti: "Cunhar TTI",
   flowDescription: "Três passos rápidos antes da sua primeira cunhagem.",
   back: "Voltar",
   skip: "Pular",
@@ -35,7 +35,7 @@ const ptBR: typeof en = {
   acceptedTokensAria: "Tokens de pagamento aceitos",
   pickTokenTitle: "Qual token você tem?",
   signInEyebrow: "Junte-se às fileiras",
-  signInTitle: "Entre para cunhar TTTI-T",
+  signInTitle: "Entre para cunhar TTI",
   signInDescription:
     "Sua carteira assina cada transferência. O app nunca guarda suas chaves.",
   iiPending: "Aguardando o Internet Identity…",

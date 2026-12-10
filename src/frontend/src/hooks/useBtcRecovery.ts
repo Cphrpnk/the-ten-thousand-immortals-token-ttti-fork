@@ -18,7 +18,7 @@ export interface FinishBtcMintInput {
   refund: boolean;
 }
 
-/** Finish the TTTI-T mint of a ckBTC deposit, or refund the ckBTC to the buyer. */
+/** Finish the TTI mint of a ckBTC deposit, or refund the ckBTC to the buyer. */
 export function useFinishBtcMint() {
   const { actor } = useActor();
   const queryClient = useQueryClient();

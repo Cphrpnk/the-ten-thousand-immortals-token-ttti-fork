@@ -98,7 +98,7 @@ function useFaqs(): { id: string; question: string; answer: ReactNode }[] {
       question: t.supplyQ,
       answer: (
         <>
-          {t.supplyIntro} {cap.ttti} {cap.tttiT}
+          {t.supplyIntro} {cap.ttti}
         </>
       ),
     },

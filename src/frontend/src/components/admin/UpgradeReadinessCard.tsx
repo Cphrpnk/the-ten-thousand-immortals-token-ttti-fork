@@ -157,7 +157,7 @@ function DexRows() {
 }
 
 function reconciliationText(r: ReservedReconciliation): string {
-  return `${formatTtti(r.previousReserved)} TTTI-T on ${formatTimestamp(r.reconciledAt)}`;
+  return `${formatTtti(r.previousReserved)} TTI on ${formatTimestamp(r.reconciledAt)}`;
 }
 
 /** Admin checklist before an upgrade, with the reserved reconciliation. */
@@ -354,8 +354,8 @@ export function UpgradeReadinessCard() {
                     >
                       #{t.n.toString()} · {memoText(t.memo)} ·{" "}
                       {formatPayAmount(t.amount, t.token)} · reserved{" "}
-                      {formatTtti(t.reserved)} TTTI-T · buyer {t.buyer.toText()}{" "}
-                      · created_at_time {t.created_at_time.toString()}
+                      {formatTtti(t.reserved)} TTI · buyer {t.buyer.toText()} ·
+                      created_at_time {t.created_at_time.toString()}
                     </li>
                   ))}
                 </ul>
@@ -366,7 +366,7 @@ export function UpgradeReadinessCard() {
                 className="font-mono"
                 data-ocid="admin.upgrade_readiness.reserved"
               >
-                {formatTtti(data.reserved)} TTTI-T
+                {formatTtti(data.reserved)} TTI
               </span>
             </Row>
             <Row label="Last reconciliation">

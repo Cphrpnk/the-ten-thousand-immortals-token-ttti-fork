@@ -7,7 +7,7 @@ const en = {
   statusRemoved: "Removed",
   newPairBadge: "New pair",
   approvalNotRecommendation: "Approval of a pair is not a recommendation.",
-  tttiPair: "TTTI-T pair",
+  tttiPair: "TTI pair",
   utilityPair: "Utility pair",
   feeTier: "Fee tier",
   feeTierBps5: "0.05 %",
@@ -15,18 +15,18 @@ const en = {
   feeTierBps100: "1 %",
   poolSubaccount: "Pool subaccount",
   minimumLocked: "Minimum locked liquidity",
-  minimumTttiSide: (amount: string) => `${amount} TTTI-T on the TTTI-T side`,
+  minimumTttiSide: (amount: string) => `${amount} TTI on the TTI side`,
   minimumPerToken: "Minimum per token, set by the admin",
   minimumNotSet: "Not set yet",
   firstDepositRule: "The first deposit of an empty pool has no minimum.",
   launchDepthRule: (amount: string) =>
-    `Swaps open when a TTTI-T pair holds ${amount} USD of TTTI-T in the pool (its TTTI-T side at the pool price, equal to its other side at the oracle rate), or when a utility pair reaches ${amount} USD of depth (both sides added at the hourly rates). Below this threshold the pool stays filling: creating the pool, depositing, adding liquidity, buying and minting remain open; only swaps are closed.`,
+    `Swaps open when a TTI pair holds ${amount} USD of TTI in the pool (its TTI side at the pool price, equal to its other side at the oracle rate), or when a utility pair reaches ${amount} USD of depth (both sides added at the hourly rates). Below this threshold the pool stays filling: creating the pool, depositing, adding liquidity, buying and minting remain open; only swaps are closed.`,
   lockedSharesRule:
     "The minimum locked shares, computed as √(A×B) at the first deposit, belong to the contract forever.",
   removedNotice:
     "This pair has been removed. All positions were liquidated. Swaps and additions are closed.",
   protocolStatement:
-    "The protocol never places a price-linked order and creates no TTTI-T for pools. Permanent liquidity is depth management: a mechanical, public rebalancing of the protocol share, never conditioned on price. The protocol share of swap fees goes two thirds to the creator and one third to permanent liquidity, which nobody can withdraw.",
+    "The protocol never places a price-linked order and creates no TTI for pools. Permanent liquidity is depth management: a mechanical, public rebalancing of the protocol share, never conditioned on price. The protocol share of swap fees goes two thirds to the creator and one third to permanent liquidity, which nobody can withdraw.",
   loading: "Loading pools…",
   loadError: "The pools could not be loaded.",
   requestTitle: "Request a pair",
@@ -41,7 +41,7 @@ const en = {
   depositApproval: (amount: string, margin: string) =>
     `Before the request, you approve up to ${amount} to the contract: the deposit, a ${margin} margin for rate changes, and the ledger fee. Only the exact deposit is taken. The approval expires after 15 minutes.`,
   depositRule: (usd: string, ttti: string) =>
-    `The deposit is about ${usd}, the equivalent of ${ttti} TTTI-T at the mint price, at the current hourly rates. If the request is approved, it is returned in the paid token. If it is refused, it is kept and joins the permanent liquidity reserve.`,
+    `The deposit is about ${usd}, the equivalent of ${ttti} TTI at the mint price, at the current hourly rates. If the request is approved, it is returned in the paid token. If it is refused, it is kept and joins the permanent liquidity reserve.`,
   payToken: "Deposit token",
   depositRateUnavailable: (symbol: string) =>
     `The ${symbol} rate is unavailable, so the deposit cannot be calculated.`,
@@ -161,7 +161,7 @@ const en = {
   payoutNotCoveredNote:
     "Before each payout, the real balance of the paying account is checked. If it does not cover the payout, nothing is sent: the funds stay in the internal balance and the payout is retried later.",
   privacyPositions:
-    "Liquidity positions are public and linked to your identifier on TTTI.",
+    "Liquidity positions are public and linked to your identifier on TTI.",
   privacyDeposit: "Your deposit stays visible on the chain.",
   // DEX lot 3: filling gauge, liquidity positions, swaps.
   // Amounts, USD values, percentages and dates are passed formatted.
@@ -339,11 +339,11 @@ const en = {
   errDeadlineTooFar: (date: string) =>
     `The deadline is too far; the latest accepted is ${date}.`,
   errCall: (detail: string) => `The call failed: ${detail}`,
-  // DEX lot 4: ICP bonus (DL) of locked TTTI-T-pair positions, protocol liquidity.
+  // DEX lot 4: ICP bonus (DL) of locked TTI-pair positions, protocol liquidity.
   // Amounts, percentages and dates are passed formatted. Observed amounts only.
   bonusTitle: "ICP bonus for locked positions",
   bonusScope:
-    "ICP bonuses already earned by locked positions in TTTI-T pairs remain claimable. Swap fees add no new bonus.",
+    "ICP bonuses already earned by locked positions in TTI pairs remain claimable. Swap fees add no new bonus.",
   bonusWeightRule:
     "Weight of a position = value in ICP × remaining lock time ÷ 5 years.",
   bonusObservedNote:
@@ -353,7 +353,7 @@ const en = {
   bonusLoadError: "The bonus could not be loaded.",
   bonusClaimable: (amount: string) => `Claimable: ${amount}`,
   bonusClaimedTotal: (amount: string) => `Claimed in total: ${amount}`,
-  bonusNoPositions: "No locked position in a TTTI-T pair.",
+  bonusNoPositions: "No locked position in a TTI pair.",
   bonusColPosition: "Position",
   bonusColValueIcp: "Value in ICP",
   bonusColRemainingLock: "Remaining lock",
@@ -432,15 +432,15 @@ const en = {
   depthLabel: "Depth",
   depthValue: (usd: string) => `${usd} USD`,
   depthBasisTwice:
-    "Twice the USD value of the non-TTTI-T side, at the pool price.",
+    "Twice the USD value of the non-TTI side, at the pool price.",
   depthBasisSum:
     "Sum of both sides in USD, at the pool price and the hourly rates.",
   depthUnavailable: "Depth momentarily unavailable: a USD rate is missing.",
   depthMissingRate: (tokens: string) => `Missing rate: ${tokens}.`,
   thresholdLabel: "Swap threshold",
-  thresholdValueTtti: (usd: string) => `${usd} USD of TTTI-T in the pool`,
+  thresholdValueTtti: (usd: string) => `${usd} USD of TTI in the pool`,
   thresholdProgressTtti: (measured: string, threshold: string) =>
-    `${measured} USD of TTTI-T / ${threshold} USD of TTTI-T in the pool`,
+    `${measured} USD of TTI / ${threshold} USD of TTI in the pool`,
   thresholdValueDepth: (usd: string) => `${usd} USD of depth`,
   thresholdRule: (usd: string) =>
     `Swaps are open while the depth is at or above ${usd} USD and the USD rates are available. The threshold applies only to swaps and is checked at every call.`,
@@ -501,7 +501,7 @@ const en = {
   referenceTitle: "Reference price",
   referenceIntro: (tolerance: string) =>
     `The first deposit of an empty pool must be within ${tolerance} % of the reference price.`,
-  referenceTttiPrice: (price: string) => `TTTI-T reference price: ${price} USD`,
+  referenceTttiPrice: (price: string) => `TTI reference price: ${price} USD`,
   referenceExpected: (expected: string) => `Expected ratio: ${expected}`,
   referenceSourcesTitle: "Sources",
   referenceColSource: "Source",
@@ -590,7 +590,7 @@ const en = {
   depthBarOpen: "Open: the swap threshold is reached",
   depthBarClosed: "Closed: below the swap threshold",
   depthBarAriaLabel: (pair: string) =>
-    `TTTI-T amount of the ${pair} pool toward the swap threshold`,
+    `TTI amount of the ${pair} pool toward the swap threshold`,
   depthBarAriaLabelDepth: (pair: string) =>
     `USD of depth of the ${pair} pool toward the swap threshold`,
   countdownLabel: "Time remaining",
@@ -644,7 +644,7 @@ const en = {
   positionFreeAfter: "Free after relay or term",
   guaranteedDepthLabel: "Guaranteed depth",
   guaranteedDepthHint: "Locked positions plus permanent liquidity.",
-  consolidatedTitle: "Consolidated TTTI-T price",
+  consolidatedTitle: "Consolidated TTI price",
   consolidatedUsd: (price: string) => `${price} USD`,
   consolidatedCurrent: "Price",
   consolidatedHourly: "Hourly average",
@@ -653,13 +653,13 @@ const en = {
   consolidatedNotAvailable: "Not available",
   consolidatedComputedLabel: "Computed",
   consolidatedSource: (symbol: string, price: string, weight: string) =>
-    `TTTI-T/${symbol}: ${price} USD · weight ${weight}`,
+    `TTI/${symbol}: ${price} USD · weight ${weight}`,
   consolidatedNote:
     "Weighted by pool depth and converted to USD at the current hourly rates.",
   consolidatedUnavailableNoRate:
     "The consolidated price is unavailable: no valid hourly rate.",
   consolidatedUnavailableNoPool:
-    "The consolidated price is unavailable: no TTTI-T pool is open for swaps.",
+    "The consolidated price is unavailable: no TTI pool is open for swaps.",
   consolidatedLoadError: "The consolidated price could not be loaded.",
   spreadLabel: "Spread vs other open pools",
   spreadNoIndependentReference: "No independent reference",
@@ -676,7 +676,7 @@ const en = {
   spreadAlertPrices: (poolPrice: string, consolidated: string) =>
     `Pool price ${poolPrice} USD · price of the other open pools ${consolidated} USD`,
   referenceConsolidatedPrice: (price: string) =>
-    `TTTI-T consolidated price: ${price} USD`,
+    `TTI consolidated price: ${price} USD`,
   guaranteedDepthReserves: (amount0: string, amount1: string) =>
     `Guaranteed reserves: ${amount0} and ${amount1}`,
   relayTitle: "Relay of commitments",
@@ -720,9 +720,9 @@ const en = {
   feeSplitRouterNote: "The 0.1 % ICPSwap router fee follows the same split.",
   feeSplitMintNote:
     "The 1 % mint fee fills the cycles reserve first, up to one year of measured consumption. The remainder goes to the creator.",
-  transferFeeFixedTitle: "TTTI-T transfer fee",
+  transferFeeFixedTitle: "TTI transfer fee",
   transferFeeFixed:
-    "The TTTI-T transfer fee is fixed at 0.000001 TTTI-T and is paid to the creator.",
+    "The TTI transfer fee is fixed at 0.000001 TTI and is paid to the creator.",
   boardTitle: "Public board",
   boardIntro:
     "Figures read from the contract: cycles reserve, permanent liquidity and creator holdings.",
@@ -751,7 +751,7 @@ const en = {
   boardTopUpError: (detail: string) => `The top-up failed: ${detail}`,
   boardPermanentTitle: "Permanent liquidity",
   boardPermanentIntro:
-    "Locked pool shares that nobody can withdraw. They are added to the least liquid TTTI-T pool and recorded in a public journal.",
+    "Locked pool shares that nobody can withdraw. They are added to the least liquid TTI pool and recorded in a public journal.",
   boardPermanentNone: "No permanent liquidity yet.",
   boardPermanentPoolShares: (shares: string, pct: string) =>
     `${shares} permanent shares (${pct} % of the pool)`,
@@ -788,7 +788,7 @@ const en = {
   permKindFailedHint: "The step failed and stays in the journal.",
   boardCreatorTitle: "Creator holdings",
   boardCreatorIntro:
-    "Amounts held by the contract for the creator, per token, with the fees received in TTTI-T.",
+    "Amounts held by the contract for the creator, per token, with the fees received in TTI.",
   boardCreatorNone: "No creator holding yet.",
   boardCreatorHeld: "Held",
   boardCreatorPaid: "Paid out",
@@ -798,9 +798,9 @@ const en = {
   boardCreatorRouterShare: "Router fee share",
   boardCreatorTransferFee: "Transfer fees",
   boardCreatorTransferFeesTttiT: (amount: string) =>
-    `Transfer fees received in TTTI-T: ${amount}`,
+    `Transfer fees received in TTI: ${amount}`,
   boardCreatorCollector: (amount: string) =>
-    `Fee account balance in TTTI-T: ${amount}`,
+    `Fee account balance in TTI: ${amount}`,
   boardCreatorLastCredit: (date: string) => `Last credit: ${date}`,
 };
 export default en;

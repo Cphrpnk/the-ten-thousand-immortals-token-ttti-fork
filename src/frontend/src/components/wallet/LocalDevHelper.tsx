@@ -2,6 +2,7 @@ import type { Principal } from "@icp-sdk/core/principal";
 import { Check, Copy, RefreshCw, Terminal, Wrench } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useInternetIdentity } from "../../hooks/useInternetIdentity";
 import {
   useV24Config,
   useV24EscrowBalances,
@@ -75,6 +76,8 @@ function phaseName(phase: Record<string, null> | undefined): string {
 export function LocalDevHelper({ owner }: { owner: Principal | undefined }) {
   const { lang } = useLanguage();
   const config = useV24Config();
+  const { loginLocalDev, clear, canUseLocalDevLogin, isAuthenticated } =
+    useInternetIdentity();
   const healthQuery = useV24Health();
   const valuationQuery = useV24Valuation();
   const escrowQuery = useV24EscrowBalances(owner);
@@ -105,7 +108,7 @@ export function LocalDevHelper({ owner }: { owner: Principal | undefined }) {
       };
       return {
         label: `Register ${meta.symbol} (${ledgerId})`,
-        command: `icp canister call ${config.canisters["dex-core"] ?? "dex-core"} register_core_asset '(${kindMap[m.assetKey]}, principal "${ledgerId}", ${meta.decimals}:nat8, true)'`,
+        command: `icp canister call ${config.canisters["dex-core"] ?? "dex-core"} register_core_asset '(record { asset = ${kindMap[m.assetKey]}; ledger = principal "${ledgerId}"; decimals = ${meta.decimals} : nat8; transfer_fee = ${meta.defaultFee.toString()} : nat; enabled = true })'`,
       };
     })
     .filter((x): x is { label: string; command: string } => x !== null);
@@ -132,26 +135,52 @@ export function LocalDevHelper({ owner }: { owner: Principal | undefined }) {
             faucet / governance commands.
           </CardDescription>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => {
-            void healthQuery.refetch();
-            void valuationQuery.refetch();
-          }}
-          disabled={healthQuery.isFetching || valuationQuery.isFetching}
-          aria-label="Refresh local diagnostics"
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${
-              healthQuery.isFetching || valuationQuery.isFetching
-                ? "animate-spin"
-                : ""
-            }`}
-          />
-        </Button>
+        <div className="flex items-center gap-2">
+          {canUseLocalDevLogin && !isAuthenticated && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={loginLocalDev}
+              data-ocid="wallet.local_dev_login_button"
+            >
+              Sign in as Local Dev Wallet
+            </Button>
+          )}
+          {canUseLocalDevLogin && isAuthenticated && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-8 text-xs"
+              onClick={clear}
+              data-ocid="wallet.local_dev_logout_button"
+            >
+              Sign out Dev Wallet
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => {
+              void healthQuery.refetch();
+              void valuationQuery.refetch();
+            }}
+            disabled={healthQuery.isFetching || valuationQuery.isFetching}
+            aria-label="Refresh local diagnostics"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${
+                healthQuery.isFetching || valuationQuery.isFetching
+                  ? "animate-spin"
+                  : ""
+              }`}
+            />
+          </Button>
+        </div>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5 text-xs">
@@ -282,8 +311,8 @@ export function LocalDevHelper({ owner }: { owner: Principal | undefined }) {
             )}
             {config.canisters["dex-core"] && (
               <CopyCommand
-                label="Sync XRC prices into dex-core"
-                command={`icp canister call ${config.canisters["dex-core"]} sync_xrc_prices '()'`}
+                label="Refresh XRC prices in dex-core"
+                command={`icp canister call ${config.canisters["dex-core"]} refresh_xrc_now '()'`}
               />
             )}
           </div>

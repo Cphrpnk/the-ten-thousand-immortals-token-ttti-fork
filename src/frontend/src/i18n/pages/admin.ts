@@ -5,7 +5,7 @@
 export const RESERVE_ADMIN_TEXT = {
   title: "Reserve",
   intro:
-    "The Guarantee reserve backing the redemption of TTTI-T, held in the contract's custody account per token.",
+    "The Guarantee reserve backing the redemption of TTI, held in the contract's custody account per token.",
 
   gapTitle: "Reserve gap",
   gapDescription:
@@ -23,9 +23,9 @@ export const RESERVE_ADMIN_TEXT = {
 
   coverageTitle: "Coverage index",
   coverageDescription:
-    "Book value of the reserve at the average entry rate of each token, divided by 10,000 USD × the TTTI-T in circulation outside the contract. The average entry rate is never used to pay or value a redemption.",
+    "Book value of the reserve at the average entry rate of each token, divided by 10,000 USD × the TTI in circulation outside the contract. The average entry rate is never used to pay or value a redemption.",
   coverageIndexLabel: "Coverage index",
-  coverageNone: "No TTTI-T in circulation outside the contract",
+  coverageNone: "No TTI in circulation outside the contract",
   bookValueLabel: "Book value at entry rates (USD)",
   marketValueLabel: "Market value at current rates (USD)",
   coverageShortfallLabel: "Coverage shortfall (USD)",
@@ -69,7 +69,7 @@ export const RESERVE_ADMIN_TEXT = {
   noteNoBlock:
     "A reserve gap no longer blocks the mint or the DEX. Minting keeps feeding the reserve.",
   noteMintFeeds:
-    "Every mint adds to the reserve, so the gap closes as TTTI-T is minted.",
+    "Every mint adds to the reserve, so the gap closes as TTI is minted.",
 
   loading: "Loading the reserve…",
   error: "The reserve could not be loaded.",
@@ -130,7 +130,7 @@ export const RESERVE_TOP_UP_TEXT = {
   confirmValue: (usd: string) => `Value: ${usd}.`,
   warningTitle: "Warning",
   warningIrreversible:
-    "A top-up cannot be withdrawn: the funds stay in the Guarantee reserve and back the redemption of TTTI-T.",
+    "A top-up cannot be withdrawn: the funds stay in the Guarantee reserve and back the redemption of TTI.",
   warningFee: "The ledger fee is paid by your wallet on top of the amount.",
   confirmButton: "Sign and fill reserve",
   cancelButton: "Cancel",
@@ -169,14 +169,14 @@ export const RESERVE_TOP_UP_TEXT = {
 export const CREATOR_PAYOUT_TEXT = {
   title: "Creator holdings",
   description:
-    "Fees held by the contract for the creator, per token. 'Pay out' sends the held amount to the token's receiving wallet; TTTI-T uses the ICP receiving wallet.",
+    "Fees held by the contract for the creator, per token. 'Pay out' sends the held amount to the token's receiving wallet; TTI uses the ICP receiving wallet.",
   heldLabel: "Held",
   heldAmount: (amount: string) => `Held: ${amount}`,
   payButton: "Pay out",
   payingButton: "Paying out…",
   noWallet: "No receiving wallet configured",
   walletLabel: "Receiving wallet",
-  walletIcpNote: "TTTI-T uses the ICP receiving wallet.",
+  walletIcpNote: "TTI uses the ICP receiving wallet.",
   loading: "Loading the creator holdings…",
   rowLoading: "Loading…",
   loadFailed: "The creator holdings could not be loaded.",
@@ -185,7 +185,7 @@ export const CREATOR_PAYOUT_TEXT = {
   disabledNoWallet:
     "Pay out unavailable: no receiving wallet is set for this token.",
   disabledNoWalletTttiT:
-    "Pay out unavailable: no ICP receiving wallet is set (TTTI-T uses the ICP wallet).",
+    "Pay out unavailable: no ICP receiving wallet is set (TTI uses the ICP wallet).",
   disabledNothingHeld: "Pay out unavailable: nothing is held for this token.",
   disabledLoading:
     "Pay out unavailable while the holdings and receiving wallets load.",

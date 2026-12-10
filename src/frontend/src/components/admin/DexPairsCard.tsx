@@ -106,7 +106,7 @@ function approveErrorText(e: ApprovePairError): string {
     case "minimumsRequired":
       return "Enter both minimums before approving a utility pair.";
     case "minimumsNotAllowed":
-      return "Minimums are fixed for TTTI-T pairs and cannot be entered.";
+      return "Minimums are fixed for TTI pairs and cannot be entered.";
     case "invalidMinimums":
       return "Both minimums must be greater than 0.";
     case "pairExists":
@@ -274,12 +274,12 @@ function amountText(value: bigint, token: PoolTokenView): string {
 const usd = (e8: bigint) =>
   (Number(e8) / 1e8).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-/** Filling gauge in English: "7 / 10 USD of TTTI-T in the pool — 3 USD remaining until swaps open". */
+/** Filling gauge in English: "7 / 10 USD of TTI in the pool — 3 USD remaining until swaps open". */
 function gaugeText(pool: PoolView): string {
   const g = pool.gauge;
   const measure =
     pool.thresholdBasis === ThresholdBasis.tttiSideAtPoolPrice
-      ? "USD of TTTI-T in the pool"
+      ? "USD of TTI in the pool"
       : "USD of depth";
   if (!g.valueAvailable || g.currentUsdE8 === undefined) {
     const missing = [
@@ -401,7 +401,7 @@ function RequestItem({
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-display text-base">{pair}</span>
         <Badge variant="secondary">
-          {isUtility ? "Utility pair" : "TTTI-T pair"}
+          {isUtility ? "Utility pair" : "TTI pair"}
         </Badge>
         <Badge variant="outline">{formatBps(request.feeBps)} fee tier</Badge>
         <span className="text-xs text-muted-foreground">
@@ -672,7 +672,7 @@ function PoolItem({
         )}
         <span className="text-xs text-muted-foreground">
           #{pool.id.toString()} ·{" "}
-          {pool.kind === PoolKind.utilityPair ? "Utility" : "TTTI-T"}
+          {pool.kind === PoolKind.utilityPair ? "Utility" : "TTI"}
         </span>
       </div>
       <p className="text-xs text-muted-foreground">

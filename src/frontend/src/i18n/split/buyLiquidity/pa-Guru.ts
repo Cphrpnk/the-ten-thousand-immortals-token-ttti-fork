@@ -2,22 +2,21 @@ import type en from "./en";
 
 const paGuru: typeof en = {
   priceStatement:
-    "ਕੀਮਤ: ਪ੍ਰਤੀ TTTI-T 10,000 USD, ਗਾਰੰਟੀ ਦੇ ਬਦਲੇ ਕਿਸੇ ਵੀ ਸਮੇਂ ਵੱਧ ਤੋਂ ਵੱਧ 10,000 USD ਵਿੱਚ ਸੌਂਪਿਆ ਜਾ ਸਕਦਾ ਹੈ (10,000 USD ਅਤੇ ਰਿਜ਼ਰਵ ਵਿੱਚ ਇਸਦੇ ਹਿੱਸੇ ਵਿੱਚੋਂ ਜੋ ਵੀ ਘੱਟ ਹੋਵੇ)। q TTTI-T ਲਈ ਅਦਾ ਕਰਨ ਵਾਲੀ ਰਕਮ (10,000 USD + ਤੁਹਾਡੀ ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ) × q ÷ 0.99 ਹੈ, ICP, ckBTC, ckETH, ckUSDC ਜਾਂ ckUSDT ਵਿੱਚ। ਘੱਟੋ-ਘੱਟ: 0.0001 TTTI-T।",
+    "ਕੀਮਤ: ਪ੍ਰਤੀ TTI 10,000 USD, ਗਾਰੰਟੀ ਦੇ ਬਦਲੇ ਕਿਸੇ ਵੀ ਸਮੇਂ ਵੱਧ ਤੋਂ ਵੱਧ 10,000 USD ਵਿੱਚ ਸੌਂਪਿਆ ਜਾ ਸਕਦਾ ਹੈ (10,000 USD ਅਤੇ ਰਿਜ਼ਰਵ ਵਿੱਚ ਇਸਦੇ ਹਿੱਸੇ ਵਿੱਚੋਂ ਜੋ ਵੀ ਘੱਟ ਹੋਵੇ)। q TTI ਲਈ ਅਦਾ ਕਰਨ ਵਾਲੀ ਰਕਮ (10,000 USD + ਤੁਹਾਡੀ ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ) × q ÷ 0.99 ਹੈ, ICP, ckBTC, ckETH, ckUSDC ਜਾਂ ckUSDT ਵਿੱਚ। ਘੱਟੋ-ਘੱਟ: 0.0001 TTI।",
   modeLegend: "ਰਕਮ ਦਰਜ ਕਰਨਾ",
-  modeTtti: "TTTI-T ਵਿੱਚ ਰਕਮ",
+  modeTtti: "TTI ਵਿੱਚ ਰਕਮ",
   modeUsd: "ਡਾਲਰਾਂ ਵਿੱਚ ਰਕਮ",
-  tttiLabel: "ਮਿੰਟ ਕਰਨ ਲਈ TTTI-T",
-  tttiHint: "ਘੱਟੋ-ਘੱਟ 0.0001 TTTI-T, 8 ਦਸ਼ਮਲਵ ਤੱਕ।",
+  tttiLabel: "ਮਿੰਟ ਕਰਨ ਲਈ TTI",
+  tttiHint: "ਘੱਟੋ-ਘੱਟ 0.0001 TTI, 8 ਦਸ਼ਮਲਵ ਤੱਕ।",
   usdLabel: "ਅਦਾ ਕਰਨ ਵਾਲੀ ਰਕਮ, ਡਾਲਰਾਂ ਵਿੱਚ",
-  usdHint:
-    "ਅਦਾਇਗੀ ਦਾ ਡਾਲਰ ਮੁੱਲ। TTTI-T ਦੀ ਮਾਤਰਾ 8 ਦਸ਼ਮਲਵ ਤੱਕ ਹੇਠਾਂ ਵੱਲ ਗੋਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
-  invalidTtti: "8 ਦਸ਼ਮਲਵ ਤੱਕ TTTI-T ਦੀ ਰਕਮ ਦਰਜ ਕਰੋ। ਬਿੰਦੂ ਜਾਂ ਕਾਮਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
+  usdHint: "ਅਦਾਇਗੀ ਦਾ ਡਾਲਰ ਮੁੱਲ। TTI ਦੀ ਮਾਤਰਾ 8 ਦਸ਼ਮਲਵ ਤੱਕ ਹੇਠਾਂ ਵੱਲ ਗੋਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।",
+  invalidTtti: "8 ਦਸ਼ਮਲਵ ਤੱਕ TTI ਦੀ ਰਕਮ ਦਰਜ ਕਰੋ। ਬਿੰਦੂ ਜਾਂ ਕਾਮਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
   invalidUsd:
     "0 ਤੋਂ ਵੱਡੀ ਅਤੇ 8 ਦਸ਼ਮਲਵ ਤੱਕ ਡਾਲਰ ਰਕਮ ਦਰਜ ਕਰੋ। ਬਿੰਦੂ ਜਾਂ ਕਾਮਾ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
   previewHeading: "ਝਲਕ",
   previewIdle: "ਝਲਕ ਦੇਖਣ ਲਈ ਰਕਮ ਦਰਜ ਕਰੋ।",
   previewLoading: "ਝਲਕ ਦੀ ਗਣਨਾ ਹੋ ਰਹੀ ਹੈ…",
-  rowMinted: "ਮਿੰਟ ਹੋਏ TTTI-T",
+  rowMinted: "ਮਿੰਟ ਹੋਏ TTI",
   rowPay: "ਤੁਸੀਂ ਅਦਾ ਕਰਦੇ ਹੋ",
   splitHeading: "ਅਦਾਇਗੀ ਦੀ ਵੰਡ",
   rowPosition: "ਲਿਕਵਿਡਿਟੀ ਪੋਜ਼ੀਸ਼ਨ",
@@ -25,12 +24,12 @@ const paGuru: typeof en = {
   rowFee: "ਫੀਸ: 1 %",
   rowPrice: "ਕੀਮਤ",
   priceValue:
-    "ਪ੍ਰਤੀ TTTI-T 10,000 USD, ਗਾਰੰਟੀ ਦੇ ਬਦਲੇ ਕਿਸੇ ਵੀ ਸਮੇਂ ਵੱਧ ਤੋਂ ਵੱਧ 10,000 USD ਵਿੱਚ ਸੌਂਪਿਆ ਜਾ ਸਕਦਾ ਹੈ (10,000 USD ਅਤੇ ਰਿਜ਼ਰਵ ਵਿੱਚ ਇਸਦੇ ਹਿੱਸੇ ਵਿੱਚੋਂ ਜੋ ਵੀ ਘੱਟ ਹੋਵੇ)",
+    "ਪ੍ਰਤੀ TTI 10,000 USD, ਗਾਰੰਟੀ ਦੇ ਬਦਲੇ ਕਿਸੇ ਵੀ ਸਮੇਂ ਵੱਧ ਤੋਂ ਵੱਧ 10,000 USD ਵਿੱਚ ਸੌਂਪਿਆ ਜਾ ਸਕਦਾ ਹੈ (10,000 USD ਅਤੇ ਰਿਜ਼ਰਵ ਵਿੱਚ ਇਸਦੇ ਹਿੱਸੇ ਵਿੱਚੋਂ ਜੋ ਵੀ ਘੱਟ ਹੋਵੇ)",
   rowLiquidity: "ਤੁਹਾਡੀ ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ",
   liquidityNote: "ਤੁਹਾਡੀ ਪੋਜ਼ੀਸ਼ਨ ਵਿੱਚ ਤੁਹਾਡੀ ਹੀ ਰਹਿੰਦੀ ਹੈ",
   holdingsHeading: "ਮਿੰਟ ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੇ ਕੋਲ",
   rowLocked: "ਲੌਕ ਕੀਤਾ ਹਿੱਸਾ",
-  rowHand: "ਹੱਥ ਵਿੱਚ TTTI-T",
+  rowHand: "ਹੱਥ ਵਿੱਚ TTI",
   lockedShareLabel: "ਲੌਕ ਹਿੱਸਾ m",
   lockedShareNote:
     "m ਪੋਜ਼ੀਸ਼ਨ ਦਾ ਉਹ ਹਿੱਸਾ ਹੈ ਜੋ 3 ਮਹੀਨੇ ਲਈ ਲੌਕ ਹੁੰਦਾ ਹੈ। ਇਹ ਅਦਾਇਗੀ ਦੇ ਸਮੇਂ ਲਿਆ ਜਾਂਦਾ ਹੈ: ਜੇ ਇਸ ਝਲਕ ਤੋਂ ਬਾਅਦ ਬਦਲੇ, ਤਾਂ ਅਦਾਇਗੀ ਦੇ ਸਮੇਂ ਦਾ ਮੁੱਲ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
@@ -39,11 +38,11 @@ const paGuru: typeof en = {
   choicePoolText: "ਬਾਕੀ ਤੁਹਾਡੀ ਪੋਜ਼ੀਸ਼ਨ ਦੇ ਪੂਲ ਵਿੱਚ ਬਿਨਾਂ ਲੌਕ ਦੇ ਪੈਂਦਾ ਹੈ।",
   choiceWalletTitle: "B · ਵਾਲਿਟ ਵਿੱਚ ਰੱਖੋ",
   choiceWalletText:
-    "ਬਾਕੀ TTTI-T ਵਜੋਂ ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ; ਸੰਬੰਧਿਤ ਲਿਕਵਿਡਿਟੀ ਅਦਾ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।",
+    "ਬਾਕੀ TTI ਵਜੋਂ ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ; ਸੰਬੰਧਿਤ ਲਿਕਵਿਡਿਟੀ ਅਦਾ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।",
   paymentRule:
     "ਅਦਾਇਗੀ: (10,000 USD + ਤੁਹਾਡੀ ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ) × q ÷ 0.99, ਉੱਪਰ ਵੱਲ ਗੋਲ। 10,000 USD × q ਗਾਰੰਟੀ ਰਿਜ਼ਰਵ ਵਿੱਚ ਜਾਂਦੇ ਹਨ ਅਤੇ ਅਦਾ ਕੀਤੀ ਰਕਮ ਦਾ 1 % ਸਿਰਜਣਹਾਰ ਨੂੰ ਜਾਂਦਾ ਹੈ। ਬਾਕੀ ਤੁਹਾਡੀ ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ ਹੈ, ਜੋ ਤੁਹਾਡੀ ਪੋਜ਼ੀਸ਼ਨ ਵਿੱਚ ਤੁਹਾਡੀ ਹੀ ਰਹਿੰਦੀ ਹੈ।",
   lockedRule:
-    "ਪੋਜ਼ੀਸ਼ਨ ਦਾ ਹਿੱਸਾ m 3 ਮਹੀਨੇ ਲਈ ਲੌਕ ਹੁੰਦਾ ਹੈ। ਬਾਕੀ (1 − m) ਤੁਹਾਡੀ ਚੋਣ ਅਨੁਸਾਰ ਚੱਲਦਾ ਹੈ: A ਇਸਨੂੰ ਬਿਨਾਂ ਲੌਕ ਦੇ ਪੂਲ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ; B ਸੰਬੰਧਿਤ TTTI-T ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਰੱਖਦਾ ਹੈ।",
+    "ਪੋਜ਼ੀਸ਼ਨ ਦਾ ਹਿੱਸਾ m 3 ਮਹੀਨੇ ਲਈ ਲੌਕ ਹੁੰਦਾ ਹੈ। ਬਾਕੀ (1 − m) ਤੁਹਾਡੀ ਚੋਣ ਅਨੁਸਾਰ ਚੱਲਦਾ ਹੈ: A ਇਸਨੂੰ ਬਿਨਾਂ ਲੌਕ ਦੇ ਪੂਲ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ; B ਸੰਬੰਧਿਤ TTI ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਰੱਖਦਾ ਹੈ।",
   rowDust: "ਗੋਲ ਕਰਨ ਤੋਂ ਬਚੀ ਰਕਮ",
   poolPriceHeading: "ਨਿਸ਼ਾਨਾ ਪੂਲ ਦੀ ਕੀਮਤ, zap ਤੋਂ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ",
   priceBefore: "ਪਹਿਲਾਂ",
@@ -51,13 +50,13 @@ const paGuru: typeof en = {
   emptyPool: "ਖਾਲੀ ਪੂਲ",
   consolidatedPriceHeading: "ਇਕਸਾਰ ਕੀਮਤ (ਹਵਾਲਾ)",
   consolidatedPriceNote:
-    "ਪ੍ਰਤੀ TTTI-T USD: ਨਿਸ਼ਾਨਾ ਪੂਲ ਤੋਂ ਬਿਨਾਂ ਹੋਰ ਖੁੱਲ੍ਹੇ ਪੂਲਾਂ ਦੀ ਕੀਮਤ, ਉਨ੍ਹਾਂ ਦੀ ਡੂੰਘਾਈ ਅਨੁਸਾਰ ਭਾਰਿਤ।",
-  poolPriceNote: "ਅਦਾ ਕੀਤੇ ਟੋਕਨ ਦੇ TTTI-T ਪੂਲ ਵਿੱਚ ਪ੍ਰਤੀ TTTI-T USD।",
+    "ਪ੍ਰਤੀ TTI USD: ਨਿਸ਼ਾਨਾ ਪੂਲ ਤੋਂ ਬਿਨਾਂ ਹੋਰ ਖੁੱਲ੍ਹੇ ਪੂਲਾਂ ਦੀ ਕੀਮਤ, ਉਨ੍ਹਾਂ ਦੀ ਡੂੰਘਾਈ ਅਨੁਸਾਰ ਭਾਰਿਤ।",
+  poolPriceNote: "ਅਦਾ ਕੀਤੇ ਟੋਕਨ ਦੇ TTI ਪੂਲ ਵਿੱਚ ਪ੍ਰਤੀ TTI USD।",
   gapHeading: "ਪੂਲ ਕੀਮਤ ਅਤੇ ਹਵਾਲਾ ਕੀਮਤ ਵਿਚਕਾਰ ਅੰਤਰ",
   gapUnavailable: "ਅੰਤਰ ਉਪਲਬਧ ਨਹੀਂ",
   noIndependentReference: "ਕੋਈ ਸੁਤੰਤਰ ਹਵਾਲਾ ਨਹੀਂ",
   firstDepositNote:
-    "ਖਾਲੀ ਪੂਲ: ਪਹਿਲੀ ਜਮ੍ਹਾਂ ਰਕਮ 1 ਤੋਂ 1 ਦੇ ਅਨੁਪਾਤ ਨਾਲ, ਪ੍ਰਤੀ TTTI-T 10,000 USD 'ਤੇ ਹੁੰਦੀ ਹੈ।",
+    "ਖਾਲੀ ਪੂਲ: ਪਹਿਲੀ ਜਮ੍ਹਾਂ ਰਕਮ 1 ਤੋਂ 1 ਦੇ ਅਨੁਪਾਤ ਨਾਲ, ਪ੍ਰਤੀ TTI 10,000 USD 'ਤੇ ਹੁੰਦੀ ਹੈ।",
   zapLabel: "ਸੰਤੁਲਨ ਸਵੈਪ",
   noZap: "ਸੰਤੁਲਨ ਸਵੈਪ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।",
   maxPayLabel: "ਇਸ ਸਹਿਣਸ਼ੀਲਤਾ 'ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਅਦਾਇਗੀ",
@@ -79,7 +78,7 @@ const paGuru: typeof en = {
   errBelowMinimum: (minimum: string, minimumUsd?: string) =>
     `ਘੱਟੋ-ਘੱਟ ਮਾਤਰਾ ${minimum}${minimumUsd ? ` (${minimumUsd})` : ""} ਹੈ।`,
   errTooManyDecimals: (max: string, step: string) =>
-    `TTTI-T ਦੀ ਰਕਮ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ ${max} ਦਸ਼ਮਲਵ ਹੋ ਸਕਦੇ ਹਨ (ਸਭ ਤੋਂ ਛੋਟਾ ਕਦਮ ${step})।`,
+    `TTI ਦੀ ਰਕਮ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ ${max} ਦਸ਼ਮਲਵ ਹੋ ਸਕਦੇ ਹਨ (ਸਭ ਤੋਂ ਛੋਟਾ ਕਦਮ ${step})।`,
   errInvalidAmount: "0 ਤੋਂ ਵੱਡੀ ਰਕਮ ਦਰਜ ਕਰੋ।",
   errAboveCap: (cap: string, remaining: string) =>
     `ਕੁੱਲ ਸੀਮਾ ${cap} ਪੂਰੀ ਹੋ ਚੁੱਕੀ ਹੈ ਜਾਂ ਟੱਪ ਜਾਵੇਗੀ। ਬਾਕੀ: ${remaining}।`,
@@ -111,10 +110,10 @@ const paGuru: typeof en = {
   ) =>
     `ਮਿੰਟ ਰੱਦ ਕਰ ਦਿੱਤਾ ਗਿਆ: ${symbol} ਲਈ Coinbase ਅਤੇ CoinGecko ਦੀਆਂ ਦਰਾਂ ${maxPercent}% ਤੋਂ ਵੱਧ ਵੱਖਰੀਆਂ ਹਨ ਜਾਂ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਗਾਇਬ ਹੈ। Coinbase: ${coinbase}. CoinGecko: ${coingecko}. ਕੁਝ ਵੀ ਨਹੀਂ ਲਿਆ ਗਿਆ।`,
   errDexPaused: "ਪੂਲ ਰੁਕੇ ਹੋਏ ਹਨ। ਮਿੰਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
-  errPoolRemoved: (symbol: string) => `TTTI-T/${symbol} ਪੂਲ ਹਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।`,
+  errPoolRemoved: (symbol: string) => `TTI/${symbol} ਪੂਲ ਹਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।`,
   errRemovalAnnounced: (symbol: string, date: string) =>
-    `TTTI-T/${symbol} ਪੂਲ ਨੂੰ ${date} ਨੂੰ ਹਟਾਉਣ ਦਾ ਐਲਾਨ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਵਿੱਚ ਮਿੰਟਿੰਗ ਮੁਅੱਤਲ ਹੈ।`,
-  errPoolNotFound: (symbol: string) => `TTTI-T/${symbol} ਪੂਲ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।`,
+    `TTI/${symbol} ਪੂਲ ਨੂੰ ${date} ਨੂੰ ਹਟਾਉਣ ਦਾ ਐਲਾਨ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਸ ਵਿੱਚ ਮਿੰਟਿੰਗ ਮੁਅੱਤਲ ਹੈ।`,
+  errPoolNotFound: (symbol: string) => `TTI/${symbol} ਪੂਲ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।`,
   errMinimumsNotSet: "ਪੂਲ ਦੇ ਘੱਟੋ-ਘੱਟ ਮੁੱਲ ਅਜੇ ਤੈਅ ਨਹੀਂ ਹੋਏ।",
   errLedger: (symbol: string, message: string) =>
     `${symbol} ਲੈਜਰ ਗਲਤੀ: ${message}`,

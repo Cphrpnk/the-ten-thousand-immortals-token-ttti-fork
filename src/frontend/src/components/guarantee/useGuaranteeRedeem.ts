@@ -17,7 +17,7 @@ import { TTTI_SYMBOL } from "../../lib/token";
 
 export type RedeemPhaseState = "idle" | "approving" | "redeeming";
 
-/** TTTI-T ledger descriptor, the owner's balance and the amount that can be returned. */
+/** TTI ledger descriptor, the owner's balance and the amount that can be returned. */
 export function useTttiHolding(owner: Principal | undefined) {
   const tokens = useListTokens();
   const ttti =
@@ -39,7 +39,7 @@ export function useTttiHolding(owner: Principal | undefined) {
 }
 
 /**
- * TTTI-T the wallet can return. The pull fee is taken from the amount
+ * TTI the wallet can return. The pull fee is taken from the amount
  * returned, so the whole balance is usable when the current approval covers
  * it; a new approval costs one ledger fee charged on the wallet first.
  */
@@ -53,7 +53,7 @@ export function usableTtti(
   return held > fee ? held - fee : 0n;
 }
 
-/** Active TTTI-T allowance of the owner for the contract; 0 when expired. */
+/** Active TTI allowance of the owner for the contract; 0 when expired. */
 export function useTttiAllowance(owner: Principal | undefined) {
   const { ttti } = useTttiHolding(owner);
   const spender = useGetCanisterPrincipal();
@@ -98,7 +98,7 @@ export function useGuaranteeRedeem(owner: Principal | undefined) {
     try {
       if (!allowanceCovers(allowance, quote)) {
         setPhase("approving");
-        // Only x is approved: the TTTI-T fee of the pull is taken from x.
+        // Only x is approved: the TTI fee of the pull is taken from x.
         const outcome = await signer.approve(ttti, {
           ...buildApproveArgs(
             spender.data,

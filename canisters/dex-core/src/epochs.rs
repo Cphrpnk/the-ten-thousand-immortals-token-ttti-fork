@@ -618,7 +618,12 @@ pub async fn withdraw_auto_compound_is(
                 "Auto-Compound requires Phase 4".into(),
             ));
         }
-        let held = st.auto_compound.user_shares.get(&caller).copied().unwrap_or(0);
+        let held = st
+            .auto_compound
+            .user_shares
+            .get(&caller)
+            .copied()
+            .unwrap_or(0);
         if sh > held || st.auto_compound.total_shares == 0 {
             return Err(ProtocolError::InsufficientEscrowBalance {
                 required: sh.into(),

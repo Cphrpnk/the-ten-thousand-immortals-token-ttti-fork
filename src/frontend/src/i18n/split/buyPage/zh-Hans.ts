@@ -6,9 +6,9 @@ const zhHans: typeof en = {
   shownAs: (symbol: string) => `在钱包中显示为 ${symbol}。`,
   ackReadFirst: "我已阅读白皮书中的“请先阅读”部分。",
   ackNoRights:
-    "我理解 TTTI 没有任何用途，也没有内在价值。我唯一享有的权利是转让权：我可以将 TTTI-T 退还给合约，并收到每个 TTTI-T 10,000 USD 与担保储备按比例份额两者中的较低者，也不承诺任何价值。",
+    "我理解 TTI 没有任何用途，也没有内在价值。我唯一享有的权利是转让权：我可以将 TTI 退还给合约，并收到每个 TTI 10,000 USD 与担保储备按比例份额两者中的较低者，也不承诺任何价值。",
   ackPriceZero:
-    "我理解其价格可能跌至零，且没有任何东西承诺其价值。每铸造 1 个 TTTI-T，就有 10,000 USD 按美元计算，以所付代币（ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT）原样存放在担保储备中，不作兑换，任何持有者都可以按转让规则将 TTTI-T 退还给合约。任何持有者始终可以转让 1 个 TTTI-T 以换取担保，最多 10,000 USD：即 10,000 USD 与其在储备中所占份额两者中的较低者。",
+    "我理解其价格可能跌至零，且没有任何东西承诺其价值。每铸造 1 个 TTI，就有 10,000 USD 按美元计算，以所付代币（ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT）原样存放在担保储备中，不作兑换，任何持有者都可以按转让规则将 TTI 退还给合约。任何持有者始终可以转让 1 个 TTI 以换取担保，最多 10,000 USD：即 10,000 USD 与其在储备中所占份额两者中的较低者。",
   ackIcpCreator:
     "铸造成本为（10,000 USD + 我提供的流动性）× q 除以 0.99，以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 支付。10,000 USD × q 进入担保储备，我所付金额的 1 % 归创建者，其余部分是我提供的流动性，仍归我所有并保留在我的头寸中。",
   ackNoProfit: "我不依赖任何来自创建者或任何其他人的盈利承诺。",
@@ -63,13 +63,13 @@ const zhHans: typeof en = {
   buyWith: (symbol: string) => `使用 ${symbol} 铸造`,
   received: (amount: string, display: string) =>
     `您已收到 ${amount} ${display}`,
-  buyTtti: "铸造 TTTI-T",
+  buyTtti: "铸造 TTI",
   buyHeading: "铸造",
   mintInfoToggle: "什么是 buy-to-mint（买即铸造）？",
   mintInfoBody1:
-    "只有当有人按显示的汇率以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 付款时，才会创建 TTTI-T。铸造者提供的流动性仍归其所有，保留在其自己的资金池头寸中。任何人，包括管理员，都无法以其他方式创建 TTTI-T。",
+    "只有当有人按显示的汇率以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 付款时，才会创建 TTI。铸造者提供的流动性仍归其所有，保留在其自己的资金池头寸中。任何人，包括管理员，都无法以其他方式创建 TTI。",
   mintInfoBody2:
-    "只有当矿工投入真实资源（能源和硬件）时，比特币才会产生。只有当有人带来真实的代币时，TTTI-T 才会产生。双方都以此承担真实的投入（skin in the game）。",
+    "只有当矿工投入真实资源（能源和硬件）时，比特币才会产生。只有当有人带来真实的代币时，TTI 才会产生。双方都以此承担真实的投入（skin in the game）。",
   walletPlug: "Plug",
   walletBuiltIn: "内置钱包",
   balanceLabel: (symbol: string) => `${symbol} 余额`,

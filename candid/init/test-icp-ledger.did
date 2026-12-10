@@ -1,0 +1,43 @@
+// Test-only ICRC-1/2/3 ICP ledger for mainnet canary testing.
+// Not the official ICP ledger. Minting account is the `tti` principal so the
+// test operator can distribute test ICP without a minter canister.
+(
+  variant {
+    Init = record {
+      token_name = "Internet Computer (Test)";
+      token_symbol = "ICP";
+      decimals = opt (8 : nat8);
+      transfer_fee = 10_000 : nat;
+      max_memo_length = opt (32 : nat16);
+      minting_account = record {
+        owner = principal "uul2z-5jzp5-nu5ha-iqlru-2zlvy-jykrv-nmawe-365kb-epm6j-sckpa-4ae";
+        subaccount = null;
+      };
+      fee_collector_account = null;
+      initial_balances = vec {
+        record {
+          record {
+            owner = principal "uul2z-5jzp5-nu5ha-iqlru-2zlvy-jykrv-nmawe-365kb-epm6j-sckpa-4ae";
+            subaccount = null;
+          };
+          100_000_000_000_000 : nat;
+        };
+      };
+      metadata = vec {};
+      feature_flags = opt record {
+        icrc2 = true;
+      };
+      archive_options = record {
+        num_blocks_to_archive = 1_000_000 : nat64;
+        trigger_threshold = 1_000_000 : nat64;
+        max_transactions_per_response = opt (1_000 : nat64);
+        max_message_size_bytes = opt (2_097_152 : nat64);
+        cycles_for_archive_creation = opt (500_000_000_000 : nat64);
+        node_max_memory_size_bytes = opt (3_221_225_472 : nat64);
+        controller_id = principal "uul2z-5jzp5-nu5ha-iqlru-2zlvy-jykrv-nmawe-365kb-epm6j-sckpa-4ae";
+        more_controller_ids = null;
+      };
+      index_principal = null;
+    }
+  }
+)

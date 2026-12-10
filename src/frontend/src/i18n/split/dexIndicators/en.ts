@@ -1,7 +1,7 @@
 const en = {
   title: "Indicators",
   intro:
-    "Figures from the last stored snapshot. They are not recalculated on each read. Liquidity positions are public and linked to your identifier on TTTI. Your deposit stays visible on the chain.",
+    "Figures from the last stored snapshot. They are not recalculated on each read. Liquidity positions are public and linked to your identifier on TTI. Your deposit stays visible on the chain.",
   computedAt: (date: string) => `Computed ${date}`,
   loading: "Loading indicators…",
   loadError: "The indicators could not be loaded.",
@@ -108,7 +108,7 @@ const en = {
   colThreshold: "Swap threshold (USD)",
   colSwaps: "Swaps",
   depthBasisNote:
-    "Pool depth is valued at the pool price. A TTTI-T pair counts twice the USD value of its non-TTTI-T side; other pairs count both sides at the hourly rates.",
+    "Pool depth is valued at the pool price. A TTI pair counts twice the USD value of its non-TTI side; other pairs count both sides at the hourly rates.",
   swapsOpen: "Open",
   swapsBelowThreshold: "Closed: depth below threshold",
   swapsRateUnavailable: "Closed: USD rate unavailable",

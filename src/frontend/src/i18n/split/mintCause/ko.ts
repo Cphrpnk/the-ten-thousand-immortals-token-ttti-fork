@@ -51,7 +51,7 @@ const ko: typeof en = {
   causeSlippageSwap:
     "슬리피지 허용치를 초과했습니다: 균형 스왑이 최소값보다 적게 돌려줍니다",
   causeInvalidSlippage: "슬리피지 허용치가 최대값을 넘습니다",
-  causeCapReached: "1 TTTI-T 상한에 도달했습니다",
+  causeCapReached: "10,000 TTI 상한에 도달했습니다",
   causeRateMissing: (token: string) =>
     `최신 ${token}/USD 환율이 없습니다: 저장된 환율이 없거나 만료되었습니다`,
   causeRateMissingPool: "풀 토큰의 USD 환율이 없거나 만료되었습니다",
@@ -63,10 +63,10 @@ const ko: typeof en = {
   causeInsufficientAllowance: (token: string) =>
     `${token} 승인 금액이 너무 적습니다`,
   causeUnknownPool: "선택한 풀이 존재하지 않습니다",
-  causeOtherPair: "선택한 풀은 결제 토큰의 TTTI-T 풀이 아닙니다",
+  causeOtherPair: "선택한 풀은 결제 토큰의 TTI 풀이 아닙니다",
   causePoolRemoving: "풀 제거가 공지되었거나 진행 중입니다",
   causePoolRemoved: "풀이 제거되었습니다",
-  causeNoPool: (token: string) => `TTTI-T/${token} 풀이 없습니다`,
+  causeNoPool: (token: string) => `TTI/${token} 풀이 없습니다`,
   causePoolBusy: "이 풀에서 다른 작업이 진행 중입니다",
   causePoolFilling: "풀이 아직 채워지는 중입니다",
   causePoolShallow: "풀에 균형 스왑을 위한 유동성이 부족합니다",
@@ -82,7 +82,7 @@ const ko: typeof en = {
   causeBelowMinimum: "금액이 최소 발행량보다 적습니다",
   causeTooManyDecimals: (max: string) =>
     `금액의 소수 자릿수가 ${max}자리를 넘습니다`,
-  causeInvalidAmount: "이 결제에 맞는 유효한 TTTI-T 수량이 없습니다",
+  causeInvalidAmount: "이 결제에 맞는 유효한 TTI 수량이 없습니다",
   causeMinimumsNotSet: "풀 최소값이 설정되지 않았습니다",
   causeMaxPay: "결제 금액이 미리보기에서 정한 최대값을 넘습니다",
   causeDirection: "풀 가격이 10,000 USD에서 멀어졌거나 이를 넘었습니다",

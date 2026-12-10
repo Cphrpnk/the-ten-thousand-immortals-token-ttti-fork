@@ -3,7 +3,7 @@ import type en from "./en";
 const ko: typeof en = {
   title: "지표",
   intro:
-    "마지막으로 저장된 스냅샷의 수치입니다. 조회할 때마다 다시 계산되지 않습니다. 유동성 포지션은 공개되며 TTTI에서의 귀하의 식별자에 연결됩니다. 귀하의 예치금은 체인에서 계속 확인할 수 있습니다.",
+    "마지막으로 저장된 스냅샷의 수치입니다. 조회할 때마다 다시 계산되지 않습니다. 유동성 포지션은 공개되며 TTI에서의 귀하의 식별자에 연결됩니다. 귀하의 예치금은 체인에서 계속 확인할 수 있습니다.",
   computedAt: (date: string) => `계산 시각 ${date}`,
   loading: "지표를 불러오는 중…",
   loadError: "지표를 불러오지 못했습니다.",
@@ -110,7 +110,7 @@ const ko: typeof en = {
   colThreshold: "스왑 임계값 (USD)",
   colSwaps: "스왑",
   depthBasisNote:
-    "풀 깊이는 풀 가격으로 평가합니다. TTTI-T 페어는 TTTI-T가 아닌 쪽 USD 가치의 두 배로 계산하고, 다른 페어는 시간별 환율로 양쪽 가치를 합산합니다.",
+    "풀 깊이는 풀 가격으로 평가합니다. TTI 페어는 TTI가 아닌 쪽 USD 가치의 두 배로 계산하고, 다른 페어는 시간별 환율로 양쪽 가치를 합산합니다.",
   swapsOpen: "열림",
   swapsBelowThreshold: "닫힘: 깊이가 임계값 미만",
   swapsRateUnavailable: "닫힘: USD 환율 사용 불가",

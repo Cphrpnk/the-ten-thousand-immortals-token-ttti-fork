@@ -5,7 +5,7 @@ const es: typeof en = {
   errorText:
     "No se ha podido contactar con el ledger en este momento. Inténtelo de nuevo en un instante.",
   eyebrow: "El ledger",
-  liveFigures: "Cifras en directo del ledger TTTI-T.",
+  liveFigures: "Cifras en directo del ledger TTI.",
   maximumSupply: "Suministro máximo",
   totalSupply: "Suministro total",
   mintPriceLabel: "Precio del mint",
@@ -28,7 +28,7 @@ const es: typeof en = {
   minPurchase: "Compra mínima (ICP)",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount} (${usd} con comisión incluida)`,
-  ledgerCanister: "ID del canister ledger de TTTI-T",
+  ledgerCanister: "ID del canister ledger de TTI",
   indexCanister: "Canister de índice",
   icpLedgerCanister: "ID del canister ledger de ICP",
   ckbtcMinter: "ID del canister minter de ckBTC",
@@ -46,7 +46,7 @@ const es: typeof en = {
   buildHash: "Hash de la compilación",
   legacyBoundary: "Límite de los bloques antiguos",
   sourceCode: "Código fuente",
-  conversion: "Conversión de TTTI-T en TTTI",
+  conversion: "Conversión del token",
   noConversion: "Todavía no existe ninguna función de conversión",
   notPublished: "Aún no publicado",
   notRead: "Aún no leído",
@@ -72,7 +72,7 @@ const es: typeof en = {
   copiedAria: (name: string) => `${name} copiado`,
   copyAria: (name: string) => `Copiar ${name.toLowerCase()}`,
   ledgerHistoryLine:
-    "icrc2_transfer_from escribe bloques 2xfer. Los bloques escritos por las versiones de prueba antes del paso a ICRC-3 conservan su formato de texto antiguo y no están encadenados; la cadena ICRC-3 empieza en el primer bloque estándar, que apunta al hash del último bloque antiguo.",
+    "icrc2_transfer_from escribe bloques 2xfer. La cadena ICRC-3 empieza en el primer bloque estándar.",
 };
 
 export default es;

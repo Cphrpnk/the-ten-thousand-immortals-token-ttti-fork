@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const fr: typeof en = {
-  mint: "Frapper du TTTI-T",
+  mint: "Frapper du TTI",
   btcCopied: "Adresse BTC copiée — collez-la dans Onramper",
   btcPending:
     "Votre adresse BTC est en cours de création dans le panneau BTC → ckBTC. Copiez-la depuis ce panneau dans Onramper.",

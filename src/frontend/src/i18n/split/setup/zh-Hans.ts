@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const zhHans: typeof en = {
-  buyTtti: "铸造 TTTI-T",
+  buyTtti: "铸造 TTI",
   flowDescription: "首次铸造前只需三个简单步骤。",
   back: "返回",
   skip: "跳过",
@@ -35,7 +35,7 @@ const zhHans: typeof en = {
   acceptedTokensAria: "接受的支付代币",
   pickTokenTitle: "您有哪种代币？",
   signInEyebrow: "加入行列",
-  signInTitle: "登录以铸造 TTTI-T",
+  signInTitle: "登录以铸造 TTI",
   signInDescription: "每笔转账都由您的钱包签名。应用从不保管您的密钥。",
   iiPending: "正在等待 Internet Identity…",
   iiLabel: "使用 Internet Identity 登录",

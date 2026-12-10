@@ -6,9 +6,9 @@ const en = {
   // Acknowledgements (legal text)
   ackReadFirst: 'I have read the "Read this first" section of the whitepaper.',
   ackNoRights:
-    "I understand that TTTI has no use and no intrinsic value. The only right I hold is the right to cede TTTI-T against the guarantee: I can return TTTI-T to the contract and receive the lower of 10,000 USD per TTTI-T or the proportional share of the Guarantee reserve, with no promise of value.",
+    "I understand that TTI has no use and no intrinsic value. The only right I hold is the right to cede TTI against the guarantee: I can return TTI to the contract and receive the lower of 10,000 USD per TTI or the proportional share of the Guarantee reserve, with no promise of value.",
   ackPriceZero:
-    "I understand that its price can fall to zero and that nothing promises it any value. 10,000 USD per TTTI-T minted is calculated in USD and held in the token paid (ICP, ckBTC, ckETH, ckUSDC or ckUSDT) in the Guarantee reserve, without conversion, and any holder can return TTTI-T to the contract under the cession rules. Any holder can always cede 1 TTTI-T against the guarantee for at most 10,000 USD: the lower of 10,000 USD and its share of the reserve.",
+    "I understand that its price can fall to zero and that nothing promises it any value. 10,000 USD per TTI minted is calculated in USD and held in the token paid (ICP, ckBTC, ckETH, ckUSDC or ckUSDT) in the Guarantee reserve, without conversion, and any holder can return TTI to the contract under the cession rules. Any holder can always cede 1 TTI against the guarantee for at most 10,000 USD: the lower of 10,000 USD and its share of the reserve.",
   ackIcpCreator:
     "The mint costs (10,000 USD + the liquidity I contribute) × q divided by 0.99, in ICP, ckBTC, ckETH, ckUSDC or ckUSDT. 10,000 USD × q goes to the Guarantee reserve, 1 % of the amount I pay goes to the creator, and the rest is the liquidity I contribute, which stays mine in my position.",
   ackNoProfit:
@@ -18,7 +18,7 @@ const en = {
   // Wallet terms: one block, one checkbox, a dialog, a banner, a menu entry
   wtTitle: "Wallet terms",
   wtDescription:
-    "Read the six points below, then tick the box and accept. This is requested once and is required to mint or cede TTTI-T against the guarantee.",
+    "Read the six points below, then tick the box and accept. This is requested once and is required to mint or cede TTI against the guarantee.",
   wtAcceptLabel: "I have read and accept these terms",
   wtAcceptButton: "Accept the terms",
   wtBannerText: "The wallet terms are not yet accepted.",
@@ -72,14 +72,14 @@ const en = {
   received: (amount: string, display: string) =>
     `You received ${amount} ${display}`,
   // Form card
-  buyTtti: "Mint TTTI-T",
+  buyTtti: "Mint TTI",
   buyHeading: "Mint",
   // Buy-to-mint explanation (also rendered in the white paper)
   mintInfoToggle: "What is buy-to-mint?",
   mintInfoBody1:
-    "A TTTI-T is created only when someone pays in ICP, ckBTC, ckETH, ckUSDC or ckUSDT at the displayed rate. The liquidity the minter contributes stays theirs, in their own pool position. No one, admin included, can create TTTI-T any other way.",
+    "A TTI is created only when someone pays in ICP, ckBTC, ckETH, ckUSDC or ckUSDT at the displayed rate. The liquidity the minter contributes stays theirs, in their own pool position. No one, admin included, can create TTI any other way.",
   mintInfoBody2:
-    "A bitcoin comes into existence only when a miner spends a real resource: energy and hardware. A TTTI-T comes into existence only when someone brings a real token. On both sides, that is the skin in the game.",
+    "A bitcoin comes into existence only when a miner spends a real resource: energy and hardware. A TTI comes into existence only when someone brings a real token. On both sides, that is the skin in the game.",
   walletPlug: "Plug",
   walletBuiltIn: "Built-in wallet",
   balanceLabel: (symbol: string) => `${symbol} balance`,

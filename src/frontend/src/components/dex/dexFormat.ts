@@ -61,7 +61,7 @@ export function requestStatusLabel(t: DexText, status: RequestStatus): string {
   }
 }
 
-/** TTTI-T amount in the active number format, trailing zeros trimmed. */
+/** TTI amount in the active number format, trailing zeros trimmed. */
 export function formatTttiAmount(value: bigint): string {
   return formatUnits(value, TTTI_DECIMALS, 0);
 }
@@ -132,7 +132,7 @@ export function requestErrorText(
   }
 }
 
-/** DEX token order: TTTI-T, ICP, ckBTC, ckUSDC, ckUSDT. */
+/** DEX token order: TTI, ICP, ckBTC, ckUSDC, ckUSDT. */
 export const DEX_TOKEN_ORDER: ReadonlyArray<DexToken> = [
   DexToken.tttiT,
   DexToken.icp,
@@ -141,7 +141,7 @@ export const DEX_TOKEN_ORDER: ReadonlyArray<DexToken> = [
   DexToken.ckusdt,
 ];
 
-/** Decimals and symbol of a DEX token (TTTI-T or a pay token). */
+/** Decimals and symbol of a DEX token (TTI or a pay token). */
 export function dexTokenUnits(token: DexToken): {
   decimals: number;
   symbol: string;

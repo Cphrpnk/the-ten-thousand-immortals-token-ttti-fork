@@ -3,7 +3,7 @@ import type en from "./en";
 const es: typeof en = {
   title: "Subasta",
   intro:
-    "Subasta con ofertas selladas del TTTI-T devuelto. Las ofertas son firmes y permanecen ocultas para todos, salvo para su autor. Cada postor paga su propia oferta. Ganan las ofertas más altas, por orden de precio, hasta que se venda el lote.",
+    "Subasta con ofertas selladas del TTI devuelto. Las ofertas son firmes y permanecen ocultas para todos, salvo para su autor. Cada postor paga su propia oferta. Ganan las ofertas más altas, por orden de precio, hasta que se venda el lote.",
   loading: "Cargando la subasta…",
   loadError: "No se pudo cargar la subasta.",
   retryButton: "Reintentar",
@@ -13,13 +13,13 @@ const es: typeof en = {
   timeLeft: "Tiempo restante",
   closingReached: "Se alcanzó la hora de cierre.",
   reserveHeading: "Precio de reserva",
-  reserveUsd: "Precio de reserva actual por TTTI-T",
+  reserveUsd: "Precio de reserva actual por TTI",
   reserveEquivalents:
-    "Equivalente por TTTI-T en cada token de pago a la tasa actual",
+    "Equivalente por TTI en cada token de pago a la tasa actual",
   reserveRule:
-    "El precio de reserva es el más alto entre 10 000 USD por TTTI-T, el promedio de 24 horas del precio consolidado del TTTI-T y el precio consolidado actual del TTTI-T. Ninguna oferta inferior pasa y no se reemite nada por debajo de 10 000 USD: el lote permanece en el contrato.",
+    "El precio de reserva es el más alto entre 10 000 USD por TTI, el promedio de 24 horas del precio consolidado del TTI y el precio consolidado actual del TTI. Ninguna oferta inferior pasa y no se reemite nada por debajo de 10 000 USD: el lote permanece en el contrato.",
   componentsHeading: "Valores comparados",
-  floorLabel: "Piso fijo por TTTI-T",
+  floorLabel: "Piso fijo por TTI",
   dailyAverageLabel: "Promedio de 24 horas del precio consolidado",
   currentLabel: "Precio consolidado actual",
   appliedBadge: "Aplicado",
@@ -34,31 +34,31 @@ const es: typeof en = {
   reserveSettlementNote:
     "La parte de mercado del precio de reserva ignora las variaciones de precio causadas por la agrupación de los ganadores en el pool en la liquidación.",
   rateUnavailable: "Sin tasa por el momento",
-  consolidatedLabel: "Precio consolidado del TTTI-T",
+  consolidatedLabel: "Precio consolidado del TTI",
   consolidatedUnavailable: "No disponible",
   reserveBadge: "Reserva de garantía",
   reserveSentence:
     "10.000 USD × q del depósito de cada ganador van a la reserva de garantía.",
   emptyTitle: "No hay ninguna subasta abierta",
   emptyBody:
-    "Una subasta dura 24 horas. Puede abrirse cuando hay TTTI-T devuelto esperando en un lote.",
+    "Una subasta dura 24 horas. Puede abrirse cuando hay TTI devuelto esperando en un lote.",
   nextLot: "Próximo lote",
-  nextLotNone: "No hay TTTI-T devuelto esperando en un lote.",
+  nextLotNone: "No hay TTI devuelto esperando en un lote.",
   openButton: "Abrir la subasta",
   openingButton: "Abriendo…",
   openErrorAlreadyOpen: "Ya hay una subasta abierta.",
-  openErrorEmptyLot: "No hay TTTI-T devuelto para poner en un lote.",
+  openErrorEmptyLot: "No hay TTI devuelto para poner en un lote.",
   openErrorPaused: "La subasta está en pausa.",
   openErrorUnexpected: "No se pudo abrir la subasta. Inténtelo de nuevo.",
   formTitle: "Hacer una oferta",
   formIntro:
     "Una oferta es firme: no se puede retirar ni modificar. El depósito completo se cobra al hacer la oferta.",
   tokenLegend: "Token de pago",
-  quantityLabel: "Cantidad (TTTI-T)",
+  quantityLabel: "Cantidad (TTI)",
   quantityHint: (minimum: string) =>
-    `Mínimo ${minimum} TTTI-T, hasta 8 decimales.`,
-  priceLabel: (symbol: string) => `Precio por TTTI-T (${symbol})`,
-  priceHint: "Precio en el token elegido, por un TTTI-T entero.",
+    `Mínimo ${minimum} TTI, hasta 8 decimales.`,
+  priceLabel: (symbol: string) => `Precio por TTI (${symbol})`,
+  priceHint: "Precio en el token elegido, por un TTI entero.",
   depositLabel: (symbol: string) => `Depósito (${symbol}, opcional)`,
   depositHint:
     "Déjelo vacío para depositar el importe requerido. Un depósito mayor que el requerido oculta el tamaño del presupuesto.",
@@ -66,13 +66,13 @@ const es: typeof en = {
   requiredDepositFormula:
     "(precio + 10.000 USD) × cantidad ÷ 0,99, redondeado hacia arriba",
   splitHeading:
-    "Reparto del depósito de un ganador al precio B para q TTTI-T, con la parte bloqueada m y la elección del resto A o B",
+    "Reparto del depósito de un ganador al precio B para q TTI, con la parte bloqueada m y la elección del resto A o B",
   splitReserve: "Reserva de garantía (10.000 USD × q)",
   splitPosition: "Posición del ganador al precio B (zap)",
   splitCreator: "Creador (1 % del importe pagado)",
   splitShare: "Parte bloqueada m",
   splitLocked: "Parte bloqueada (3 meses)",
-  splitHand: "TTTI-T entregados a la cartera",
+  splitHand: "TTI entregados a la cartera",
   splitChoicePayment: (choice: string) =>
     `Pago para la elección ${choice} con el m actual`,
   splitShareNote:
@@ -82,8 +82,7 @@ const es: typeof en = {
   depositSentLabel: "Depósito enviado",
   requiredDepositPending: "Introduzca una cantidad y un precio.",
   errQuantity: "Introduzca una cantidad con 8 decimales como máximo.",
-  errQuantityMin: (minimum: string) =>
-    `La cantidad mínima es ${minimum} TTTI-T.`,
+  errQuantityMin: (minimum: string) => `La cantidad mínima es ${minimum} TTI.`,
   errPrice: (decimals: string) =>
     `Introduzca un precio mayor que cero con ${decimals} decimales como máximo.`,
   errDeposit: (decimals: string) =>
@@ -101,24 +100,24 @@ const es: typeof en = {
   blockSaleValue: "Venta en bloque",
   blockSaleBadge: "Venta en bloque",
   blockSaleRule:
-    "Este lote es una venta en bloque: el mejor precio por TTTI-T gana el lote completo. Se aplica el mismo precio de reserva; una oferta inferior no pasa.",
-  blockQuantityLabel: "Cantidad (lote completo, TTTI-T)",
+    "Este lote es una venta en bloque: el mejor precio por TTI gana el lote completo. Se aplica el mismo precio de reserva; una oferta inferior no pasa.",
+  blockQuantityLabel: "Cantidad (lote completo, TTI)",
   blockQuantityHint: (lot: string) =>
-    `La cantidad es el lote completo: ${lot} TTTI-T. Es fija.`,
+    `La cantidad es el lote completo: ${lot} TTI. Es fija.`,
   blockPriceHint:
-    "Un solo precio por TTTI-T, para el lote completo. El mejor precio gana el lote completo.",
+    "Un solo precio por TTI, para el lote completo. El mejor precio gana el lote completo.",
   bidErrWholeLot: (lot: string) =>
-    `Este lote es una venta en bloque. La oferta debe ser por el lote completo: ${lot} TTTI-T.`,
+    `Este lote es una venta en bloque. La oferta debe ser por el lote completo: ${lot} TTI.`,
   lotRemainderLabel: "Resto del mint en el lote",
   lotRemainderNote:
     "El resto del mint forma parte del lote. Solo se acuña en la liquidación, para el ganador.",
-  settleMinted: "TTTI-T acuñados en la liquidación",
+  settleMinted: "TTI acuñados en la liquidación",
   outcomeMinted: (amount: string) =>
-    `Acuñados en la liquidación: ${amount} TTTI-T`,
+    `Acuñados en la liquidación: ${amount} TTI`,
   mintEndedBadge: "Mint finalizado",
   mintEndedTitle: "El mint ha finalizado",
   mintEndedBody: (remainder: string) =>
-    `El resto de ${remainder} TTTI-T se une al primer lote de la subasta. Solo se acuña en la liquidación, para el ganador.`,
+    `El resto de ${remainder} TTI se une al primer lote de la subasta. Solo se acuña en la liquidación, para el ganador.`,
   mintErrEnded:
     "El mint ha finalizado. El resto se une al primer lote de la subasta y solo se acuña en la liquidación, para el ganador.",
   bidErrTooMany: (maximum: string) =>
@@ -126,7 +125,7 @@ const es: typeof en = {
   bidErrInsufficientFunds: (balance: string, required: string) =>
     `Fondos insuficientes: saldo ${balance}, requerido ${required}.`,
   bidErrQuantityBelow: (minimum: string) =>
-    `La cantidad es inferior al mínimo de ${minimum} TTTI-T.`,
+    `La cantidad es inferior al mínimo de ${minimum} TTI.`,
   bidErrInvalidPrice: "El precio debe ser mayor que cero.",
   bidErrAnonymous: "Inicie sesión para hacer una oferta.",
   bidErrLedger: (detail: string) => `Error del ledger: ${detail}`,
@@ -140,20 +139,20 @@ const es: typeof en = {
     `El depósito (${deposited}) es inferior al depósito requerido (${required}).`,
   bidErrPaused: "Las ofertas están en pausa.",
   bidErrPriceBelowMinimum: (minimum: string) =>
-    `El precio es inferior al mínimo de ${minimum} por TTTI-T al tipo actual.`,
+    `El precio es inferior al mínimo de ${minimum} por TTI al tipo actual.`,
   bidErrPriceBelowMinimumBid: (minimum: string, bid: string) =>
-    `El precio ofrecido (${bid} por TTTI-T) es inferior al mínimo de ${minimum} por TTTI-T al tipo actual.`,
+    `El precio ofrecido (${bid} por TTI) es inferior al mínimo de ${minimum} por TTI al tipo actual.`,
   bidErrDepositBelowFee: (fee: string, deposited: string) =>
     `El depósito (${deposited}) debe cubrir al menos la comisión del ledger (${fee}).`,
   priceMinimumHint: (minimum: string) =>
-    `Precio mínimo: ${minimum} por TTTI-T al tipo actual.`,
+    `Precio mínimo: ${minimum} por TTI al tipo actual.`,
   myOffersTitle: "Mis ofertas",
   privacyNote: "Las ofertas solo las ve su autor.",
   firmNote: "Las ofertas son firmes: esta lista es de solo lectura.",
   offerCount: (used: string, maximum: string) => `${used} / ${maximum}`,
   myOffersEmpty: "No tiene ninguna oferta en esta subasta.",
-  colQuantity: "Cantidad (TTTI-T)",
-  colPrice: "Precio por TTTI-T",
+  colQuantity: "Cantidad (TTI)",
+  colPrice: "Precio por TTI",
   colToken: "Token",
   colDeposit: "Depósito",
   colDate: "Fecha",
@@ -175,7 +174,7 @@ const es: typeof en = {
   resultOffersLabel: "Ofertas recibidas",
   resultClosedAtLabel: "Cerrada el",
   resultReserveHeading: "Reserva aplicada",
-  resultReserveLabel: "Reserva aplicada por TTTI-T",
+  resultReserveLabel: "Reserva aplicada por TTI",
   resultRatesHeading: "Tasas usadas en el cierre",
   offersHeading: "Ofertas publicadas",
   offersEmpty: "No se hizo ninguna oferta en esta subasta.",
@@ -191,7 +190,7 @@ const es: typeof en = {
   outcomeDiscarded: "Descartada por debajo de la reserva",
   outcomePending: "Pendiente de cierre",
   outcomeDetail: (served: string, returned: string) =>
-    `Atendido ${served} TTTI-T · devuelto ${returned}`,
+    `Atendido ${served} TTI · devuelto ${returned}`,
   outcomeReturnedOnly: (returned: string) => `Devuelto ${returned}`,
   balanceTitle: "Mi saldo",
   balanceNote:
@@ -207,7 +206,7 @@ const es: typeof en = {
   settlementFailed: "Fallida",
   settlementNotRequired: "No requerida",
   settlementFailedCarried: (carried: string) =>
-    `${carried} TTTI-T pasan al lote siguiente`,
+    `${carried} TTI pasan al lote siguiente`,
   settlementSummaryLabel: "Liquidación de los ganadores",
   settlementSummary: (settled: string, pending: string, failed: string) =>
     `${settled} liquidadas · ${pending} pendientes · ${failed} fallidas`,
@@ -215,12 +214,12 @@ const es: typeof en = {
     "Pasa al lote siguiente tras liquidaciones fallidas",
   settlementHeading: "Liquidación de los ganadores",
   settlementRule:
-    "Para una cantidad atendida q al precio B, el ganador paga (B + 10.000 USD) × q ÷ 0,99, tomados del depósito. 10.000 USD × q van a la reserva de garantía, B × q y los q TTTI-T van a la posición del ganador (zap), y el 1 % del importe pagado va al creador. La parte de reserva se calcula en USD y se mantiene en el token pagado (ICP, ckBTC, ckETH, ckUSDC o ckUSDT), sin conversión. El resto del depósito se devuelve automáticamente al wallet. Si la liquidación de un ganador falla, no se crea ninguna posición y no se aporta nada a la reserva de garantía, el depósito completo se devuelve automáticamente al wallet y la cantidad pasa al lote siguiente. Los demás ganadores no se ven afectados.",
+    "Para una cantidad atendida q al precio B, el ganador paga (B + 10.000 USD) × q ÷ 0,99, tomados del depósito. 10.000 USD × q van a la reserva de garantía, B × q y los q TTI van a la posición del ganador (zap), y el 1 % del importe pagado va al creador. La parte de reserva se calcula en USD y se mantiene en el token pagado (ICP, ckBTC, ckETH, ckUSDC o ckUSDT), sin conversión. El resto del depósito se devuelve automáticamente al wallet. Si la liquidación de un ganador falla, no se crea ninguna posición y no se aporta nada a la reserva de garantía, el depósito completo se devuelve automáticamente al wallet y la cantidad pasa al lote siguiente. Los demás ganadores no se ven afectados.",
   settleTaken: "Importe tomado del depósito",
   settleCreator: "Parte del creador (1 %)",
   settlePosition: "Posición",
   settlePositionValue: (amount: string, quantity: string) =>
-    `${amount} con ${quantity} TTTI-T`,
+    `${amount} con ${quantity} TTI`,
   settleReserve: "Reserva de garantía",
   settleSurplus: "Exceso del depósito devuelto automáticamente al wallet",
   settleNoPosition: "Posición y parte de reserva",
