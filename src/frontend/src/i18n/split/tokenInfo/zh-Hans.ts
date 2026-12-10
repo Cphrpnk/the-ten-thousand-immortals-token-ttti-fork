@@ -4,7 +4,7 @@ const zhHans: typeof en = {
   errorTitle: "代币详情暂不可用",
   errorText: "暂时无法连接账本，请稍后重试。",
   eyebrow: "账本",
-  liveFigures: "来自 TTTI-T 账本的实时数据。",
+  liveFigures: "来自 TTI 账本的实时数据。",
   maximumSupply: "最大供应量",
   totalSupply: "总供应量",
   mintPriceLabel: "铸造价格",
@@ -26,7 +26,7 @@ const zhHans: typeof en = {
   minPurchase: "最低购买额（ICP）",
   minPurchaseValue: (amount: string, usd: string) =>
     `${amount}（含手续费 ${usd}）`,
-  ledgerCanister: "TTTI-T 账本 canister ID",
+  ledgerCanister: "TTI 账本 canister ID",
   indexCanister: "索引 canister",
   icpLedgerCanister: "ICP 账本 canister ID",
   ckbtcMinter: "ckBTC minter canister ID",
@@ -44,7 +44,7 @@ const zhHans: typeof en = {
   buildHash: "构建哈希",
   legacyBoundary: "旧区块边界",
   sourceCode: "源代码",
-  conversion: "TTTI-T 转换为 TTTI",
+  conversion: "代币转换",
   noConversion: "目前尚无转换功能",
   notPublished: "尚未发布",
   notRead: "尚未读取",
@@ -70,7 +70,7 @@ const zhHans: typeof en = {
   copiedAria: (name: string) => `已复制${name}`,
   copyAria: (name: string) => `复制${name}`,
   ledgerHistoryLine:
-    "icrc2_transfer_from 写入 2xfer 区块。切换到 ICRC-3 之前由测试版本写入的区块保留旧文本格式，未链接；ICRC-3 链从第一个标准区块开始，该区块指向最后一个旧区块的哈希。",
+    "icrc2_transfer_from 写入 2xfer 区块。ICRC-3 链从第一个标准区块开始。",
 };
 
 export default zhHans;

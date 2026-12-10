@@ -1,25 +1,14 @@
 import { CheckCircle2, PauseCircle, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { PayToken } from "../../backend";
-import {
-  formatMintUsdE8,
-  useMintPriceDisplay,
-} from "../../hooks/useMintPriceDisplay";
-import { useGetSaleStatus } from "../../hooks/useQueries";
-import { useLanguage } from "../../i18n/core";
+import { useReserveConfig } from "../../hooks/useV24";
 import { useDict } from "../../i18n/core/dict";
 import { WALLET_TEXT } from "../../i18n/pages/wallet";
-import {
-  TTTI_SYMBOL,
-  formatDecimal,
-  formatIcp,
-  formatTtti,
-} from "../../lib/token";
+import { TTTI_SYMBOL, formatDecimal, formatTtti } from "../../lib/token";
+import { MIN_MINT_TTI_E8S, TTI_CAP_E8S } from "../../lib/v24";
 import { FiatAmount } from "../FiatAmount";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
 import { Skeleton } from "../ui/skeleton";
-import { NO_VALUE } from "../wallet/valuation";
 
 const skeletonIds = ["price", "sold", "remaining", "minimum"];
 
@@ -78,7 +67,7 @@ export function PresaleSnapshot() {
               The offering
             </p>
             <h2 className="mt-3 font-display text-3xl text-foreground md:text-4xl">
-              TTTI Presale
+              TTI Presale
             </h2>
           </div>
           <span
@@ -100,11 +89,18 @@ export function PresaleSnapshot() {
 }
 
 function SnapshotBody() {
-  const { data: status, isLoading, isError, refetch } = useGetSaleStatus();
-  const { data: preview } = useMintPriceDisplay();
-  useLanguage();
+  const { data: reserve, isLoading, isError, refetch } = useReserveConfig();
   const wallet = useDict(WALLET_TEXT);
-  const icpPrice = preview?.tokens.find((p) => p.token === PayToken.icp);
+  const status = reserve
+    ? {
+        maxSupply: TTI_CAP_E8S,
+        sold: reserve.reserveConfig.total_minted_e8s,
+        available: reserve.remainingMintableE8s,
+        minPurchase: MIN_MINT_TTI_E8S,
+        complete: reserve.reserveConfig.primary_mint_closed,
+        salesPaused: reserve.reserveConfig.paused,
+      }
+    : undefined;
 
   if (isLoading) {
     return (
@@ -132,11 +128,9 @@ function SnapshotBody() {
           <p className="font-display text-lg text-foreground">
             Live presale figures are unavailable right now
           </p>
-          {preview && (
-            <p className="text-sm text-muted-foreground">
-              {`The mint cost is ${formatMintUsdE8(preview.pricePerTttiUsdE8)} USD per ${TTTI_SYMBOL}.`}
-            </p>
-          )}
+          <p className="text-sm text-muted-foreground">
+            The TTI reserve data could not be read. Try again in a moment.
+          </p>
         </div>
         <Button
           type="button"
@@ -162,9 +156,6 @@ function SnapshotBody() {
   } = status;
   const percent =
     allocation > 0n ? Number((sold * 10_000n) / allocation) / 100 : 0;
-  const priceIcp = icpPrice?.totalPayAmountPerTtti ?? null;
-  const minIcp = icpPrice?.minimumTotalPayAmount ?? null;
-  const minimumTtti = preview ? preview.minimumTtti : minPurchase;
 
   return (
     <div className="space-y-8">
@@ -193,13 +184,9 @@ function SnapshotBody() {
       <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           label={`Mint cost per ${TTTI_SYMBOL}`}
-          value={
-            preview ? formatMintUsdE8(preview.pricePerTttiUsdE8) : NO_VALUE
-          }
+          value="10,000.00"
           unit="USD"
-          note={
-            priceIcp ? `≈ ${formatIcp(priceIcp)} ICP at live rate` : undefined
-          }
+          note="Reserve leg; the pool is separate."
           ocid="landing.snapshot.price_card"
         />
         <Stat
@@ -238,13 +225,8 @@ function SnapshotBody() {
         </Stat>
         <Stat
           label="Minimum purchase"
-          value={preview ? formatMintUsdE8(preview.minimumMintUsdE8) : NO_VALUE}
-          unit="USD"
-          note={
-            minIcp
-              ? `≈ ${formatIcp(minIcp)} ICP · ${formatTtti(minimumTtti)} ${TTTI_SYMBOL}`
-              : `${formatTtti(minimumTtti)} ${TTTI_SYMBOL}`
-          }
+          value={formatTtti(minPurchase)}
+          unit={TTTI_SYMBOL}
           ocid="landing.snapshot.minimum_card"
         />
       </div>

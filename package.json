@@ -18,6 +18,7 @@
     "network:start": "icp network start -d",
     "network:stop": "icp network stop",
     "deploy:local": "icp deploy",
+    "sync:local": "node scripts/sync-local-state.mjs",
     "deploy:ic": "icp deploy -e ic",
     "test:pocketic": "node tests/pocketic/run-all.mjs"
   },

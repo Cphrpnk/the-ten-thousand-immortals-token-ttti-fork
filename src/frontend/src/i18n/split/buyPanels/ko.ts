@@ -25,13 +25,13 @@ const ko: typeof en = {
   migrationLater: "나중에",
   orderLegend: "주문 금액",
   orderAmountIn: (symbol: string) => `${symbol} 금액`,
-  orderAmountTtti: "TTTI-T 수량",
+  orderAmountTtti: "TTI 수량",
   payWith: "결제 수단",
   unavailable: "사용 불가",
   maxSupply: "최대 공급량",
   totalSupply: "총 공급량",
   remaining: "남은 수량",
-  supplyValueNote: "USD 환산은 TTTI-T 통합 가격(시간 평균)을 사용합니다.",
+  supplyValueNote: "USD 환산은 TTI 통합 가격(시간 평균)을 사용합니다.",
   complete: "종료",
   paused: "일시 중지",
   live: "진행 중",
@@ -64,7 +64,7 @@ const ko: typeof en = {
     `잔액이 ${fees}의 네트워크 수수료에 미치지 못합니다.`,
   percentShare: (symbol: string) => `지갑 ${symbol} 잔액 비율`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · ${ttti} TTTI-T 수령`,
+    `${percent}% = ${amount} · ${ttti} TTI 수령`,
   percentComputedOn: (fees: string) =>
     `잔액에서 네트워크 수수료 ${fees}을(를) 뺀 금액 기준으로 계산됩니다.`,
 };

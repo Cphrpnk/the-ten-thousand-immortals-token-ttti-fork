@@ -41,7 +41,7 @@ const COUNTERS: ReadonlyArray<{ key: CounterKey; label: string }> = [
   { key: "ckbtc", label: "ckBTC" },
   { key: "ckusdc", label: "ckUSDC" },
   { key: "ckusdt", label: "ckUSDT" },
-  { key: "tttiT", label: "TTTI-T" },
+  { key: "tttiT", label: "TTI" },
 ];
 
 function toCounterToken(key: CounterKey): CounterToken {

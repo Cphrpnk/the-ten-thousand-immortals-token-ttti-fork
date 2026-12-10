@@ -23,7 +23,7 @@ export type DepositAlertAsset =
   | "ckusdc"
   | "cketh";
 
-/** A deposit that has just been delivered (TTTI-T) or refunded (ck token). */
+/** A deposit that has just been delivered (TTI) or refunded (ck token). */
 export interface DepositAlert {
   /** Stable identity of the event; one alert per id, ever. */
   id: string;

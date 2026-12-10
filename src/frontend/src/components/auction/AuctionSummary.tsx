@@ -92,7 +92,7 @@ export function AuctionSummary({ view }: { view: AuctionView }) {
       <dl className="flex flex-col gap-3 text-sm">
         <Row label={t.lotSize} ocid="auction.lot_size">
           <span className="font-mono">
-            {formatTttiE8(view.lotSizeE8s, lang)} TTTI-T
+            {formatTttiE8(view.lotSizeE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={view.lotSizeE8s}
@@ -109,7 +109,7 @@ export function AuctionSummary({ view }: { view: AuctionView }) {
         {view.lotRemainderE8s > 0n && (
           <Row label={t.lotRemainderLabel} ocid="auction.lot_remainder">
             <span className="font-mono">
-              {formatTttiE8(view.lotRemainderE8s, lang)} TTTI-T
+              {formatTttiE8(view.lotRemainderE8s, lang)} TTI
               <FiatAmount
                 token="ttti"
                 amount={view.lotRemainderE8s}

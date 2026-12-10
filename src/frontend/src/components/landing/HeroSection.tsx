@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useGetSaleStatus } from "../../hooks/useQueries";
+import { useReserveConfig } from "../../hooks/useV24";
 import { useDict } from "../../i18n/core";
 import { HERO_TEXT } from "../../i18n/pages/landing";
 import { CrestLogo } from "../Footer";
@@ -44,17 +44,19 @@ const TRUST_BADGES = [
 ] as const;
 
 export function HeroSection({ id }: HeroSectionProps) {
-  const { data: status, isLoading } = useGetSaleStatus();
+  const { data: reserve, isLoading } = useReserveConfig();
   const t = useDict(HERO_TEXT);
+  const complete = reserve?.reserveConfig.primary_mint_closed ?? false;
+  const salesPaused = reserve?.reserveConfig.paused ?? false;
 
-  const eyebrow = status?.complete
+  const eyebrow = complete
     ? t.statusComplete
-    : status?.salesPaused
+    : salesPaused
       ? t.statusPaused
       : t.statusOpen;
-  const eyebrowDot = status?.complete
+  const eyebrowDot = complete
     ? "bg-primary"
-    : status?.salesPaused
+    : salesPaused
       ? "bg-warning"
       : "bg-success animate-pulse-subtle";
 

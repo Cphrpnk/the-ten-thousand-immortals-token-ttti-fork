@@ -246,7 +246,7 @@ export const CREATOR_PAYOUT_TOKENS: ReadonlyArray<DexToken> = [
   DexToken.cketh,
 ];
 
-/** Receiving wallet used by each creator payout token: TTTI-T uses the ICP wallet. */
+/** Receiving wallet used by each creator payout token: TTI uses the ICP wallet. */
 export const CREATOR_PAYOUT_WALLET_TOKEN: Record<DexToken, PayToken> = {
   [DexToken.tttiT]: PayToken.icp,
   [DexToken.icp]: PayToken.icp,
@@ -287,7 +287,7 @@ function receivingWalletText(
 }
 
 /**
- * Admin: one row per creator payout token (TTTI-T, ICP, ckBTC, ckUSDC, ckUSDT,
+ * Admin: one row per creator payout token (TTI, ICP, ckBTC, ckUSDC, ckUSDT,
  * ckETH), always present so the rows stay visible while the holdings or the
  * receiving wallets load and after a load error. Each row gives the held
  * amount, the checked receiving wallet and the reason its Pay out button is

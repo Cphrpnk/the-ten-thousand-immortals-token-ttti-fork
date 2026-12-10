@@ -267,7 +267,7 @@ export function useIcrc1Transfer() {
 }
 
 /**
- * ICRC-2 approve on the TTTI-T ledger itself (Transfer page only).
+ * ICRC-2 approve on the TTI ledger itself (Transfer page only).
  * Purchases must approve on the ICP ledger: use hooks/useIcpApprove.
  */
 export function useTttiIcrc2Approve() {
@@ -368,7 +368,7 @@ export function useIcrc3SupportedBlockTypes() {
   });
 }
 
-/** Transfer-fee bounds. The fee is fixed at 1 000 e8s (0.00001 TTTI-T): min and max both report it. */
+/** Transfer-fee bounds. The fee is fixed at 1 000 e8s (0.00001 TTI): min and max both report it. */
 export function useFeeBounds() {
   const { actor, isFetching } = useActor();
 
@@ -396,7 +396,7 @@ export function useIsCallerAdmin() {
   });
 }
 
-// --- Treasury (ICP -> TTTI) -------------------------------------------------
+// --- Treasury (ICP -> TTI) -------------------------------------------------
 
 /** True only once the backend confirmed the caller is an admin. */
 export function useAdminGate(): boolean {
@@ -489,11 +489,11 @@ export interface ConvertDepositWithParams {
   recipient: Account | null;
   /** Amount in the pay token's base units. */
   payAmount: bigint;
-  /** Exact TTTI-T base units to deliver (TTTI-T mode); null in amount-paid mode. */
+  /** Exact TTI base units to deliver (TTI mode); null in amount-paid mode. */
   tttiTarget: bigint | null;
 }
 
-/** Purchase TTTI-T with ICP, ckBTC, ckUSDC or ckUSDT (Internet Identity). */
+/** Purchase TTI with ICP, ckBTC, ckUSDC or ckUSDT (Internet Identity). */
 export function useConvertDepositWith() {
   const { actor } = useActor();
   const queryClient = useQueryClient();
@@ -714,7 +714,7 @@ export function useAcceptPurchaseAcknowledgements() {
   });
 }
 
-// --- Bitcoin deposits (BTC -> ckBTC, optionally -> TTTI-T) ------------------
+// --- Bitcoin deposits (BTC -> ckBTC, optionally -> TTI) ------------------
 
 /** Short factual sentence for each BTC deposit error code, in `lang`. */
 export function btcDepositErrorMessages(
@@ -1260,7 +1260,7 @@ export function btcAddressShownBefore(
   }
 }
 
-/** Bitcoin address for a BTC -> ckBTC -> TTTI-T purchase. */
+/** Bitcoin address for a BTC -> ckBTC -> TTI purchase. */
 export function useGetBtcPurchaseAddress() {
   return useBtcDepositMutation(
     (actor) => actor.getBtcPurchaseAddress(),
@@ -1277,7 +1277,7 @@ export function useCheckBtcPurchaseDeposit() {
 }
 
 /**
- * Converts the ckBTC the contract holds for the caller into TTTI-T (or opens
+ * Converts the ckBTC the contract holds for the caller into TTI (or opens
  * the automatic refund). Acts only on the caller's own purchase deposits.
  */
 export function useConvertMyHeldBtc() {
@@ -1675,7 +1675,7 @@ function invalidateCreatorPayouts(queryClient: QueryClient) {
 
 /**
  * Admin: pays out the creator fees held for one token to its receiving wallet
- * (TTTI-T uses the ICP wallet). A backend refusal resolves as `{ err }`; a
+ * (TTI uses the ICP wallet). A backend refusal resolves as `{ err }`; a
  * failed call rejects. `pendingToken` is the token being paid while pending.
  * Holdings, reviews, board and history are refreshed whatever the outcome.
  */

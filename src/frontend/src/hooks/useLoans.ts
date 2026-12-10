@@ -232,7 +232,7 @@ export function useStopLending() {
   });
 }
 
-/** Lends a share (1 000 000 = all) of the free TTTI-T in the caller's pools. */
+/** Lends a share (1 000 000 = all) of the free TTI in the caller's pools. */
 export function useLendLiquidity() {
   const { actor } = useActor();
   const queryClient = useQueryClient();

@@ -10,7 +10,7 @@ interface ReserveGapNoticeProps {
 
 /**
  * Informational notice shown when a cession pays less than 10,000 USD per
- * TTTI-T: the redemption value, the drop of each reserve token since its
+ * TTI: the redemption value, the drop of each reserve token since its
  * entry, and the cause. Every figure comes from the contract
  * (getReserveCoverage). Never blocking: no checkbox, no extra step; renders
  * nothing when there is no gap or no token drop to explain it.

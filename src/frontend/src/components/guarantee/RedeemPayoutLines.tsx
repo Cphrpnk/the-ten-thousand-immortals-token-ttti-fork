@@ -36,7 +36,7 @@ const byTokenOrder = (a: { token: PayToken }, b: { token: PayToken }) =>
   PAY_TOKEN_ORDER.indexOf(a.token) - PAY_TOKEN_ORDER.indexOf(b.token);
 
 /**
- * Rows of a redemption quote: TTTI-T fee taken from x, then per reserve token
+ * Rows of a redemption quote: TTI fee taken from x, then per reserve token
  * the gross amount, its ledger fee and the net received, then the parts left
  * aside. All values come from the backend quote.
  */

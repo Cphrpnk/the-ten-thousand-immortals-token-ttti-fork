@@ -73,7 +73,7 @@ export function useAddedSwapTokens(): Array<TokenDescriptor> {
   );
 }
 
-/** TTTI-T ledger ID: the backend canister ID read from the runtime config. */
+/** TTI ledger ID: the backend canister ID read from the runtime config. */
 export function useTttiLedgerId() {
   return useQuery<string>({
     queryKey: ["tttiLedgerId"],

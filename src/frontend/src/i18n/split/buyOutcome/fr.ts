@@ -11,14 +11,14 @@ const fr: typeof en = {
   refundFailed:
     "La livraison a échoué et le remboursement automatique a également échoué",
   refundedMessage: () =>
-    "La livraison du TTTI-T a échoué ; le paiement a été remboursé, moins les frais du ledger.",
+    "La livraison du TTI a échoué ; le paiement a été remboursé, moins les frais du ledger.",
   refundFailedMessage: () =>
-    "La livraison du TTTI-T a échoué et le remboursement a également échoué ; cet achat nécessite un suivi manuel.",
+    "La livraison du TTI a échoué et le remboursement a également échoué ; cet achat nécessite un suivi manuel.",
   salesPausedTitle: "Les ventes sont suspendues",
   salesPausedMessage: () => "Les achats sont temporairement désactivés.",
   saleCompleteTitle: "Vente terminée",
   saleCompleteMessage: () =>
-    "Vente de TTTI-T terminée : il ne reste plus de TTTI-T à vendre.",
+    "Vente de TTI terminée : il ne reste plus de TTI à vendre.",
   belowMinimumTitle: "Inférieur à l'achat minimum",
   belowMinimumMessage: (
     minimum: string,
@@ -71,7 +71,7 @@ const fr: typeof en = {
   ledgerErrorMessage: () =>
     "Le ledger n'a pas pu être joint ou l'opération a échoué. Réessayez.",
   signInTitle: "Connectez-vous pour frapper",
-  signInMessage: () => "Veuillez vous connecter pour frapper du TTTI-T.",
+  signInMessage: () => "Veuillez vous connecter pour frapper du TTI.",
   notCompletedTitle: "Achat non effectué",
   failedTitle: "Échec de l'achat",
 };

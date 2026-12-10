@@ -3,7 +3,7 @@ import type en from "./en";
 const fr: typeof en = {
   title: "Indicateurs",
   intro:
-    "Chiffres du dernier instantané enregistré. Ils ne sont pas recalculés à chaque lecture. Les positions de liquidité sont publiques et liées à ton identifiant sur TTTI. Ton dépôt reste visible sur la chaîne.",
+    "Chiffres du dernier instantané enregistré. Ils ne sont pas recalculés à chaque lecture. Les positions de liquidité sont publiques et liées à ton identifiant sur TTI. Ton dépôt reste visible sur la chaîne.",
   computedAt: (date: string) => `Calculé le ${date}`,
   loading: "Chargement des indicateurs…",
   loadError: "Les indicateurs n'ont pas pu être chargés.",
@@ -111,7 +111,7 @@ const fr: typeof en = {
   colThreshold: "Seuil de swap (USD)",
   colSwaps: "Swaps",
   depthBasisNote:
-    "La profondeur du pool est évaluée au prix du pool. Une paire TTTI-T compte le double de la valeur en USD de son côté autre que TTTI-T ; les autres paires comptent les deux côtés aux taux de l'heure.",
+    "La profondeur du pool est évaluée au prix du pool. Une paire TTI compte le double de la valeur en USD de son côté autre que TTI ; les autres paires comptent les deux côtés aux taux de l'heure.",
   swapsOpen: "Ouverts",
   swapsBelowThreshold: "Fermés : profondeur sous le seuil",
   swapsRateUnavailable: "Fermés : taux USD indisponible",

@@ -120,7 +120,7 @@ export function Erc20InstructionsCard({
   const flow =
     kind === DepositKind.wallet
       ? t.flowWallet(ckSymbol, ethSymbol)
-      : t.flowPurchase(ckSymbol, "TTTI-T");
+      : t.flowPurchase(ckSymbol, "TTI");
 
   return (
     <section

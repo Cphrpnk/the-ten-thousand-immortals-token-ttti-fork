@@ -6,7 +6,7 @@ const ptBR: typeof en = {
   btcTransaction: "Transação Bitcoin",
   btcTransactions: "Transações Bitcoin",
   ckbtcMintBlock: "Bloco de mint do ckBTC",
-  tttiMintBlock: "Bloco de mint do TTTI-T",
+  tttiMintBlock: "Bloco de mint do TTI",
   viewOnIcpDashboard: "Ver no ICP Dashboard",
   viewBlockInHistory: "Ver o bloco no histórico",
   trackOnMempool: "Acompanhar ao vivo no mempool.space",

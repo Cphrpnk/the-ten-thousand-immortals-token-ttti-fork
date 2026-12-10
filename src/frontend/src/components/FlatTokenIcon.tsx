@@ -9,7 +9,7 @@ export function FlatTokenIcon({
   alt?: string;
   loading?: "lazy" | "eager";
 }) {
-  const altText = alt ?? "TTTI token";
+  const altText = alt ?? "TTI token";
   const decorative = altText === "";
   return (
     <span

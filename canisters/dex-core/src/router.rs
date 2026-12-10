@@ -415,11 +415,15 @@ async fn run_pass_1_auto_recovery(closed_ep: u64) -> Result<(), ProtocolError> {
     });
 
     if !lending_enabled {
-        emit_event(format!("AutoRecoverySkip(ep={closed_ep}, reason=lending_disabled)"));
+        emit_event(format!(
+            "AutoRecoverySkip(ep={closed_ep}, reason=lending_disabled)"
+        ));
         return Ok(());
     }
     let Some(reserve_core) = reserve_opt else {
-        emit_event(format!("AutoRecoverySkip(ep={closed_ep}, reason=no_reserve)"));
+        emit_event(format!(
+            "AutoRecoverySkip(ep={closed_ep}, reason=no_reserve)"
+        ));
         return Ok(());
     };
 
@@ -548,7 +552,9 @@ async fn run_pass_1_auto_recovery(closed_ep: u64) -> Result<(), ProtocolError> {
         STATE.with(|s| {
             let mut st = s.borrow_mut();
             for (asset, rej_amt) in rejected {
-                emit_event(format!("AutoRecoveryRejected(ep={closed_ep}, asset={asset:?}, amt={rej_amt})"));
+                emit_event(format!(
+                    "AutoRecoveryRejected(ep={closed_ep}, asset={asset:?}, amt={rej_amt})"
+                ));
                 if let Some((first_owner, _)) = owner_breakdown.first() {
                     let _ = escrow::credit_available(&mut st, *first_owner, asset, rej_amt);
                 }
@@ -583,7 +589,10 @@ async fn run_pass_1_auto_recovery(closed_ep: u64) -> Result<(), ProtocolError> {
             }
         }
     } else {
-        emit_event(format!("AutoRecoveryNoDelivered(ep={closed_ep}, unk={})", unknown.len()));
+        emit_event(format!(
+            "AutoRecoveryNoDelivered(ep={closed_ep}, unk={})",
+            unknown.len()
+        ));
     }
 
     Ok(())

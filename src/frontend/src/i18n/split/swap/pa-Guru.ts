@@ -2,7 +2,7 @@ import type en from "./en";
 
 const paGuru: typeof en = {
   description:
-    "ਆਪਣੇ ਵਾਲਿਟ ਤੋਂ ICPSwap ਪੂਲ ਰਾਹੀਂ ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਜੋੜੇ ICPSwap-ਸੂਚੀਬੱਧ ਟੋਕਨ ਸਵੈਪ ਕਰੋ।",
+    "ਆਪਣੇ ਵਾਲਿਟ ਤੋਂ ICPSwap ਪੂਲ ਰਾਹੀਂ ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਜੋੜੇ ICPSwap-ਸੂਚੀਬੱਧ ਟੋਕਨ ਸਵੈਪ ਕਰੋ।",
   from: "ਤੋਂ",
   to: "ਨੂੰ",
   switchTokens: "ਦੋਵੇਂ ਟੋਕਨ ਬਦਲੋ",
@@ -89,7 +89,7 @@ const paGuru: typeof en = {
   removeToken: (symbol: string) => `${symbol} ਹਟਾਓ`,
   closeAddToken: "ਬੰਦ ਕਰੋ",
   unifiedDescription:
-    "ਆਪਣੇ ਵਾਲਿਟ ਤੋਂ ਨੇਟਿਵ ਪੂਲਾਂ ਜਾਂ ICPSwap ਰਾਹੀਂ ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਜੋੜੇ ICPSwap-ਸੂਚੀਬੱਧ ਟੋਕਨ ਸਵੈਪ ਕਰੋ।",
+    "ਆਪਣੇ ਵਾਲਿਟ ਤੋਂ ਨੇਟਿਵ ਪੂਲਾਂ ਜਾਂ ICPSwap ਰਾਹੀਂ ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਜੋੜੇ ICPSwap-ਸੂਚੀਬੱਧ ਟੋਕਨ ਸਵੈਪ ਕਰੋ।",
   routesTitle: "ਰੂਟ",
   routeBestPrice: "ਸਭ ਤੋਂ ਵਧੀਆ ਕੀਮਤ",
   routeSelected: "ਚੁਣਿਆ ਗਿਆ",

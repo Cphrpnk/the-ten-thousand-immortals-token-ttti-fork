@@ -2,23 +2,23 @@ import type en from "./en";
 
 const ptBR: typeof en = {
   priceStatement:
-    "Preço: 10.000 USD por TTTI-T, cedível contra a garantia a qualquer momento por no máximo 10.000 USD (o menor entre 10.000 USD e sua parte da reserva). Para q TTTI-T, o valor a pagar é (10.000 USD + a liquidez que você aporta) × q ÷ 0,99, em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT. Mínimo: 0,0001 TTTI-T.",
+    "Preço: 10.000 USD por TTI, cedível contra a garantia a qualquer momento por no máximo 10.000 USD (o menor entre 10.000 USD e sua parte da reserva). Para q TTI, o valor a pagar é (10.000 USD + a liquidez que você aporta) × q ÷ 0,99, em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT. Mínimo: 0,0001 TTI.",
   modeLegend: "Entrada do valor",
-  modeTtti: "Valor em TTTI-T",
+  modeTtti: "Valor em TTI",
   modeUsd: "Valor em dólares",
-  tttiLabel: "TTTI-T a cunhar",
-  tttiHint: "Mínimo de 0,0001 TTTI-T, até 8 casas decimais.",
+  tttiLabel: "TTI a cunhar",
+  tttiHint: "Mínimo de 0,0001 TTI, até 8 casas decimais.",
   usdLabel: "Valor a pagar, em dólares",
   usdHint:
-    "Valor em dólares do pagamento. A quantidade de TTTI-T é arredondada para baixo, com 8 casas decimais.",
+    "Valor em dólares do pagamento. A quantidade de TTI é arredondada para baixo, com 8 casas decimais.",
   invalidTtti:
-    "Informe um valor em TTTI-T com até 8 casas decimais. Ponto ou vírgula são aceitos.",
+    "Informe um valor em TTI com até 8 casas decimais. Ponto ou vírgula são aceitos.",
   invalidUsd:
     "Informe um valor em dólares maior que 0, com até 8 casas decimais. Ponto ou vírgula são aceitos.",
   previewHeading: "Prévia",
   previewIdle: "Informe um valor para ver a prévia.",
   previewLoading: "Calculando a prévia…",
-  rowMinted: "TTTI-T cunhados",
+  rowMinted: "TTI cunhados",
   rowPay: "Você paga",
   splitHeading: "Divisão do pagamento",
   rowPosition: "Posição de liquidez",
@@ -26,12 +26,12 @@ const ptBR: typeof en = {
   rowFee: "Taxa: 1 %",
   rowPrice: "Preço",
   priceValue:
-    "10.000 USD por TTTI-T, cedível contra a garantia a qualquer momento por no máximo 10.000 USD (o menor entre 10.000 USD e sua parte da reserva)",
+    "10.000 USD por TTI, cedível contra a garantia a qualquer momento por no máximo 10.000 USD (o menor entre 10.000 USD e sua parte da reserva)",
   rowLiquidity: "Liquidez que você aporta",
   liquidityNote: "continua sendo sua, na sua posição",
   holdingsHeading: "Você possui após o mint",
   rowLocked: "Parte bloqueada",
-  rowHand: "TTTI-T em mãos",
+  rowHand: "TTI em mãos",
   lockedShareLabel: "Parte bloqueada m",
   lockedShareNote:
     "m é a parte da posição bloqueada por 3 meses. Ela é tomada no momento do pagamento: se mudar após esta prévia, vale o valor do momento do pagamento.",
@@ -40,11 +40,11 @@ const ptBR: typeof en = {
   choicePoolText: "O restante é colocado no pool na sua posição, sem bloqueio.",
   choiceWalletTitle: "B · Manter na carteira",
   choiceWalletText:
-    "O restante fica na sua carteira como TTTI-T; a liquidez correspondente não é paga.",
+    "O restante fica na sua carteira como TTI; a liquidez correspondente não é paga.",
   paymentRule:
     "Pagamento: (10.000 USD + a liquidez que você aporta) × q ÷ 0,99, arredondado para cima. 10.000 USD × q vão para a reserva de garantia e 1 % do valor pago vai para o criador. O restante é a liquidez que você aporta, que continua sendo sua na sua posição.",
   lockedRule:
-    "Uma parte m da posição fica bloqueada por 3 meses. O restante (1 − m) segue a sua escolha: A coloca-o no pool sem bloqueio; B mantém os TTTI-T correspondentes na sua carteira.",
+    "Uma parte m da posição fica bloqueada por 3 meses. O restante (1 − m) segue a sua escolha: A coloca-o no pool sem bloqueio; B mantém os TTI correspondentes na sua carteira.",
   rowDust: "Resto de arredondamento",
   poolPriceHeading: "Preço do pool visado, antes e depois do zap",
   priceBefore: "Antes",
@@ -52,13 +52,13 @@ const ptBR: typeof en = {
   emptyPool: "Pool vazio",
   consolidatedPriceHeading: "Preço consolidado (referência)",
   consolidatedPriceNote:
-    "USD por TTTI-T: preço dos outros pools abertos, sem o pool alvo, ponderado pela profundidade deles.",
-  poolPriceNote: "USD por TTTI-T no pool TTTI-T do token pago.",
+    "USD por TTI: preço dos outros pools abertos, sem o pool alvo, ponderado pela profundidade deles.",
+  poolPriceNote: "USD por TTI no pool TTI do token pago.",
   gapHeading: "Diferença entre o preço do pool e o preço de referência",
   gapUnavailable: "Diferença indisponível",
   noIndependentReference: "Sem referência independente",
   firstDepositNote:
-    "Pool vazio: o primeiro depósito é feito 1 para 1, a 10.000 USD por TTTI-T.",
+    "Pool vazio: o primeiro depósito é feito 1 para 1, a 10.000 USD por TTI.",
   zapLabel: "Troca de equilíbrio",
   noZap: "Não é necessária uma troca de equilíbrio.",
   maxPayLabel: "Pagamento máximo nesta tolerância",
@@ -80,7 +80,7 @@ const ptBR: typeof en = {
   errBelowMinimum: (minimum: string, minimumUsd?: string) =>
     `O mínimo é ${minimum}${minimumUsd ? ` (${minimumUsd})` : ""}.`,
   errTooManyDecimals: (max: string, step: string) =>
-    `Um valor em TTTI-T tem no máximo ${max} casas decimais (menor passo ${step}).`,
+    `Um valor em TTI tem no máximo ${max} casas decimais (menor passo ${step}).`,
   errInvalidAmount: "Informe um valor maior que 0.",
   errAboveCap: (cap: string, remaining: string) =>
     `O limite total de ${cap} foi atingido ou seria ultrapassado. Restante: ${remaining}.`,
@@ -112,10 +112,10 @@ const ptBR: typeof en = {
   ) =>
     `A cunhagem foi recusada: as taxas da Coinbase e da CoinGecko para ${symbol} diferem em mais de ${maxPercent}% ou uma delas está ausente. Coinbase: ${coinbase}. CoinGecko: ${coingecko}. Nada foi cobrado.`,
   errDexPaused: "Os pools estão pausados. A cunhagem está indisponível.",
-  errPoolRemoved: (symbol: string) => `O pool TTTI-T/${symbol} foi removido.`,
+  errPoolRemoved: (symbol: string) => `O pool TTI/${symbol} foi removido.`,
   errRemovalAnnounced: (symbol: string, date: string) =>
-    `A remoção do pool TTTI-T/${symbol} foi anunciada para ${date}. A cunhagem nele está suspensa.`,
-  errPoolNotFound: (symbol: string) => `Não existe um pool TTTI-T/${symbol}.`,
+    `A remoção do pool TTI/${symbol} foi anunciada para ${date}. A cunhagem nele está suspensa.`,
+  errPoolNotFound: (symbol: string) => `Não existe um pool TTI/${symbol}.`,
   errMinimumsNotSet: "Os mínimos do pool ainda não foram definidos.",
   errLedger: (symbol: string, message: string) =>
     `Erro do ledger de ${symbol}: ${message}`,

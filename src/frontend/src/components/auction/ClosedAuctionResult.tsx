@@ -157,7 +157,7 @@ function SettlementDetail({
               ocid={`auction.settlement.minted.${index}`}
             >
               <span className="font-mono">
-                {formatTttiE8(settlement.mintedE8s, lang)} TTTI-T
+                {formatTttiE8(settlement.mintedE8s, lang)} TTI
                 {tttiFiat(settlement.mintedE8s, "minted")}
               </span>
             </Row>
@@ -195,7 +195,7 @@ function SettlementDetail({
             ocid={`auction.settlement.carried.${index}`}
           >
             <span className="font-mono">
-              {formatTttiE8(settlement.carriedE8s, lang)} TTTI-T
+              {formatTttiE8(settlement.carriedE8s, lang)} TTI
               {tttiFiat(settlement.carriedE8s, "carried")}
             </span>
           </Row>
@@ -252,7 +252,7 @@ export function ClosedAuctionResult({
         )}
         <Row label={t.lotSize} ocid={`auction.closed.lot.${key}`}>
           <span className="font-mono">
-            {formatTttiE8(auction.lotSizeE8s, lang)} TTTI-T
+            {formatTttiE8(auction.lotSizeE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={auction.lotSizeE8s}
@@ -267,7 +267,7 @@ export function ClosedAuctionResult({
             ocid={`auction.closed.remainder.${key}`}
           >
             <span className="font-mono">
-              {formatTttiE8(auction.remainderE8s, lang)} TTTI-T
+              {formatTttiE8(auction.remainderE8s, lang)} TTI
               <FiatAmount
                 token="ttti"
                 amount={auction.remainderE8s}
@@ -279,7 +279,7 @@ export function ClosedAuctionResult({
         )}
         <Row label={t.resultServedLabel} ocid={`auction.closed.served.${key}`}>
           <span className="font-mono">
-            {formatTttiE8(auction.servedE8s, lang)} TTTI-T
+            {formatTttiE8(auction.servedE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={auction.servedE8s}
@@ -293,7 +293,7 @@ export function ClosedAuctionResult({
           ocid={`auction.closed.carried.${key}`}
         >
           <span className="font-mono">
-            {formatTttiE8(auction.carriedOverE8s, lang)} TTTI-T
+            {formatTttiE8(auction.carriedOverE8s, lang)} TTI
             <FiatAmount
               token="ttti"
               amount={auction.carriedOverE8s}
@@ -324,7 +324,7 @@ export function ClosedAuctionResult({
             ocid={`auction.closed.failed_carried.${key}`}
           >
             <span className="font-mono">
-              {formatTttiE8(auction.settlement.failedCarriedE8s, lang)} TTTI-T
+              {formatTttiE8(auction.settlement.failedCarriedE8s, lang)} TTI
               <FiatAmount
                 token="ttti"
                 amount={auction.settlement.failedCarriedE8s}

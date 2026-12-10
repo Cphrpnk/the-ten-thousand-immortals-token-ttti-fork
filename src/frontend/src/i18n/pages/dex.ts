@@ -55,7 +55,7 @@ const DEX_ADMIN_EN = {
   adminConfigNotice: "Removal notice",
   // PTM-4: creator payouts, cycles fee settlements and the fixed transfer fee.
   adminTransferFeeFixed:
-    "Transfer fee: fixed at 100 e8s (0.000001 TTTI-T), paid to the creator. It cannot be changed.",
+    "Transfer fee: fixed at 100 e8s (0.000001 TTI), paid to the creator. It cannot be changed.",
   adminCreatorTitle: "Creator holdings and payouts",
   adminCreatorIntro:
     "Amounts held by the contract for the creator, per token. A payout sends the held amount, minus the ledger fee, to the wallet configured for that token.",

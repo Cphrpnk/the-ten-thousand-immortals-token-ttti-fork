@@ -1,68 +1,14 @@
-import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
-import { PayToken } from "../backend";
-import type { Account, MintPricePreview, TechnicalDetails } from "../backend";
-import {
-  formatMintUsdE8,
-  useMintPriceDisplay,
-} from "../hooks/useMintPriceDisplay";
-import {
-  useCyclesStatus,
-  useTechnicalDetails,
-  useTokenInfo,
-} from "../hooks/useQueries";
-import { MINT_REVENUE_TEXT } from "../i18n/common";
-import { type Lang, toIntlLocale, useDict, useLanguage } from "../i18n/core";
-import {
-  TECH_BACKEND_TEXT,
-  TECH_EXPLORER_TEXT,
-  TOKEN_INFO_TEXT,
-} from "../i18n/pages/landing";
+import { useReserveConfig, useV24Config, useV24Tokens } from "../hooks/useV24";
+import { useDict } from "../i18n/core";
+import { TECH_EXPLORER_TEXT, TOKEN_INFO_TEXT } from "../i18n/pages/landing";
 import { icpDashboardCanisterUrl } from "../lib/explorer";
-import {
-  PRICE_SCALE,
-  TTTI_DECIMALS,
-  TTTI_SYMBOL,
-  encodeAccountText,
-  formatDecimal,
-  formatIcp,
-  formatIcpE8s,
-  formatInteger,
-  formatTtti,
-  formatUnits,
-  formatUsdE8,
-  useCyclesFeeText,
-} from "../lib/token";
+import { formatUnits } from "../lib/token";
+import { TTI_CAP_E8S } from "../lib/v24";
 import { ExplorerLink } from "./ExplorerLink";
 import { FiatAmount } from "./FiatAmount";
-import { useBtcPaymentText } from "./btcPaymentText";
-import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Skeleton } from "./ui/skeleton";
-import {
-  NO_VALUE,
-  usdValueE8,
-  useConsolidatedTttiUsdE8,
-} from "./wallet/valuation";
-
-type TokenInfoText = (typeof TOKEN_INFO_TEXT)["en"];
-type BackendText = (typeof TECH_BACKEND_TEXT)["en"];
 
 const shellClass = "w-full rounded-lg border border-gold bg-card shadow-none";
-const skeletonIds = ["maximum", "total", "price", "fee"];
-const detailSkeletonIds = ["a", "b", "c", "d", "e", "f"];
-
-function staticRows(t: TokenInfoText): DetailRow[] {
-  return [
-    { id: "source-code", label: t.sourceCode, value: t.notPublished },
-    {
-      id: "conversion",
-      label: t.conversion,
-      value: t.noConversion,
-      wide: true,
-    },
-  ];
-}
 
 type DetailRow = {
   id: string;
@@ -74,224 +20,107 @@ type DetailRow = {
   canister?: boolean;
 };
 
-/**
- * Shows a fixed English backend sentence in the active language; any other
- * value (a changed or unknown sentence) is shown exactly as returned.
- */
-function translateBackend(value: string, local: BackendText): string {
-  const english = TECH_BACKEND_TEXT.en;
-  const key = (Object.keys(english) as Array<keyof BackendText>).find(
-    (k) => english[k] === value,
-  );
-  return key ? local[key] : value;
-}
+/** The public v2.4 token card. Reads the live ledgers and Reserve config. */
+export function TokenInfo() {
+  const config = useV24Config();
+  const tokens = useV24Tokens();
+  const reserve = useReserveConfig();
+  const t = useDict(TOKEN_INFO_TEXT);
 
-function usd(whole: bigint): string {
-  return `${formatInteger(whole)} USD`;
-}
-
-function buildRows(
-  d: TechnicalDetails,
-  t: TokenInfoText,
-  local: BackendText,
-  btcText: string,
-  preview: MintPricePreview | undefined,
-): DetailRow[] {
-  const sym = d.tokenSymbol || TTTI_SYMBOL;
-  const dec = d.decimals;
-  const ttti = (v: bigint) => `${formatTtti(v, dec)} ${sym}`;
-  const tr = (v: string) => translateBackend(v, local);
-  const minimumTotal = preview?.tokens.find(
-    (p) => p.token === PayToken.icp,
-  )?.minimumTotalPayAmount;
-  return [
-    { id: "token-name", label: t.tokenName, value: d.tokenName, mono: true },
-    { id: "symbol", label: t.symbol, value: sym, mono: true },
+  const tti = tokens.data?.find((token) => token.assetKey === "TTI");
+  const decimals = tti?.decimals ?? 8;
+  const symbol = tti?.symbol ?? "TTI";
+  const fee = tti?.fee ?? 100n;
+  const totalSupply = reserve.data?.reserveConfig.total_minted_e8s ?? 0n;
+  const maxSupply = TTI_CAP_E8S;
+  const rows: DetailRow[] = [
+    {
+      id: "token-name",
+      label: t.tokenName,
+      value: tti?.name ?? "Ten Thousand Immortals",
+      mono: true,
+    },
+    { id: "symbol", label: t.symbol, value: symbol, mono: true },
     {
       id: "decimals",
       label: t.decimals,
-      value: dec.toString(),
+      value: decimals.toString(),
       mono: true,
     },
     {
       id: "smallest-unit",
       label: t.smallestUnit,
       value: t.smallestUnitValue(
-        d.smallestUnit.toString(),
-        formatUnits(d.smallestUnit, dec, 0),
-        sym,
+        "1",
+        formatUnits(1n, decimals, decimals),
+        symbol,
       ),
     },
-    { id: "max-supply", label: t.maximumSupply, value: ttti(d.maxSupply) },
-    { id: "total-supply", label: t.totalSupply, value: ttti(d.totalSupply) },
+    {
+      id: "max-supply",
+      label: t.maximumSupply,
+      value: `${formatUnits(maxSupply, decimals, 0)} ${symbol}`,
+    },
+    {
+      id: "total-supply",
+      label: t.totalSupply,
+      value: `${formatUnits(totalSupply, decimals, 0)} ${symbol}`,
+    },
     {
       id: "transfer-fee",
       label: t.transferFee,
       value: t.transferFeeValue(
-        formatUnits(d.transferFee, dec, 0),
-        sym,
-        d.transferFee.toString(),
+        formatUnits(fee, decimals, 0),
+        symbol,
+        fee.toString(),
       ),
-    },
-    { id: "price", label: t.pricePerToken, value: usd(d.tokenPriceUsd) },
-    {
-      id: "min-purchase",
-      label: t.minPurchase,
-      value: preview
-        ? t.minPurchaseValue(
-            minimumTotal === undefined
-              ? ttti(preview.minimumTtti)
-              : `${ttti(preview.minimumTtti)} · ${formatIcp(minimumTotal)} ICP`,
-            formatUsdE8(preview.minimumMintUsdE8, 2),
-          )
-        : NO_VALUE,
     },
     {
       id: "ledger-canister",
       label: t.ledgerCanister,
-      value: d.ledgerCanisterId.toText(),
+      value: config?.canisters["tti-ledger"] ?? "—",
       mono: true,
       canister: true,
     },
     {
       id: "index-canister",
       label: t.indexCanister,
-      value: d.ledgerCanisterId.toText(),
+      value: config?.canisters["tti-index"] ?? "—",
       mono: true,
       canister: true,
     },
     {
       id: "icp-ledger-canister",
       label: t.icpLedgerCanister,
-      value: d.icpLedgerCanisterId.toText(),
+      value: config?.canisters["icp-ledger"] ?? "—",
       mono: true,
       canister: true,
     },
     {
-      id: "ckbtc-minter",
-      label: t.ckbtcMinter,
-      value: d.ckbtcMinterId.toText(),
+      id: "ckbtc-ledger",
+      label: "ckBTC ledger",
+      value: config?.canisters["ckbtc-ledger"] ?? "—",
       mono: true,
       canister: true,
     },
     {
-      id: "paying-in-btc",
-      label: t.payingInBtc,
-      value: btcText,
-      wide: true,
-    },
-    { id: "standards", label: t.standards, value: d.standards.join(" · ") },
-    {
-      id: "price-sources",
-      label: t.priceSources,
-      value: d.oracleSources.map(tr).join(" · "),
-      wide: true,
+      id: "standards",
+      label: t.standards,
+      value: "ICRC-1 · ICRC-2 · ICRC-3",
     },
     {
-      id: "max-rate-age",
-      label: t.maxRateAge,
-      value: t.seconds(d.maxRateAgeSeconds.toString()),
-    },
-    {
-      id: "refresh-policy",
-      label: t.refreshPolicy,
-      value: tr(d.refreshPolicy),
+      id: "source-code",
+      label: t.sourceCode,
+      value: t.notPublished,
       wide: true,
     },
     {
-      id: "rounding-rule",
-      label: t.roundingRule,
-      value: tr(d.roundingRule),
+      id: "conversion",
+      label: t.conversion,
+      value: t.noConversion,
       wide: true,
-    },
-    {
-      id: "excess-payment",
-      label: t.excessPayment,
-      value: tr(d.excessPaymentHandling),
-      wide: true,
-    },
-    {
-      id: "delivery-order",
-      label: t.deliveryOrder,
-      value: tr(d.deliveryOrder),
-      wide: true,
-    },
-    {
-      id: "controllers",
-      label: t.controllers,
-      value: d.controllers
-        ? d.controllers.length > 0
-          ? d.controllers.map((p) => p.toText()).join(", ")
-          : t.none
-        : t.notRead,
-      wide: true,
-      mono: d.controllers !== undefined && d.controllers.length > 0,
-    },
-    {
-      id: "build-hash",
-      label: t.buildHash,
-      value: d.moduleHash || t.notRead,
-      wide: true,
-      mono: Boolean(d.moduleHash),
-    },
-    {
-      id: "legacy-boundary",
-      label: t.legacyBoundary,
-      value: d.legacyBlockBoundary.toString(),
-      mono: true,
     },
   ];
-}
-
-export function TokenInfo() {
-  const { data: tokenInfo, isLoading, isError } = useTokenInfo();
-  const technical = useTechnicalDetails();
-  const t = useDict(TOKEN_INFO_TEXT);
-  const backendText = useDict(TECH_BACKEND_TEXT);
-  const btc = useBtcPaymentText();
-  const consolidatedUsdE8 = useConsolidatedTttiUsdE8();
-  const { data: mintPreview } = useMintPriceDisplay();
-
-  if (isLoading) {
-    return (
-      <Card className={shellClass} data-ocid="token.loading_state">
-        <CardHeader>
-          <Skeleton className="h-8 w-2/3" />
-        </CardHeader>
-        <CardContent className="grid gap-8 sm:grid-cols-2">
-          {skeletonIds.map((id) => (
-            <Skeleton key={id} className="h-20 w-full" />
-          ))}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (isError || !tokenInfo) {
-    return (
-      <Card className={shellClass} data-ocid="token.error_state">
-        <CardHeader>
-          <CardTitle className="font-display text-xl text-foreground">
-            {t.errorTitle}
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">{t.errorText}</p>
-        </CardHeader>
-      </Card>
-    );
-  }
-
-  const decimals = tokenInfo.decimals || TTTI_DECIMALS;
-  const symbol = tokenInfo.symbol || TTTI_SYMBOL;
-  const feeNote =
-    consolidatedUsdE8 === null
-      ? NO_VALUE
-      : `≈ ${formatDecimal(
-          Number(usdValueE8(tokenInfo.fee, decimals, consolidatedUsdE8)) /
-            Number(PRICE_SCALE),
-          2,
-          4,
-        )} USD`;
-  const details = technical.data;
 
   return (
     <Card className={shellClass} data-ocid="token.card">
@@ -303,7 +132,7 @@ export function TokenInfo() {
           className="font-display text-2xl text-foreground md:text-3xl"
           data-ocid="token.name"
         >
-          TTTI-T
+          TTI
         </CardTitle>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {t.liveFigures}
@@ -313,30 +142,26 @@ export function TokenInfo() {
         <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
           <Metric
             label={t.maximumSupply}
-            value={formatTtti(tokenInfo.maxSupply, decimals)}
+            value={formatUnits(maxSupply, decimals, 0)}
             unit={symbol}
-            fiat={tokenInfo.maxSupply}
+            fiat={maxSupply}
           />
           <Metric
             label={t.totalSupply}
-            value={formatTtti(tokenInfo.totalSupply, decimals)}
+            value={formatUnits(totalSupply, decimals, 0)}
             unit={symbol}
-            fiat={tokenInfo.totalSupply}
+            fiat={totalSupply}
           />
           <Metric
             label={t.mintPriceLabel}
-            value={
-              mintPreview
-                ? formatMintUsdE8(mintPreview.pricePerTttiUsdE8)
-                : NO_VALUE
-            }
+            value={formatUnits(10_000n * 10n ** BigInt(decimals), decimals, 0)}
             unit="USD"
+            note="Reserve leg; paired liquidity is separate."
           />
           <Metric
             label={t.transferFee}
-            value={formatUnits(tokenInfo.fee, decimals, 0)}
+            value={formatUnits(fee, decimals, 0)}
             unit={symbol}
-            note={feeNote}
           />
         </dl>
 
@@ -363,50 +188,8 @@ export function TokenInfo() {
               +
             </span>
           </summary>
-          {technical.isLoading ? (
-            <div
-              className="grid gap-5 pb-2 pt-5 sm:grid-cols-2"
-              data-ocid="token.technical.loading_state"
-            >
-              {detailSkeletonIds.map((id) => (
-                <Skeleton key={id} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : !details ? (
-            <p
-              className="pt-5 text-sm text-muted-foreground"
-              data-ocid="token.technical.error_state"
-            >
-              {t.technicalError}
-            </p>
-          ) : null}
           <dl className="grid gap-5 pb-2 pt-5 sm:grid-cols-2">
-            {details &&
-              buildRows(
-                details,
-                t,
-                backendText,
-                `${btc.payment} ${btc.walletConversion}`,
-                mintPreview,
-              ).map((row) => <Detail key={row.id} row={row} />)}
-            {details && (
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="text-xs uppercase tracking-widest text-muted-foreground">
-                  {t.feeAccount}
-                </dt>
-                <dd className="mt-2">
-                  <FeeAccount account={details.feeAccount} />
-                </dd>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t.feeAccountBalance}{" "}
-                  {formatTtti(details.feeAccountBalance, details.decimals)}{" "}
-                  {details.tokenSymbol || TTTI_SYMBOL}
-                </p>
-              </div>
-            )}
-            {details && <PayTokens details={details} />}
-            {details && <CyclesReserve details={details} />}
-            {staticRows(t).map((row) => (
+            {rows.map((row) => (
               <Detail key={row.id} row={row} />
             ))}
           </dl>
@@ -427,7 +210,7 @@ function Detail({ row }: { row: DetailRow }) {
       <dd
         className={`mt-2 break-words text-sm text-foreground ${row.mono ? "font-mono break-all" : ""}`}
       >
-        {row.canister && row.value ? (
+        {row.canister && row.value && row.value !== "—" ? (
           <ExplorerLink
             target={icpDashboardCanisterUrl(row.value)}
             label={ex.viewCanisterOnIcpDashboard}
@@ -471,194 +254,6 @@ function Metric({
         {fiat !== undefined && <FiatAmount token="ttti" amount={fiat} />}
       </dd>
       {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
-    </div>
-  );
-}
-
-function formatNs(ns: bigint, lang: Lang, unavailable: string): string {
-  const date = new Date(Number(ns / 1_000_000n));
-  if (Number.isNaN(date.getTime())) return unavailable;
-  return date.toLocaleString(toIntlLocale(lang), {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function PayTokens({ details }: { details: TechnicalDetails }) {
-  const t = useDict(TOKEN_INFO_TEXT);
-  const cyclesFeeText = useCyclesFeeText();
-  const mintRevenue = useDict(MINT_REVENUE_TEXT);
-  const ex = useDict(TECH_EXPLORER_TEXT);
-  return (
-    <div className="min-w-0 sm:col-span-2" data-ocid="token.pay_tokens.panel">
-      <dt className="text-xs uppercase tracking-widest text-muted-foreground">
-        {t.acceptedPayTokens}
-      </dt>
-      <dd className="mt-2">
-        <ul className="divide-y divide-border/70 border-y border-border/70">
-          {details.payTokens.map((pay, index) => (
-            <li
-              key={pay.ledgerCanisterId.toText()}
-              className="grid gap-x-6 gap-y-1 py-3 text-xs text-muted-foreground sm:grid-cols-[6rem_minmax(0,1fr)]"
-              data-ocid={`token.pay_tokens.item.${index + 1}`}
-            >
-              <p className="text-sm font-medium text-foreground">
-                {pay.symbol}
-              </p>
-              <div className="min-w-0 space-y-1">
-                <p className="break-all font-mono text-foreground">
-                  <ExplorerLink
-                    target={icpDashboardCanisterUrl(
-                      pay.ledgerCanisterId.toText(),
-                    )}
-                    label={ex.viewCanisterOnIcpDashboard}
-                    data-ocid={`token.pay_tokens.link.${index + 1}`}
-                  >
-                    {pay.ledgerCanisterId.toText()}
-                  </ExplorerLink>
-                </p>
-                <p className="tabular-nums">
-                  {t.payTokenLine(
-                    String(pay.decimals),
-                    formatUnits(pay.ledgerFee, pay.decimals, 0),
-                    pay.symbol,
-                    pay.ledgerFee.toString(),
-                  )}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p
-          className="mt-3 text-sm leading-relaxed text-foreground"
-          data-ocid="token.pay_tokens.fee_rule"
-        >
-          {cyclesFeeText}
-        </p>
-        <p
-          className="mt-3 text-sm leading-relaxed text-foreground"
-          data-ocid="token.pay_tokens.router_fee_rule"
-        >
-          {mintRevenue.routerFeeRule}
-        </p>
-      </dd>
-    </div>
-  );
-}
-
-function CyclesReserve({ details }: { details: TechnicalDetails }) {
-  const { data: cycles, isLoading } = useCyclesStatus();
-  const t = useDict(TOKEN_INFO_TEXT);
-  const { lang } = useLanguage();
-  const mintRevenue = useDict(MINT_REVENUE_TEXT);
-  const lastTopUp = cycles?.lastTopUp;
-  const balanceText = isLoading
-    ? t.loading
-    : cycles
-      ? formatIcpE8s(cycles.reserveBalanceE8s)
-      : t.unavailable;
-  const topUpText = isLoading
-    ? t.loading
-    : lastTopUp
-      ? `${formatIcpE8s(lastTopUp.icpE8s)} · ${formatNs(lastTopUp.timestamp, lang, t.unavailable)}`
-      : cycles
-        ? t.noneYet
-        : t.unavailable;
-
-  return (
-    <div
-      className="min-w-0 sm:col-span-2"
-      data-ocid="token.cycles_reserve.panel"
-    >
-      <dt className="text-xs uppercase tracking-widest text-muted-foreground">
-        {t.cyclesReserve}
-      </dt>
-      <dd className="mt-2 space-y-3">
-        <AccountCopy
-          account={details.cyclesReserveAccount}
-          name={t.cyclesReserveAccount}
-          ocid="token.cycles_reserve_account"
-        />
-        <p
-          className="text-sm leading-relaxed text-foreground"
-          data-ocid="token.cycles_reserve.rule"
-        >
-          {mintRevenue.cyclesRule}
-        </p>
-        <div className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3">
-          <p>
-            {t.floor}{" "}
-            <span className="font-mono tabular-nums text-foreground">
-              {formatIcpE8s(details.reserveFloorE8s)}
-            </span>
-          </p>
-          <p data-ocid="token.cycles_reserve.balance">
-            {t.reserveBalance}{" "}
-            <span className="font-mono tabular-nums text-foreground">
-              {balanceText}
-            </span>
-          </p>
-          <p data-ocid="token.cycles_reserve.last_top_up">
-            {t.lastTopUp}{" "}
-            <span className="tabular-nums text-foreground">{topUpText}</span>
-          </p>
-        </div>
-      </dd>
-    </div>
-  );
-}
-
-function FeeAccount({ account }: { account: Account }) {
-  const t = useDict(TOKEN_INFO_TEXT);
-  return (
-    <AccountCopy
-      account={account}
-      name={t.feeAccount}
-      ocid="token.fee_collector_account"
-    />
-  );
-}
-
-function AccountCopy({
-  account,
-  name,
-  ocid,
-}: { account: Account; name: string; ocid: string }) {
-  const t = useDict(TOKEN_INFO_TEXT);
-  const [copied, setCopied] = useState(false);
-  const fullText = encodeAccountText(account);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  return (
-    <div className="flex min-w-0 items-center gap-2" data-ocid={ocid}>
-      <span
-        className="min-w-0 truncate font-mono text-xs text-foreground"
-        title={fullText}
-        aria-label={t.accountAria(name, fullText)}
-      >
-        {fullText}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="h-10 w-10 shrink-0 text-muted-foreground hover:text-primary"
-        aria-label={copied ? t.copiedAria(name) : t.copyAria(name)}
-        onClick={() =>
-          void navigator.clipboard
-            .writeText(fullText)
-            .then(() => setCopied(true))
-            .catch(() => setCopied(false))
-        }
-        data-ocid={`${ocid}_copy_button`}
-      >
-        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </Button>
     </div>
   );
 }

@@ -46,7 +46,7 @@ export function gaugeText(t: DexText, gauge: UsdGauge): string {
     : t.gaugeOpen(current, target);
 }
 
-/** Swap threshold in the pool's own measure: "10 USD of TTTI-T in the pool" or "10 USD of depth". */
+/** Swap threshold in the pool's own measure: "10 USD of TTI in the pool" or "10 USD of depth". */
 export function thresholdText(t: DexText, pool: PoolView): string {
   const usd = formatUsdE8(pool.swapThresholdUsdE8);
   return pool.thresholdBasis === ThresholdBasis.tttiSideAtPoolPrice

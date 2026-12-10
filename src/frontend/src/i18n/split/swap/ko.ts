@@ -2,7 +2,7 @@ import type en from "./en";
 
 const ko: typeof en = {
   description:
-    "본인 지갑에서 ICPSwap 풀을 통해 ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH 및 추가한 ICPSwap 상장 토큰을 스왑합니다.",
+    "본인 지갑에서 ICPSwap 풀을 통해 ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH 및 추가한 ICPSwap 상장 토큰을 스왑합니다.",
   from: "보내는 토큰",
   to: "받는 토큰",
   switchTokens: "두 토큰 바꾸기",
@@ -91,7 +91,7 @@ const ko: typeof en = {
   removeToken: (symbol: string) => `${symbol} 제거`,
   closeAddToken: "닫기",
   unifiedDescription:
-    "본인 지갑에서 네이티브 풀 또는 ICPSwap을 통해 ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH 및 추가한 ICPSwap 상장 토큰을 스왑합니다.",
+    "본인 지갑에서 네이티브 풀 또는 ICPSwap을 통해 ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH 및 추가한 ICPSwap 상장 토큰을 스왑합니다.",
   routesTitle: "경로",
   routeBestPrice: "최적 가격",
   routeSelected: "선택됨",

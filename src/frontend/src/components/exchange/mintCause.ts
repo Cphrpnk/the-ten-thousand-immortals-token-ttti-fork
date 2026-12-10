@@ -37,7 +37,7 @@ const CAUSE_RULES: Rule[] = [
     /no receiving wallet is configured for ([A-Za-z0-9-]+)/i,
     (t, m) => t.causeNoWallet(m[1]),
   ],
-  [/1 TTTI-T cap (?:is reached|leaves)/i, (t) => t.causeCapReached],
+  [/10,?000 TTI cap (?:is reached|leaves)/i, (t) => t.causeCapReached],
   [/^No fresh ([A-Za-z0-9-]+) USD rate/i, (t, m) => t.causeRateMissing(m[1])],
   [/No valid ([A-Za-z0-9]+)-USD rate/i, (t, m) => t.causeRateMissing(m[1])],
   [
@@ -62,7 +62,7 @@ const CAUSE_RULES: Rule[] = [
     /Insufficient ([A-Za-z0-9-]+) balance/i,
     (t, m) => t.causeInsufficientBalance(m[1]),
   ],
-  [/it is not a TTTI-T pool of the paid token/i, (t) => t.causeOtherPair],
+  [/it is not a TTI pool of the paid token/i, (t) => t.causeOtherPair],
   [
     /Unknown pool #|it does not exist|the pool does not exist/i,
     (t) => t.causeUnknownPool,
@@ -72,7 +72,7 @@ const CAUSE_RULES: Rule[] = [
     (t) => t.causePoolRemoving,
   ],
   [/was removed/i, (t) => t.causePoolRemoved],
-  [/No TTTI-T\/([A-Za-z0-9-]+) pool exists/i, (t, m) => t.causeNoPool(m[1])],
+  [/No TTI\/([A-Za-z0-9-]+) pool exists/i, (t, m) => t.causeNoPool(m[1])],
   [/another operation on this pool is in progress/i, (t) => t.causePoolBusy],
   [/pool is still filling/i, (t) => t.causePoolFilling],
   [/not enough liquidity for the balancing swap/i, (t) => t.causePoolShallow],
@@ -91,7 +91,7 @@ const CAUSE_RULES: Rule[] = [
   [/^The mint is over/i, (t) => t.causeMintEnded],
   [/below the minimum mint/i, (t) => t.causeBelowMinimum],
   [/has more than (\d+) decimals/i, (t, m) => t.causeTooManyDecimals(m[1])],
-  [/No valid TTTI-T amount fits/i, (t) => t.causeInvalidAmount],
+  [/No valid TTI amount fits/i, (t) => t.causeInvalidAmount],
   [/pool minimums are not set/i, (t) => t.causeMinimumsNotSet],
   [
     /^The payment would be .* above (?:the|your) maximum/i,

@@ -15,7 +15,7 @@ import { getCachedV24Config } from "./v24";
 /**
  * Pure URL helpers for transaction and canister explorers.
  * ICP Dashboard for ICP, ckBTC, ckETH, ckUSDC and ckUSDT; mempool.space for Bitcoin;
- * the in-app History page for TTTI-T/TTI blocks. On local replicas external dashboard links are suppressed.
+ * the in-app History page for TTI/TTI blocks. On local replicas external dashboard links are suppressed.
  */
 
 const ICP_DASHBOARD = "https://dashboard.internetcomputer.org";
@@ -71,7 +71,7 @@ export function icpDashboardCanisterUrl(canisterId: string): string {
   return `${ICP_DASHBOARD}/canister/${encodeURIComponent(canisterId)}`;
 }
 
-/** Anchor id of a TTTI-T block row on the History page: "block-42". */
+/** Anchor id of a TTI block row on the History page: "block-42". */
 export function blockAnchorId(blockIndex: bigint | number): string {
   return `block-${blockIndex.toString()}`;
 }
@@ -82,7 +82,7 @@ export function blockIndexFromHash(hash: string): bigint | null {
   return match ? BigInt(match[1]) : null;
 }
 
-/** In-app History path of a TTTI-T block: "/history#block-42". */
+/** In-app History path of a TTI block: "/history#block-42". */
 export function tttiBlockHistoryPath(blockIndex: bigint | number): string {
   return `/history#${blockAnchorId(blockIndex)}`;
 }
@@ -102,7 +102,7 @@ export type BlockLinkTarget =
   | { kind: "external"; href: string }
   | { kind: "history"; to: "/history"; hash: string; path: string };
 
-/** In-app History target of a TTTI-T block. */
+/** In-app History target of a TTI block. */
 export function tttiBlockTarget(blockIndex: bigint): BlockLinkTarget {
   return {
     kind: "history",
@@ -114,7 +114,7 @@ export function tttiBlockTarget(blockIndex: bigint): BlockLinkTarget {
 
 /**
  * Link target of a block: the ICP Dashboard for ICP, ckBTC, ckETH, ckUSDC and
- * ckUSDT (when on mainnet), the in-app History page for TTTI-T/TTI. Null for local non-TTI ledgers or IS.
+ * ckUSDT (when on mainnet), the in-app History page for TTI/TTI. Null for local non-TTI ledgers or IS.
  */
 export function blockLinkTarget(
   ledger: PayToken | string,
@@ -131,7 +131,7 @@ export function blockLinkTarget(
   if (
     ledger === TTTI_SYMBOL ||
     upper === TTI_V24_SYMBOL ||
-    upper === "TTTI" ||
+    upper === "TTI" ||
     (ttiId !== undefined && ledger === ttiId)
   ) {
     return isLocalExplorerHost() ? null : tttiBlockTarget(blockIndex);

@@ -4,6 +4,7 @@ import {
   type OpenIdProvider,
 } from "@icp-sdk/auth/client";
 import type { Identity } from "@icp-sdk/core/agent";
+import { Ed25519KeyIdentity } from "@icp-sdk/core/identity";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -19,6 +20,24 @@ import {
 
 const II_MAINNET_CANISTER_ID = "rdmx6-jaaaa-aaaaa-aaadq-cai";
 const II_MAINNET_URL = "https://id.ai";
+const LOCAL_DEV_SESSION_KEY = "tti_local_dev_auth";
+
+const IS_LOCAL_DEV_AUTH = Boolean(
+  (process.env.II_URL?.includes("localhost") ||
+    process.env.II_URL?.includes("127.0.0.1")) &&
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"),
+);
+
+function buildLocalDevIdentity(): Ed25519KeyIdentity {
+  const seed = new Uint8Array(32);
+  seed[0] = 0x54;
+  seed[1] = 0x54;
+  seed[2] = 0x49;
+  seed[3] = 1;
+  return Ed25519KeyIdentity.generate(seed);
+}
 
 export type Status =
   | "initializing"
@@ -41,6 +60,8 @@ export type InternetIdentityCreateOptions = Omit<
 export type InternetIdentityContext = {
   identity?: Identity;
   login: (options?: LoginOptions) => void;
+  loginLocalDev: () => void;
+  canUseLocalDevLogin: boolean;
   clear: () => void;
   loginStatus: Status;
   isInitializing: boolean;
@@ -246,9 +267,31 @@ export function InternetIdentityProvider({
     [authClient, handleLoginError, handleLoginSuccess, setErrorMessage],
   );
 
+  const loginLocalDev = useCallback(() => {
+    if (!IS_LOCAL_DEV_AUTH) {
+      setErrorMessage("Local dev identity is disabled outside localhost.");
+      return;
+    }
+    try {
+      globalThis.sessionStorage?.setItem(LOCAL_DEV_SESSION_KEY, "1");
+    } catch {
+      // ignore storage failure
+    }
+    setIdentity(buildLocalDevIdentity());
+    setStatus("success");
+    setError(undefined);
+  }, [setErrorMessage]);
+
   const clear = useCallback(() => {
+    try {
+      globalThis.sessionStorage?.removeItem(LOCAL_DEV_SESSION_KEY);
+    } catch {
+      // ignore storage failure
+    }
     if (!authClient) {
-      setErrorMessage("Auth client not initialized");
+      setIdentity(undefined);
+      setStatus("idle");
+      setError(undefined);
       return;
     }
     void authClient
@@ -266,7 +309,7 @@ export function InternetIdentityProvider({
             : new Error("Logout failed"),
         );
       });
-  }, [authClient, setErrorMessage]);
+  }, [authClient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -297,6 +340,20 @@ export function InternetIdentityProvider({
         }
         return;
       }
+      if (IS_LOCAL_DEV_AUTH) {
+        try {
+          if (
+            globalThis.sessionStorage?.getItem(LOCAL_DEV_SESSION_KEY) === "1"
+          ) {
+            setIdentity(buildLocalDevIdentity());
+            setStatus("success");
+            setError(undefined);
+            return;
+          }
+        } catch {
+          // ignore storage failure
+        }
+      }
       setIdentity(undefined);
       setStatus((prev) => nextLoginStatus(session.state, prev));
     };
@@ -318,6 +375,8 @@ export function InternetIdentityProvider({
     () => ({
       identity,
       login,
+      loginLocalDev,
+      canUseLocalDevLogin: IS_LOCAL_DEV_AUTH,
       clear,
       loginStatus,
       isInitializing: loginStatus === "initializing",
@@ -329,7 +388,7 @@ export function InternetIdentityProvider({
       isAuthenticated: !!identity && !identity.getPrincipal().isAnonymous(),
       loginError,
     }),
-    [identity, login, clear, loginStatus, loginError],
+    [identity, login, loginLocalDev, clear, loginStatus, loginError],
   );
 
   return createElement(

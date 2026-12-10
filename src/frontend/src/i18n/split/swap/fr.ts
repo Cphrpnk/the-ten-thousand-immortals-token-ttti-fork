@@ -2,7 +2,7 @@ import type en from "./en";
 
 const fr: typeof en = {
   description:
-    "Échangez ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH et les jetons listés sur ICPSwap que vous ajoutez, via un pool ICPSwap, depuis votre propre wallet.",
+    "Échangez ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH et les jetons listés sur ICPSwap que vous ajoutez, via un pool ICPSwap, depuis votre propre wallet.",
   from: "De",
   to: "Vers",
   switchTokens: "Inverser les deux jetons",
@@ -93,7 +93,7 @@ const fr: typeof en = {
   removeToken: (symbol: string) => `Retirer ${symbol}`,
   closeAddToken: "Fermer",
   unifiedDescription:
-    "Échangez ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH et les jetons listés sur ICPSwap que vous ajoutez, via les pools natifs ou ICPSwap, depuis votre propre wallet.",
+    "Échangez ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH et les jetons listés sur ICPSwap que vous ajoutez, via les pools natifs ou ICPSwap, depuis votre propre wallet.",
   routesTitle: "Routes",
   routeBestPrice: "Meilleur prix",
   routeSelected: "Sélectionnée",

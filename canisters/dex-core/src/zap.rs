@@ -475,18 +475,18 @@ pub fn execute_netted_in_zap_in_ram(
 
     let (user_is, _burned) =
         match mint_is_shares_accounting_at_v_is(st, recipient, added_usd_total, pre_v_is) {
-        Ok(v) => v,
-        Err(e) => {
-            st.pools = saved_pools;
-            st.creator_accrued = saved_creator;
-            st.ppl_basket = saved_ppl;
-            st.epochs.current_fee_pot = saved_pot;
-            st.fee_stats = saved_stats;
-            st.config.committed_total_is = saved_committed;
-            st.minted_in_ep = saved_ep;
-            return Err(e);
-        }
-    };
+            Ok(v) => v,
+            Err(e) => {
+                st.pools = saved_pools;
+                st.creator_accrued = saved_creator;
+                st.ppl_basket = saved_ppl;
+                st.epochs.current_fee_pot = saved_pot;
+                st.fee_stats = saved_stats;
+                st.config.committed_total_is = saved_committed;
+                st.minted_in_ep = saved_ep;
+                return Err(e);
+            }
+        };
 
     if user_is < min_is_out {
         st.pools = saved_pools;
@@ -678,7 +678,8 @@ pub async fn reserve_mint_is_for_user(
                 ));
             }
         }
-        if !xrc::xrc_fresh(&st, pair.asset_a, now_ns) || !xrc::xrc_fresh(&st, pair.asset_b, now_ns) {
+        if !xrc::xrc_fresh(&st, pair.asset_a, now_ns) || !xrc::xrc_fresh(&st, pair.asset_b, now_ns)
+        {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC cache stale (>120s) for target pair".into(),
             ));

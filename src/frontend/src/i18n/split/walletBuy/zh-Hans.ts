@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const zhHans: typeof en = {
-  mint: "铸造 TTTI-T",
+  mint: "铸造 TTI",
   btcCopied: "BTC 地址已复制——请粘贴到 Onramper 中",
   btcPending:
     "您的 BTC 地址正在 BTC → ckBTC 面板中创建。请从该面板复制到 Onramper。",

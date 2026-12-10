@@ -29,7 +29,7 @@ const en = {
   // OrderModeToggle
   orderLegend: "Order amount",
   orderAmountIn: (symbol: string) => `Amount in ${symbol}`,
-  orderAmountTtti: "Amount in TTTI-T",
+  orderAmountTtti: "Amount in TTI",
   // PayTokenSelector
   payWith: "Pay with",
   unavailable: "Unavailable",
@@ -38,7 +38,7 @@ const en = {
   totalSupply: "Total supply",
   remaining: "Remaining",
   supplyValueNote:
-    "USD equivalents use the consolidated TTTI-T price (hourly average).",
+    "USD equivalents use the consolidated TTI price (hourly average).",
   complete: "Complete",
   paused: "Paused",
   live: "Live",
@@ -72,7 +72,7 @@ const en = {
     `Balance does not cover the ${fees} network fees.`,
   percentShare: (symbol: string) => `Share of wallet ${symbol}`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · you receive ${ttti} TTTI-T`,
+    `${percent}% = ${amount} · you receive ${ttti} TTI`,
   percentComputedOn: (fees: string) =>
     `Computed on balance minus ${fees} network fees.`,
 };

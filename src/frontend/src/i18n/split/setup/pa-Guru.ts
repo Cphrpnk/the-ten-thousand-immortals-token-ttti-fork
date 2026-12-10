@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const paGuru: typeof en = {
-  buyTtti: "TTTI-T ਮਿੰਟ ਕਰੋ",
+  buyTtti: "TTI ਮਿੰਟ ਕਰੋ",
   flowDescription: "ਤੁਹਾਡੀ ਪਹਿਲੀ ਮਿੰਟਿੰਗ ਤੋਂ ਪਹਿਲਾਂ ਤਿੰਨ ਛੋਟੇ ਕਦਮ।",
   back: "ਪਿੱਛੇ",
   skip: "ਛੱਡੋ",
@@ -35,7 +35,7 @@ const paGuru: typeof en = {
   acceptedTokensAria: "ਸਵੀਕਾਰ ਕੀਤੇ ਭੁਗਤਾਨ ਟੋਕਨ",
   pickTokenTitle: "ਤੁਹਾਡੇ ਕੋਲ ਕਿਹੜਾ ਟੋਕਨ ਹੈ?",
   signInEyebrow: "ਕਤਾਰਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ",
-  signInTitle: "TTTI-T ਮਿੰਟ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ",
+  signInTitle: "TTI ਮਿੰਟ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ",
   signInDescription:
     "ਤੁਹਾਡਾ ਵਾਲਿਟ ਹਰ ਟ੍ਰਾਂਸਫਰ 'ਤੇ ਦਸਤਖਤ ਕਰਦਾ ਹੈ। ਐਪ ਕਦੇ ਵੀ ਤੁਹਾਡੀਆਂ ਕੁੰਜੀਆਂ ਨਹੀਂ ਰੱਖਦੀ।",
   iiPending: "Internet Identity ਦੀ ਉਡੀਕ ਹੋ ਰਹੀ ਹੈ…",

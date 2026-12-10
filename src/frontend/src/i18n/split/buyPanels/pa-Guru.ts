@@ -26,13 +26,13 @@ const paGuru: typeof en = {
   migrationLater: "ਬਾਅਦ ਵਿੱਚ",
   orderLegend: "ਆਰਡਰ ਰਕਮ",
   orderAmountIn: (symbol: string) => `${symbol} ਵਿੱਚ ਰਕਮ`,
-  orderAmountTtti: "TTTI-T ਵਿੱਚ ਮਾਤਰਾ",
+  orderAmountTtti: "TTI ਵਿੱਚ ਮਾਤਰਾ",
   payWith: "ਇਸ ਨਾਲ ਭੁਗਤਾਨ ਕਰੋ",
   unavailable: "ਉਪਲਬਧ ਨਹੀਂ",
   maxSupply: "ਵੱਧ ਤੋਂ ਵੱਧ ਸਪਲਾਈ",
   totalSupply: "ਕੁੱਲ ਸਪਲਾਈ",
   remaining: "ਬਾਕੀ",
-  supplyValueNote: "USD ਬਰਾਬਰੀ TTTI-T ਦੀ ਇਕਸਾਰ ਕੀਮਤ (ਘੰਟੇ ਦੀ ਔਸਤ) ਵਰਤਦੀ ਹੈ।",
+  supplyValueNote: "USD ਬਰਾਬਰੀ TTI ਦੀ ਇਕਸਾਰ ਕੀਮਤ (ਘੰਟੇ ਦੀ ਔਸਤ) ਵਰਤਦੀ ਹੈ।",
   complete: "ਪੂਰੀ",
   paused: "ਰੋਕੀ ਗਈ",
   live: "ਜਾਰੀ",
@@ -62,7 +62,7 @@ const paGuru: typeof en = {
   percentNotCover: (fees: string) => `ਬਕਾਇਆ ${fees} ਨੈੱਟਵਰਕ ਫੀਸਾਂ ਨੂੰ ਪੂਰਾ ਨਹੀਂ ਕਰਦਾ।`,
   percentShare: (symbol: string) => `ਵਾਲਿਟ ${symbol} ਦਾ ਹਿੱਸਾ`,
   percentSummary: (percent: string, amount: string, ttti: string) =>
-    `${percent}% = ${amount} · ਤੁਹਾਨੂੰ ${ttti} TTTI-T ਮਿਲਦਾ ਹੈ`,
+    `${percent}% = ${amount} · ਤੁਹਾਨੂੰ ${ttti} TTI ਮਿਲਦਾ ਹੈ`,
   percentComputedOn: (fees: string) =>
     `ਬਕਾਏ ਵਿੱਚੋਂ ${fees} ਨੈੱਟਵਰਕ ਫੀਸਾਂ ਘਟਾ ਕੇ ਗਿਣਿਆ ਗਿਆ।`,
 };

@@ -1,5 +1,5 @@
 const en = {
-  mint: "Mint TTTI-T",
+  mint: "Mint TTI",
   btcCopied: "BTC address copied — paste it in Onramper",
   btcPending:
     "Your BTC address is being created in the BTC → ckBTC panel. Copy it from there into Onramper.",

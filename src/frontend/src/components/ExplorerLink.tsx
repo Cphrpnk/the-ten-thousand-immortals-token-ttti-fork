@@ -25,7 +25,7 @@ const ICON_CLASS = "h-3.5 w-3.5 shrink-0 text-muted-foreground";
 
 /**
  * Identifier rendered as an explorer link. External links open in a new tab;
- * TTTI-T blocks link to the in-app History page through the router.
+ * TTI blocks link to the in-app History page through the router.
  */
 export function ExplorerLink({
   target,

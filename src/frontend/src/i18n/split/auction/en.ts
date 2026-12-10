@@ -1,7 +1,7 @@
 const en = {
   title: "Auction",
   intro:
-    "Sealed-bid auction of the returned TTTI-T. Offers are firm and stay hidden from everyone except their author. Each bidder pays their own bid. The highest bids win, in price order, until the lot is sold.",
+    "Sealed-bid auction of the returned TTI. Offers are firm and stay hidden from everyone except their author. Each bidder pays their own bid. The highest bids win, in price order, until the lot is sold.",
   loading: "Loading the auction…",
   loadError: "The auction could not be loaded.",
   retryButton: "Retry",
@@ -12,13 +12,13 @@ const en = {
   timeLeft: "Time left",
   closingReached: "The closing time has been reached.",
   reserveHeading: "Reserve price",
-  reserveUsd: "Current reserve price per TTTI-T",
+  reserveUsd: "Current reserve price per TTI",
   reserveEquivalents:
-    "Equivalent per TTTI-T in each payment token at the current rate",
+    "Equivalent per TTI in each payment token at the current rate",
   reserveRule:
-    "The reserve price is the highest of 10,000 USD per TTTI-T, the 24-hour average of the consolidated TTTI-T price and the current consolidated TTTI-T price. No offer below it passes and nothing is reissued below 10,000 USD: the lot stays in the contract.",
+    "The reserve price is the highest of 10,000 USD per TTI, the 24-hour average of the consolidated TTI price and the current consolidated TTI price. No offer below it passes and nothing is reissued below 10,000 USD: the lot stays in the contract.",
   componentsHeading: "Values compared",
-  floorLabel: "Fixed floor per TTTI-T",
+  floorLabel: "Fixed floor per TTI",
   dailyAverageLabel: "24-hour average of the consolidated price",
   currentLabel: "Current consolidated price",
   appliedBadge: "Applied",
@@ -33,7 +33,7 @@ const en = {
   reserveSettlementNote:
     "The market part of the reserve price ignores price moves caused by pooling the winners at settlement.",
   rateUnavailable: "No rate at the moment",
-  consolidatedLabel: "Consolidated TTTI-T price",
+  consolidatedLabel: "Consolidated TTI price",
   consolidatedUnavailable: "Not available",
   reserveBadge: "Guarantee reserve",
   reserveSentence:
@@ -41,13 +41,13 @@ const en = {
   // Empty state
   emptyTitle: "No auction is open",
   emptyBody:
-    "An auction lasts 24 hours. It can be opened when returned TTTI-T is waiting in a lot.",
+    "An auction lasts 24 hours. It can be opened when returned TTI is waiting in a lot.",
   nextLot: "Next lot",
-  nextLotNone: "No returned TTTI-T is waiting for a lot.",
+  nextLotNone: "No returned TTI is waiting for a lot.",
   openButton: "Open the auction",
   openingButton: "Opening…",
   openErrorAlreadyOpen: "An auction is already open.",
-  openErrorEmptyLot: "There is no returned TTTI-T to put in a lot.",
+  openErrorEmptyLot: "There is no returned TTI to put in a lot.",
   openErrorPaused: "The auction is paused.",
   openErrorUnexpected: "The auction could not be opened. Try again.",
   // Offer form
@@ -55,24 +55,24 @@ const en = {
   formIntro:
     "An offer is firm: it cannot be withdrawn or modified. The full deposit is taken when the offer is placed.",
   tokenLegend: "Payment token",
-  quantityLabel: "Quantity (TTTI-T)",
+  quantityLabel: "Quantity (TTI)",
   quantityHint: (minimum: string) =>
-    `Minimum ${minimum} TTTI-T, up to 8 decimals.`,
-  priceLabel: (symbol: string) => `Price per TTTI-T (${symbol})`,
-  priceHint: "Price in the token chosen, for one whole TTTI-T.",
+    `Minimum ${minimum} TTI, up to 8 decimals.`,
+  priceLabel: (symbol: string) => `Price per TTI (${symbol})`,
+  priceHint: "Price in the token chosen, for one whole TTI.",
   depositLabel: (symbol: string) => `Deposit (${symbol}, optional)`,
   depositHint:
     "Leave empty to deposit the required amount. A deposit larger than the required one hides the size of the budget.",
   requiredDepositLabel: "Required deposit",
   requiredDepositFormula: "(price + 10,000 USD) × quantity ÷ 0.99, rounded up",
   splitHeading:
-    "Split of the deposit of a winner at price B for q TTTI-T, with locked share m and remainder choice A or B",
+    "Split of the deposit of a winner at price B for q TTI, with locked share m and remainder choice A or B",
   splitReserve: "Guarantee reserve (10,000 USD × q)",
   splitPosition: "Winner position at price B (zap)",
   splitCreator: "Creator (1 % of the amount paid)",
   splitShare: "Locked share m",
   splitLocked: "Locked part (3 months)",
-  splitHand: "TTTI-T delivered to the wallet",
+  splitHand: "TTI delivered to the wallet",
   splitChoicePayment: (choice: string) =>
     `Payment for choice ${choice} at the current m`,
   splitShareNote:
@@ -82,7 +82,7 @@ const en = {
   requiredDepositPending: "Enter a quantity and a price.",
   errQuantity: "Enter a quantity with at most 8 decimals.",
   errQuantityMin: (minimum: string) =>
-    `The minimum quantity is ${minimum} TTTI-T.`,
+    `The minimum quantity is ${minimum} TTI.`,
   errPrice: (decimals: string) =>
     `Enter a price greater than zero with at most ${decimals} decimals.`,
   errDeposit: (decimals: string) =>
@@ -101,24 +101,24 @@ const en = {
   blockSaleValue: "Block sale",
   blockSaleBadge: "Block sale",
   blockSaleRule:
-    "This lot is a block sale: the best price per TTTI-T wins the whole lot. The same reserve price applies; an offer below it does not pass.",
-  blockQuantityLabel: "Quantity (whole lot, TTTI-T)",
+    "This lot is a block sale: the best price per TTI wins the whole lot. The same reserve price applies; an offer below it does not pass.",
+  blockQuantityLabel: "Quantity (whole lot, TTI)",
   blockQuantityHint: (lot: string) =>
-    `The quantity is the entire lot: ${lot} TTTI-T. It is fixed.`,
+    `The quantity is the entire lot: ${lot} TTI. It is fixed.`,
   blockPriceHint:
-    "One price per TTTI-T, for the whole lot. The best price wins the whole lot.",
+    "One price per TTI, for the whole lot. The best price wins the whole lot.",
   bidErrWholeLot: (lot: string) =>
-    `This lot is a block sale. An offer must be for the whole lot: ${lot} TTTI-T.`,
+    `This lot is a block sale. An offer must be for the whole lot: ${lot} TTI.`,
   lotRemainderLabel: "Mint remainder in the lot",
   lotRemainderNote:
     "The mint remainder is part of the lot. It is minted only at settlement, for the winner.",
-  settleMinted: "TTTI-T minted at settlement",
-  outcomeMinted: (amount: string) => `Minted at settlement: ${amount} TTTI-T`,
+  settleMinted: "TTI minted at settlement",
+  outcomeMinted: (amount: string) => `Minted at settlement: ${amount} TTI`,
   // End of mint
   mintEndedBadge: "Mint over",
   mintEndedTitle: "The mint is over",
   mintEndedBody: (remainder: string) =>
-    `The remainder of ${remainder} TTTI-T joins the first auction lot. It is minted only at settlement, for the winner.`,
+    `The remainder of ${remainder} TTI joins the first auction lot. It is minted only at settlement, for the winner.`,
   mintErrEnded:
     "The mint is over. The remainder joins the first auction lot and is minted only at settlement, for the winner.",
   // Bid errors
@@ -127,7 +127,7 @@ const en = {
   bidErrInsufficientFunds: (balance: string, required: string) =>
     `Insufficient funds: balance ${balance}, required ${required}.`,
   bidErrQuantityBelow: (minimum: string) =>
-    `The quantity is below the minimum of ${minimum} TTTI-T.`,
+    `The quantity is below the minimum of ${minimum} TTI.`,
   bidErrInvalidPrice: "The price must be greater than zero.",
   bidErrAnonymous: "Sign in to place an offer.",
   bidErrLedger: (detail: string) => `Ledger error: ${detail}`,
@@ -141,21 +141,21 @@ const en = {
     `The deposit (${deposited}) is below the required deposit (${required}).`,
   bidErrPaused: "Offers are paused.",
   bidErrPriceBelowMinimum: (minimum: string) =>
-    `The price is below the minimum of ${minimum} per TTTI-T at the current rate.`,
+    `The price is below the minimum of ${minimum} per TTI at the current rate.`,
   bidErrPriceBelowMinimumBid: (minimum: string, bid: string) =>
-    `The offered price (${bid} per TTTI-T) is below the minimum of ${minimum} per TTTI-T at the current rate.`,
+    `The offered price (${bid} per TTI) is below the minimum of ${minimum} per TTI at the current rate.`,
   bidErrDepositBelowFee: (fee: string, deposited: string) =>
     `The deposit (${deposited}) must cover at least the ledger fee (${fee}).`,
   priceMinimumHint: (minimum: string) =>
-    `Minimum price: ${minimum} per TTTI-T at the current rate.`,
+    `Minimum price: ${minimum} per TTI at the current rate.`,
   // Own offers
   myOffersTitle: "My offers",
   privacyNote: "Offers are visible only to their author.",
   firmNote: "Offers are firm: this list is read-only.",
   offerCount: (used: string, maximum: string) => `${used} / ${maximum}`,
   myOffersEmpty: "You have no offer in this auction.",
-  colQuantity: "Quantity (TTTI-T)",
-  colPrice: "Price per TTTI-T",
+  colQuantity: "Quantity (TTI)",
+  colPrice: "Price per TTI",
   colToken: "Token",
   colDeposit: "Deposit",
   colDate: "Date",
@@ -178,7 +178,7 @@ const en = {
   resultOffersLabel: "Offers received",
   resultClosedAtLabel: "Closed at",
   resultReserveHeading: "Reserve applied",
-  resultReserveLabel: "Reserve applied per TTTI-T",
+  resultReserveLabel: "Reserve applied per TTI",
   resultRatesHeading: "Rates used at closing",
   offersHeading: "Published offers",
   offersEmpty: "No offer was placed in this auction.",
@@ -194,7 +194,7 @@ const en = {
   outcomeDiscarded: "Discarded below reserve",
   outcomePending: "Awaiting closing",
   outcomeDetail: (served: string, returned: string) =>
-    `Served ${served} TTTI-T · returned ${returned}`,
+    `Served ${served} TTI · returned ${returned}`,
   outcomeReturnedOnly: (returned: string) => `Returned ${returned}`,
   balanceTitle: "My balance",
   balanceNote:
@@ -211,7 +211,7 @@ const en = {
   settlementFailed: "Failed",
   settlementNotRequired: "Not required",
   settlementFailedCarried: (carried: string) =>
-    `${carried} TTTI-T carried to the next lot`,
+    `${carried} TTI carried to the next lot`,
   settlementSummaryLabel: "Settlement of winners",
   settlementSummary: (settled: string, pending: string, failed: string) =>
     `${settled} settled · ${pending} pending · ${failed} failed`,
@@ -219,12 +219,12 @@ const en = {
     "Carried to the next lot after failed settlements",
   settlementHeading: "Settlement of winners",
   settlementRule:
-    "For a served quantity q at price B, the winner pays (B + 10,000 USD) × q ÷ 0.99, taken from the deposit. 10,000 USD × q goes to the Guarantee reserve, B × q and the q TTTI-T go to the winner's position (zap), and 1 % of the amount paid goes to the creator. The reserve part is calculated in USD and held in the token paid (ICP, ckBTC, ckETH, ckUSDC or ckUSDT), without conversion. The rest of the deposit is sent back automatically to the wallet. If the settlement of a winner fails, no position is created and nothing is paid into the Guarantee reserve, the whole deposit is sent back automatically to the wallet and the quantity is carried to the next lot. Other winners are not affected.",
+    "For a served quantity q at price B, the winner pays (B + 10,000 USD) × q ÷ 0.99, taken from the deposit. 10,000 USD × q goes to the Guarantee reserve, B × q and the q TTI go to the winner's position (zap), and 1 % of the amount paid goes to the creator. The reserve part is calculated in USD and held in the token paid (ICP, ckBTC, ckETH, ckUSDC or ckUSDT), without conversion. The rest of the deposit is sent back automatically to the wallet. If the settlement of a winner fails, no position is created and nothing is paid into the Guarantee reserve, the whole deposit is sent back automatically to the wallet and the quantity is carried to the next lot. Other winners are not affected.",
   settleTaken: "Amount taken from the deposit",
   settleCreator: "Creator share (1 %)",
   settlePosition: "Position",
   settlePositionValue: (amount: string, quantity: string) =>
-    `${amount} with ${quantity} TTTI-T`,
+    `${amount} with ${quantity} TTI`,
   settleReserve: "Guarantee reserve",
   settleSurplus: "Deposit surplus sent back automatically to the wallet",
   settleNoPosition: "Position and reserve share",

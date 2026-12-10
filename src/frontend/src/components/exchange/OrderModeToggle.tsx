@@ -2,7 +2,7 @@ import { useDict } from "../../i18n/core/dict";
 import { BUY_LIQUIDITY_TEXT } from "../../i18n/pages/buy";
 import type { MintInputMode } from "./liquidityMint";
 
-/** "ttti": quantity of TTTI-T to mint; "usd": dollars to pay. */
+/** "ttti": quantity of TTI to mint; "usd": dollars to pay. */
 export type OrderMode = MintInputMode;
 
 interface OrderModeToggleProps {
@@ -11,7 +11,7 @@ interface OrderModeToggleProps {
   disabled?: boolean;
 }
 
-/** Two-option radio selector between TTTI-T and dollar amount entry. */
+/** Two-option radio selector between TTI and dollar amount entry. */
 export function OrderModeToggle({
   mode,
   onChange,

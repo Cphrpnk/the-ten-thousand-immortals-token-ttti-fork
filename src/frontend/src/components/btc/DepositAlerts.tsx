@@ -22,7 +22,7 @@ const ALERT_DURATION_MS = 10_000;
 function amountText(alert: DepositAlert, lang: Lang): string {
   switch (alert.asset) {
     case "ttti":
-      return `${formatTtti(alert.amount, TTTI_DECIMALS, lang)} TTTI-T`;
+      return `${formatTtti(alert.amount, TTTI_DECIMALS, lang)} TTI`;
     case "ckbtc":
       return formatSats(alert.amount, "ckBTC", lang);
     case "ckusdt":
@@ -38,7 +38,7 @@ function amountText(alert: DepositAlert, lang: Lang): string {
 function symbolOf(alert: DepositAlert): string {
   switch (alert.asset) {
     case "ttti":
-      return "TTTI-T";
+      return "TTI";
     case "ckbtc":
       return "ckBTC";
     case "ckusdt":

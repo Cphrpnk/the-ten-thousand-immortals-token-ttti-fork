@@ -1,6 +1,6 @@
 const en = {
   description:
-    "Swap ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH and the ICPSwap-listed tokens you add, through an ICPSwap pool, from your own wallet.",
+    "Swap ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH and the ICPSwap-listed tokens you add, through an ICPSwap pool, from your own wallet.",
   from: "From",
   to: "To",
   switchTokens: "Switch the two tokens",
@@ -91,7 +91,7 @@ const en = {
   removeToken: (symbol: string) => `Remove ${symbol}`,
   closeAddToken: "Close",
   unifiedDescription:
-    "Swap ICP, TTTI-T, ckBTC, ckUSDC, ckUSDT, ckETH and the ICPSwap-listed tokens you add, through the native pools or ICPSwap, from your own wallet.",
+    "Swap ICP, TTI, ckBTC, ckUSDC, ckUSDT, ckETH and the ICPSwap-listed tokens you add, through the native pools or ICPSwap, from your own wallet.",
   routesTitle: "Routes",
   routeBestPrice: "Best price",
   routeSelected: "Selected",

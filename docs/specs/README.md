@@ -10,6 +10,7 @@ This directory is the source-of-truth archive for the **Ten Thousand Immortals (
 | `TTI_Spec_v2.4.txt` | Searchable text extraction of the PDF. Use the PDF for layout and tables; use the text for grep/search. |
 | `TTI_v2.4_ROADMAP.md` | Phase roadmap, workstreams, task list, dependencies, decisions and definition of done. |
 | `TTI_v2.4_CONFORMANCE_MATRIX.md` | Full I-01–I-38 invariant matrix, D-01–D-26 launch-default matrix, and T-01–T-66 acceptance-test matrix. |
+| `TTI_v2.4_MAINNET_DEPLOYMENT.md` | Mainnet canister IDs, cycle allocation, verified configuration, and launch follow-ups. |
 
 ## Integrity
 

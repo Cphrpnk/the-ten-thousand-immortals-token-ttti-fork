@@ -10,14 +10,14 @@ const es: typeof en = {
     `La entrega falló: su ${symbol} se ha reembolsado, menos la comisión de ${fee}`,
   refundFailed: "La entrega falló y el reembolso automático también falló",
   refundedMessage: () =>
-    "La entrega de TTTI-T falló; el pago se ha reembolsado, menos la comisión del ledger.",
+    "La entrega de TTI falló; el pago se ha reembolsado, menos la comisión del ledger.",
   refundFailedMessage: () =>
-    "La entrega de TTTI-T falló y el reembolso también falló; esta compra requiere un seguimiento manual.",
+    "La entrega de TTI falló y el reembolso también falló; esta compra requiere un seguimiento manual.",
   salesPausedTitle: "Las ventas están en pausa",
   salesPausedMessage: () => "Las compras están desactivadas temporalmente.",
   saleCompleteTitle: "Venta finalizada",
   saleCompleteMessage: () =>
-    "Venta de TTTI-T finalizada: no queda TTTI-T por vender.",
+    "Venta de TTI finalizada: no queda TTI por vender.",
   belowMinimumTitle: "Inferior a la compra mínima",
   belowMinimumMessage: (
     minimum: string,
@@ -70,7 +70,7 @@ const es: typeof en = {
   ledgerErrorMessage: () =>
     "No se pudo contactar con el ledger o la operación falló. Inténtelo de nuevo.",
   signInTitle: "Inicie sesión para acuñar",
-  signInMessage: () => "Inicie sesión para acuñar TTTI-T.",
+  signInMessage: () => "Inicie sesión para acuñar TTI.",
   notCompletedTitle: "Compra no completada",
   failedTitle: "La compra falló",
 };

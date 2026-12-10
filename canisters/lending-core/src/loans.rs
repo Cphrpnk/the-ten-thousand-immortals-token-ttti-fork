@@ -1464,7 +1464,8 @@ pub async fn liquidate_or_seize_loan(loan_id: u64) -> Result<u64, ProtocolError>
                     .total_borrowed_by_asset
                     .entry(loan.debt_asset)
                     .or_insert(0);
-                *cur_borrowed = cur_borrowed.saturating_sub(loan.principal_amount.min(*cur_borrowed));
+                *cur_borrowed =
+                    cur_borrowed.saturating_sub(loan.principal_amount.min(*cur_borrowed));
             }
             LoanKind::SelfFinanced { .. } => {
                 if loan.tranche_b_amount > 0 {

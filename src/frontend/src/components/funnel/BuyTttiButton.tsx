@@ -66,7 +66,7 @@ export function BuyTttiButton({
   );
 
   const mintEnded = Boolean(
-    v24Health?.dex && "Phase2_Auction" in v24Health.dex.phase,
+    v24Health?.dex && !("Phase1Launch" in v24Health.dex.phase),
   );
 
   if (auctionWhenMintEnded && mintEnded) {

@@ -15,22 +15,22 @@ const es: typeof en = {
   samples: (count: string) => `${count} muestras`,
   computedAt: (date: string) => `Calculado el ${date}`,
   noteNoPoolsValue:
-    "Sin valor de los pools: ningún pool TTTI-T abierto o ninguna tasa válida.",
+    "Sin valor de los pools: ningún pool TTI abierto o ninguna tasa válida.",
   noteNoCapitalisation: "No hay capitalización disponible.",
   referencePrice:
-    "Precio de referencia de la capitalización por TTTI-T (objetivo)",
+    "Precio de referencia de la capitalización por TTI (objetivo)",
   referencePriceNote:
-    "La capitalización y el valor de los pools se miden con el objetivo de 10.000 USD por TTTI-T.",
-  consolidatedInfo: "Precio consolidado por TTTI-T (solo informativo)",
+    "La capitalización y el valor de los pools se miden con el objetivo de 10.000 USD por TTI.",
+  consolidatedInfo: "Precio consolidado por TTI (solo informativo)",
   noteNoRatio: "Requiere el valor de los pools y la capitalización.",
   noteNoAverage: "Todavía no hay muestras del ratio.",
   noteLockedDefault:
     "Aún no hay ratio retenido: la parte bloqueada es el máximo, 50 %.",
   definitionsToggle: "Definiciones",
   defPoolsValue:
-    "Valor de los pools: 2 veces la reserva de contrapartida de cada pool TTTI-T, a las tasas del oráculo. El valor de los pools se mide con el objetivo de 10.000 USD por TTTI-T.",
+    "Valor de los pools: 2 veces la reserva de contrapartida de cada pool TTI, a las tasas del oráculo. El valor de los pools se mide con el objetivo de 10.000 USD por TTI.",
   defCapitalisation:
-    "Capitalización: TTTI-T en circulación multiplicado por el objetivo de 10.000 USD por TTTI-T, medido en el mismo momento que el valor de los pools. El precio consolidado se muestra solo a título informativo.",
+    "Capitalización: TTI en circulación multiplicado por el objetivo de 10.000 USD por TTI, medido en el mismo momento que el valor de los pools. El precio consolidado se muestra solo a título informativo.",
   defRatio: "Ratio: valor de los pools dividido por la capitalización.",
   defLockedShare:
     "Parte bloqueada m: derivada del ratio retenido, el menor entre el ratio actual y la media de 24 horas.",

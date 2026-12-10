@@ -1,7 +1,7 @@
 import type en from "./en";
 
 const ptBR: typeof en = {
-  mint: "Cunhar TTTI-T",
+  mint: "Cunhar TTI",
   btcCopied: "Endereço BTC copiado — cole no Onramper",
   btcPending:
     "Seu endereço BTC está sendo criado no painel BTC → ckBTC. Copie-o de lá para o Onramper.",

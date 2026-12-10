@@ -9,7 +9,7 @@ import { formatTttiE8 } from "./auctionFormat";
 
 /**
  * Split of the deposit of a winner, as quoted by the contract: the locked
- * share m, the position at price B, the locked part and the TTTI-T delivered
+ * share m, the position at price B, the locked part and the TTI delivered
  * to the wallet for the remainder choice (A pool, B keep in wallet).
  */
 export function DepositSplit({
@@ -49,7 +49,7 @@ export function DepositSplit({
           {
             key: "hand",
             label: t.splitHand,
-            value: `${formatTttiE8(quote.handE8s, lang)} TTTI-T`,
+            value: `${formatTttiE8(quote.handE8s, lang)} TTI`,
             amount: null,
           },
         ]

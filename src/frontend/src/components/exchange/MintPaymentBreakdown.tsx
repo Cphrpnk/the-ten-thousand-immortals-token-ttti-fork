@@ -50,7 +50,7 @@ interface MintPaymentBreakdownProps {
   choiceDisabled?: boolean;
 }
 
-/** Pool price in USD per TTTI-T, "—" for an empty pool. */
+/** Pool price in USD per TTI, "—" for an empty pool. */
 function priceText(price: PoolPrice, emptyLabel: string, lang: Lang) {
   if (price.usdPerTtti === undefined || price.reserveTtti === 0n) {
     return emptyLabel;
@@ -58,7 +58,7 @@ function priceText(price: PoolPrice, emptyLabel: string, lang: Lang) {
   return `${formatUsdE8(price.usdPerTtti, 4, lang)} USD`;
 }
 
-/** Consolidated TTTI-T price in USD, or the factual reason it is unavailable. */
+/** Consolidated TTI price in USD, or the factual reason it is unavailable. */
 function consolidatedText(
   price: ConsolidatedMintPrice,
   unavailable: (reason: ConsolidatedUnavailable) => string,

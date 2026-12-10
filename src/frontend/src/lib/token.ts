@@ -6,12 +6,12 @@ import { MESSAGES_TEXT } from "../i18n/common/messages";
 import { useDict } from "../i18n/core/dict";
 import { type Lang, getLang, toIntlLocale } from "../i18n/core/lang";
 
-/** TTTI-T ledger precision (current blocks). */
+/** TTI ledger precision (current blocks). */
 export const TTTI_DECIMALS = 8;
 export const TTTI_DIVISOR = 10n ** BigInt(TTTI_DECIMALS);
 /** Precision used by blocks written before the 8-decimal upgrade. */
 export const LEGACY_TTTI_DECIMALS = 4;
-export const TTTI_SYMBOL = "TTTI-T";
+export const TTTI_SYMBOL = "TTI";
 export const TTI_V24_SYMBOL = "TTI";
 export const TOKEN_NAME = "The Ten Thousand Immortals";
 
@@ -24,9 +24,9 @@ export const ICP_DIVISOR = 10n ** BigInt(ICP_DECIMALS);
 /** ICP ledger transfer / approve fee: 0.0001 ICP. */
 export const ICP_FEE_E8S = 10_000n;
 
-/** Minimum purchase in TTTI-T base units (0.0001 TTTI-T). */
+/** Minimum purchase in TTI base units (0.0001 TTI). */
 export const MIN_PURCHASE = 10_000n;
-/** Set-aside amounts are added once worth 0.001 TTTI-T (10 USD). */
+/** Set-aside amounts are added once worth 0.001 TTI (10 USD). */
 export const SET_ASIDE_THRESHOLD_TTTI = 100_000n;
 export const SET_ASIDE_THRESHOLD_USD = 10;
 /** Native swap fee split: 70% to liquidity providers, 30% permanent liquidity. */
@@ -129,7 +129,7 @@ export const CKUSDC_LEDGER_CANISTER_ID = "xevnm-gaaaa-aaaar-qafnq-cai";
 export const CKUSDT_LEDGER_CANISTER_ID = "cngnf-vqaaa-aaaar-qag4q-cai";
 export const CKETH_LEDGER_CANISTER_ID = "ss2fx-dyaaa-aaaar-qacoq-cai";
 
-/** A token accepted as payment for TTTI-T. */
+/** A token accepted as payment for TTI. */
 export interface PayTokenDescriptor {
   token: PayToken;
   symbol: string;

@@ -98,7 +98,7 @@ export function Erc20PurchaseBody({
     });
   };
 
-  // TTTI-T mint block of the shown delivered deposit.
+  // TTI mint block of the shown delivered deposit.
   const conversions = useMyConversions();
   const conversionId = view.focus?.conversionId;
   const tttiMintBlock =

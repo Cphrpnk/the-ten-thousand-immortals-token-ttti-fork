@@ -2,7 +2,7 @@ import { defineSplitDict } from "../core/dict";
 import type en from "../split/auction/en";
 
 /**
- * Auction page (sealed-bid auction of the returned TTTI-T): summary, empty
+ * Auction page (sealed-bid auction of the returned TTI): summary, empty
  * state, offer form and the caller's own offers. English is authoritative;
  * the sentence "In case of conflict, the English version prevails." comes
  * from SITE_TEXT. Amounts, prices, times and token symbols are passed in
