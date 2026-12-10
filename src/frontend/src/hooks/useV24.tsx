@@ -221,6 +221,22 @@ export function useV24Health() {
   });
 }
 
+/** Refresh the XRC cache and the Reserve valuation snapshot. */
+export function useRefreshOraclesMutation() {
+  const { dexCore, reserveCore } = useV24();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (dexCore) await dexCore.refresh_xrc_now();
+      if (reserveCore) await reserveCore.refresh_valuation();
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+}
+
 export function useV24AssetRegistry() {
   const { dexCore, config } = useV24();
 
@@ -464,7 +480,7 @@ export function useV24Valuation() {
         xrcPrices,
       };
     },
-    enabled: !!config,
+    enabled: !!config && !!dexCore && !!reserveCore,
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
