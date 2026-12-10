@@ -266,6 +266,13 @@ export function PoolsPage() {
     dexConfig !== undefined &&
     dexConfig !== null &&
     "Phase4YieldAssets" in dexConfig.phase;
+  const autoCompoundEnabled = dexConfig?.auto_compound_enabled ?? false;
+  const hasAutoCompoundPosition =
+    (autoCompound?.shares ?? 0n) > 0n ||
+    (globalIsMeta?.auto_compound_is_balance ?? 0n) > 0n;
+  const showAutoCompound =
+    autoCompoundEnabled || isPhase4Active || hasAutoCompoundPosition;
+  const showSatellitePools = isPhase4Active || satellitePools.length > 0;
 
   const isEscrowAvail = escrowByKey.get("IS")?.escrow.available ?? 0n;
   const isWalletBal = isWalletQuery.data ?? 0n;
@@ -541,7 +548,9 @@ export function PoolsPage() {
               disabled={!dexCore}
             >
               <ArrowLeftRight className="h-4 w-4" />
-              Swap Tokens (Core / Satellite)
+              {showSatellitePools
+                ? "Swap Tokens (Core / Satellite)"
+                : "Swap Tokens"}
             </Button>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -613,19 +622,23 @@ export function PoolsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-display text-lg">
               <Coins className="h-5 w-5 text-primary" />
-              My IS Position, Auto-Compound & Fee Claims
+              {showAutoCompound
+                ? "My IS Position, Auto-Compound & Fee Claims"
+                : "My IS Position & Fee Claims"}
             </CardTitle>
             <CardDescription>
-              Claim accrued fee baskets into your DEX escrow or withdraw
-              auto-compounded IS vault shares.
+              {showAutoCompound
+                ? "Claim accrued fee baskets into your DEX escrow or withdraw auto-compounded IS vault shares."
+                : "Claim accrued fee baskets into your DEX escrow."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {!isAuthenticated ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
                 <span>
-                  Sign in with Internet Identity to view your IS balances,
-                  auto-compound shares, and fee claims.
+                  {showAutoCompound
+                    ? "Sign in with Internet Identity to view your IS balances, auto-compound shares, and fee claims."
+                    : "Sign in with Internet Identity to view your IS balances and fee claims."}
                 </span>
                 <Button type="button" size="sm" onClick={() => login()}>
                   Sign in
@@ -633,7 +646,9 @@ export function PoolsPage() {
               </div>
             ) : (
               <>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div
+                  className={`grid gap-3 ${showAutoCompound ? "sm:grid-cols-3" : "sm:grid-cols-1"}`}
+                >
                   <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
                     <div className="text-xs text-muted-foreground">
                       IS Wallet + Escrow
@@ -646,90 +661,107 @@ export function PoolsPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                    <div className="text-xs text-muted-foreground">
-                      Auto-Compound Shares
+                  {showAutoCompound && (
+                    <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                      <div className="text-xs text-muted-foreground">
+                        Auto-Compound Shares
+                      </div>
+                      <div className="mt-1 font-mono text-sm font-semibold">
+                        {autoCompound
+                          ? formatUnits(autoCompound.shares, 8, 4)
+                          : "0.0000"}
+                      </div>
+                      <div className="font-mono text-xs text-muted-foreground">
+                        Est. value:{" "}
+                        {autoCompound
+                          ? `${formatUnits(autoCompound.estimated_is, 8, 4)} IS`
+                          : "0 IS"}
+                      </div>
                     </div>
-                    <div className="mt-1 font-mono text-sm font-semibold">
-                      {autoCompound
-                        ? formatUnits(autoCompound.shares, 8, 4)
-                        : "0.0000"}
-                    </div>
-                    <div className="font-mono text-xs text-muted-foreground">
-                      Est. value:{" "}
-                      {autoCompound
-                        ? `${formatUnits(autoCompound.estimated_is, 8, 4)} IS`
-                        : "0 IS"}
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                    <div className="text-xs text-muted-foreground">
-                      Total Vault IS
+                  {showAutoCompound && (
+                    <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                      <div className="text-xs text-muted-foreground">
+                        Total Vault IS
+                      </div>
+                      <div className="mt-1 font-mono text-sm font-semibold">
+                        {globalIsMeta
+                          ? `${formatUnits(globalIsMeta.auto_compound_is_balance, 8, 2)} IS`
+                          : "—"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Auto-compound{" "}
+                        {dexConfig?.auto_compound_enabled ? "enabled" : "off"}
+                      </div>
                     </div>
-                    <div className="mt-1 font-mono text-sm font-semibold">
-                      {globalIsMeta
-                        ? `${formatUnits(globalIsMeta.auto_compound_is_balance, 8, 2)} IS`
-                        : "—"}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Auto-compound{" "}
-                      {dexConfig?.auto_compound_enabled ? "enabled" : "off"}
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Withdraw Auto-Compound IS */}
-                <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border/60 p-3">
-                  <div className="min-w-[180px] flex-1 space-y-1">
-                    <Label
-                      htmlFor="auto-withdraw-shares"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Withdraw Auto-Compound Shares
-                    </Label>
-                    <div className="flex gap-1.5">
-                      <Input
-                        id="auto-withdraw-shares"
-                        value={autoWithdrawText}
-                        onChange={(e) => setAutoWithdrawText(e.target.value)}
-                        placeholder="0.0000"
-                        inputMode="decimal"
-                        className="font-mono"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={!autoCompound || autoCompound.shares === 0n}
-                        onClick={() => {
-                          if (autoCompound) {
-                            setAutoWithdrawText(
-                              unitsInputValue(autoCompound.shares, 8),
-                            );
-                          }
-                        }}
+                {showAutoCompound && (
+                  <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border/60 p-3">
+                    <div className="min-w-[180px] flex-1 space-y-1">
+                      <Label
+                        htmlFor="auto-withdraw-shares"
+                        className="text-xs text-muted-foreground"
                       >
-                        Max
-                      </Button>
+                        Withdraw Auto-Compound Shares
+                      </Label>
+                      {!autoCompoundEnabled && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Auto-Compound is currently off.
+                        </p>
+                      )}
+                      <div className="flex gap-1.5">
+                        <Input
+                          id="auto-withdraw-shares"
+                          value={autoWithdrawText}
+                          onChange={(e) => setAutoWithdrawText(e.target.value)}
+                          placeholder="0.0000"
+                          inputMode="decimal"
+                          className="font-mono"
+                          disabled={!autoCompoundEnabled}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={
+                            !autoCompoundEnabled ||
+                            !autoCompound ||
+                            autoCompound.shares === 0n
+                          }
+                          onClick={() => {
+                            if (autoCompound) {
+                              setAutoWithdrawText(
+                                unitsInputValue(autoCompound.shares, 8),
+                              );
+                            }
+                          }}
+                        >
+                          Max
+                        </Button>
+                      </div>
                     </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={
+                        !autoCompoundEnabled ||
+                        withdrawAutoCompound.isPending ||
+                        !autoCompound ||
+                        autoCompound.shares === 0n
+                      }
+                      onClick={() => void handleWithdrawAutoCompound()}
+                    >
+                      {withdrawAutoCompound.isPending && (
+                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                      )}
+                      Withdraw IS
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={
-                      withdrawAutoCompound.isPending ||
-                      !autoCompound ||
-                      autoCompound.shares === 0n
-                    }
-                    onClick={() => void handleWithdrawAutoCompound()}
-                  >
-                    {withdrawAutoCompound.isPending && (
-                      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                    )}
-                    Withdraw IS
-                  </Button>
-                </div>
+                )}
 
                 {/* Claim Fees */}
                 <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border/60 p-3">
@@ -1114,138 +1146,145 @@ export function PoolsPage() {
       </section>
 
       {/* Phase-4 Satellite Pools */}
-      <section className="space-y-4 pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-2xl">
-                Phase-4 Satellite Yield Pools
-              </h2>
-              <Badge
-                variant="outline"
-                className={
-                  isPhase4Active
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                    : "border-border text-muted-foreground"
-                }
-              >
-                {isPhase4Active ? "Phase 4 Active" : "Unlocks at Phase 4"}
-              </Badge>
+      {showSatellitePools && (
+        <section className="space-y-4 pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-2xl">
+                  Phase-4 Satellite Yield Pools
+                </h2>
+                <Badge
+                  variant="outline"
+                  className={
+                    isPhase4Active
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                      : "border-border text-muted-foreground"
+                  }
+                >
+                  {isPhase4Active ? "Phase 4 Active" : "Unlocks at Phase 4"}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Permissionless constant-product pools for non-Core tokens (TTI
+                and IS cannot be paired in Satellite pools).
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Permissionless constant-product pools for non-Core tokens (TTI and
-              IS cannot be paired in Satellite pools).
-            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5 border-gold"
+              disabled={!isAuthenticated || !isPhase4Active}
+              onClick={() => setSatCreateOpen(true)}
+            >
+              <Plus className="h-4 w-4" />
+              Create Satellite Pool
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-1.5 border-gold"
-            disabled={!isAuthenticated || !isPhase4Active}
-            onClick={() => setSatCreateOpen(true)}
-          >
-            <Plus className="h-4 w-4" />
-            Create Satellite Pool
-          </Button>
-        </div>
 
-        {satellitePools.length === 0 ? (
-          <Card className={CARD_CLASS}>
-            <CardContent className="flex items-center justify-between gap-3 py-6 text-sm text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <Sprout className="h-4 w-4 text-primary" />
-                No Satellite pools deployed yet.
-              </span>
-              {!isPhase4Active && (
-                <span className="text-xs">
-                  Current phase: {phaseLabel(dexConfig?.phase)}
+          {satellitePools.length === 0 ? (
+            <Card className={CARD_CLASS}>
+              <CardContent className="flex items-center justify-between gap-3 py-6 text-sm text-muted-foreground">
+                <span className="flex items-center gap-2">
+                  <Sprout className="h-4 w-4 text-primary" />
+                  No Satellite pools deployed yet.
                 </span>
-              )}
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-3">
-            {satellitePools.map((pool) => {
-              const tokA = v24Tokens.find(
-                (t) => t.canisterId.toText() === pool.token_a.toText(),
-              );
-              const tokB = v24Tokens.find(
-                (t) => t.canisterId.toText() === pool.token_b.toText(),
-              );
-              const symA = tokA?.symbol ?? shortPrincipal(pool.token_a);
-              const symB = tokB?.symbol ?? shortPrincipal(pool.token_b);
-              const decA = tokA?.decimals ?? 8;
-              const decB = tokB?.decimals ?? 8;
-              const myShares = principal
-                ? (pool.lp_shares.find(
-                    ([p]) => p.toText() === principal.toText(),
-                  )?.[1] ?? 0n)
-                : 0n;
+                {!isPhase4Active && (
+                  <span className="text-xs">
+                    Current phase: {phaseLabel(dexConfig?.phase)}
+                  </span>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-3">
+              {satellitePools.map((pool) => {
+                const tokA = v24Tokens.find(
+                  (t) => t.canisterId.toText() === pool.token_a.toText(),
+                );
+                const tokB = v24Tokens.find(
+                  (t) => t.canisterId.toText() === pool.token_b.toText(),
+                );
+                const symA = tokA?.symbol ?? shortPrincipal(pool.token_a);
+                const symB = tokB?.symbol ?? shortPrincipal(pool.token_b);
+                const decA = tokA?.decimals ?? 8;
+                const decB = tokB?.decimals ?? 8;
+                const myShares = principal
+                  ? (pool.lp_shares.find(
+                      ([p]) => p.toText() === principal.toText(),
+                    )?.[1] ?? 0n)
+                  : 0n;
 
-              return (
-                <Card key={pool.id.toString()} className={CARD_CLASS}>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Layers className="h-4 w-4 text-primary" />
-                        <span className="font-display font-semibold">
-                          Satellite #{pool.id.toString()} · {symA} / {symB}
-                        </span>
-                      </div>
-                      <div className="font-mono text-xs text-muted-foreground">
-                        Reserves: {formatUnits(pool.reserve_a, decA, 4)} {symA}{" "}
-                        + {formatUnits(pool.reserve_b, decB, 4)} {symB} · Total
-                        shares: {formatInteger(pool.total_shares)}
-                      </div>
-                      {principal && myShares > 0n && (
-                        <div className="font-mono text-xs text-primary">
-                          Your shares: {formatInteger(myShares)}
+                return (
+                  <Card key={pool.id.toString()} className={CARD_CLASS}>
+                    <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Layers className="h-4 w-4 text-primary" />
+                          <span className="font-display font-semibold">
+                            Satellite #{pool.id.toString()} · {symA} / {symB}
+                          </span>
                         </div>
-                      )}
-                    </div>
+                        <div className="font-mono text-xs text-muted-foreground">
+                          Reserves: {formatUnits(pool.reserve_a, decA, 4)}{" "}
+                          {symA} + {formatUnits(pool.reserve_b, decB, 4)} {symB}{" "}
+                          · Total shares: {formatInteger(pool.total_shares)}
+                        </div>
+                        {principal && myShares > 0n && (
+                          <div className="font-mono text-xs text-primary">
+                            Your shares: {formatInteger(myShares)}
+                          </div>
+                        )}
+                      </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          setSwapInitial({
-                            from: pool.token_a.toText(),
-                            to: pool.token_b.toText(),
-                          })
-                        }
-                      >
-                        <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" />
-                        Swap
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={!isAuthenticated || !isPhase4Active}
-                        onClick={() => setSatAddPool(pool)}
-                      >
-                        Add Liquidity
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={!isAuthenticated || myShares === 0n}
-                        onClick={() => setSatRemovePool(pool)}
-                      >
-                        Remove Liquidity
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={!isAuthenticated || !isPhase4Active}
+                          onClick={() =>
+                            setSwapInitial({
+                              from: pool.token_a.toText(),
+                              to: pool.token_b.toText(),
+                            })
+                          }
+                        >
+                          <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" />
+                          Swap
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={!isAuthenticated || !isPhase4Active}
+                          onClick={() => setSatAddPool(pool)}
+                        >
+                          Add Liquidity
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            !isAuthenticated ||
+                            !isPhase4Active ||
+                            myShares === 0n
+                          }
+                          onClick={() => setSatRemovePool(pool)}
+                        >
+                          Remove Liquidity
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Dialog: Swap */}
       <Dialog
@@ -1258,8 +1297,9 @@ export function PoolsPage() {
           <DialogHeader>
             <DialogTitle className="font-display">v2.4 Token Swap</DialogTitle>
             <DialogDescription>
-              Direct Core AMM routing (1-hop or 2-hop) and Phase-4 Satellite
-              pools.
+              {showSatellitePools
+                ? "Direct Core AMM routing (1-hop or 2-hop) and Phase-4 Satellite pools."
+                : "Direct Core AMM routing (1-hop or 2-hop)."}
             </DialogDescription>
           </DialogHeader>
           {swapInitial && (
@@ -1320,13 +1360,15 @@ export function PoolsPage() {
       )}
 
       {/* Dialog: Create Satellite Pool */}
-      <SatelliteCreateDialog
-        open={satCreateOpen}
-        onClose={() => setSatCreateOpen(false)}
-      />
+      {showSatellitePools && (
+        <SatelliteCreateDialog
+          open={satCreateOpen}
+          onClose={() => setSatCreateOpen(false)}
+        />
+      )}
 
       {/* Dialog: Add Satellite Liquidity */}
-      {satAddPool && (
+      {showSatellitePools && satAddPool && (
         <SatelliteAddLiqDialog
           pool={satAddPool}
           v24Tokens={v24Tokens}
@@ -1335,7 +1377,7 @@ export function PoolsPage() {
       )}
 
       {/* Dialog: Remove Satellite Liquidity */}
-      {satRemovePool && (
+      {showSatellitePools && satRemovePool && (
         <SatelliteRemoveLiqDialog
           pool={satRemovePool}
           principal={principal}
