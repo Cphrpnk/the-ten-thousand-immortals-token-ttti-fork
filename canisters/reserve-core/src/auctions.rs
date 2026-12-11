@@ -169,6 +169,7 @@ pub async fn place_sealed_bid(
     let price = nat_u128(&price_usd_e8s);
     let dep_amt = nat_u128(&deposit_amount);
     let _guard = InFlightGuard::acquire(caller)?;
+    let _ = valuation::ensure_xrc_fresh_for(&[deposit_asset]).await;
     let now_ns = ic_cdk::api::time();
 
     let (ledger, memo) = STATE.with(|s| {
@@ -855,6 +856,7 @@ pub async fn bid_seized_is_auction(
     }
     let amt = nat_u128(&bid_amount);
     let _guard = InFlightGuard::acquire(caller)?;
+    let _ = valuation::ensure_xrc_fresh_for(&[bid_asset]).await;
     let now_ns = ic_cdk::api::time();
 
     let (bid_usd, ledger) = STATE.with(|s| {

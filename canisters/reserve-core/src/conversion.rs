@@ -70,6 +70,10 @@ pub fn get_conversion_queue() -> Vec<ConversionQueueEntryView> {
 /// Deferred Conversion Queue execution (`§5.2b`, `§16.4`, `T-48`, `T-57`, `T-58`).
 /// Converts at most one slice per queued asset per epoch into `ckBTC` via `dex-core`.
 pub async fn run_deferred_conversion() -> Result<Vec<ConversionRunResult>, ProtocolError> {
+    let has_queue = STATE.with(|s| !s.borrow().conversion_queue.is_empty());
+    if !has_queue {
+        return Ok(Vec::new());
+    }
     let now_ns = ic_cdk::api::time();
     let _ = valuation::fetch_live_dex_snapshot().await;
 

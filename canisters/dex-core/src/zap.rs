@@ -539,6 +539,8 @@ pub async fn mint_is_with_5050_netted_zap(
         return Ok(prev.value_e8s.into());
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    // Automatic wake-up for a pair that may not be in the active set yet.
+    let _ = xrc::ensure_xrc_fresh_for(&[asset_a, asset_b]).await;
 
     let pair = PoolPair::canonical(asset_a, asset_b)?;
     let (in_a, in_b) = if pair.asset_a == asset_a {
@@ -920,6 +922,8 @@ pub async fn burn_global_is(
         return Ok(vec![(AssetKind::CkBtc, prev.value_e8s.into())]);
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let active_assets = STATE.with(|s| xrc::active_xrc_assets(&s.borrow()));
+    let _ = xrc::ensure_xrc_fresh_for(&active_assets).await;
 
     let (cooldown, esc_avail, is_ledger) = STATE.with(|s| {
         let st = s.borrow();

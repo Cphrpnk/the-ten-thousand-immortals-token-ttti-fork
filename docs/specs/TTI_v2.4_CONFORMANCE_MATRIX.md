@@ -62,7 +62,7 @@
 | D-06 | Swap fee, split & zap impact | 30 bps uniform; 70% LPs / 20% creator / 10% PPL; `maxZapImpactBps = 100`. | Fee 5–100 bps; split upgrade-only; zap impact 25–300 bps. |
 | D-07 | Second-loss IS mandate | Mandatory 1:1 IS guarantee (self-pledged or third-party) at `VISreserve`. | Optional standalone tier ≤50% LTV via governance. |
 | D-08 | Loan & revival split | 60% guarantor / 40% Reserve on loan interest and revival penalties. | 40% ≤ guarantor share ≤ 80%. |
-| D-09 | Haircuts & XRC cache | ckUSDC/ckUSDT 2%; ckBTC/ckETH 10%; TTI 5% on `rredeem`; ICP 15%; `hIS 0%`; XRC timer 60 s, max age 120 s. | Collateral haircuts 0–40%; `hIS` 0–20%. |
+| D-09 | Haircuts & XRC cache | ckUSDC/ckUSDT 2%; ckBTC/ckETH 10%; TTI 5% on `rredeem`; ICP 15%; `hIS 0%`; XRC timer 60 s for active pool/vault legs, max age 120 s; cold assets are fetched on demand; idle heartbeat 15 min. | Collateral haircuts 0–40%; `hIS` 0–20%. |
 | D-10 | Default fee | 3.0% of debt, once, non-refundable → Reserve: non-IS collateral first, then borrower’s own IS; never a third-party guarantor. | 3.0–8.0%; below 3% the 24 h grace becomes exploitable. |
 | D-11 | Quarantine triggers | Volatile: density drop >30% or XRC depeg >15%; stablecoin leg: XRC deviation >2% from `$1.00`. | Volatile 5–25%; stablecoin 1–5%. |
 | D-12 | `ReserveFreeIS` auction floor | 95% of `VISrecoverable`; non-TTI Core assets only. | Floor ≥80%; TTI bids permanently banned. |

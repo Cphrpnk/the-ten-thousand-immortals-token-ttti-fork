@@ -356,7 +356,25 @@ thread_local! {
     /// Transient flag preventing overlapping timer ticks.
     pub static EPOCH_TIMER_BUSY: RefCell<bool> = const { RefCell::new(false) };
     pub static XRC_TIMER_BUSY: RefCell<bool> = const { RefCell::new(false) };
+    /// Transient oracle-demand marker. Never serialized; a restart simply starts warm.
+    pub static ORACLE_META: RefCell<OracleMeta> = const { RefCell::new(OracleMeta { last_demand_ns: 0 }) };
     pub static AUDIT_EVENTS: RefCell<VecDeque<String>> = const { RefCell::new(VecDeque::new()) };
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct OracleMeta {
+    pub last_demand_ns: u64,
+}
+
+/// Marks that a user-facing flow needs a warm oracle.  The 60s timer uses this to stay on the
+/// cheap active set while recently used, then backs off when the canister is idle.
+pub fn note_oracle_demand() {
+    let now_ns = ic_cdk::api::time();
+    ORACLE_META.with(|m| m.borrow_mut().last_demand_ns = now_ns);
+}
+
+pub fn oracle_demand_ns() -> u64 {
+    ORACLE_META.with(|m| m.borrow().last_demand_ns)
 }
 
 pub struct InFlightGuard(Principal);
@@ -556,6 +574,7 @@ pub fn check_or_record_tx_key(
     caller: Principal,
     key: &tti_types::ClientTxKey,
 ) -> Result<Option<CachedTxOutcome>, ProtocolError> {
+    note_oracle_demand();
     if key.caller != caller {
         return Err(ProtocolError::Unauthorized(
             "ClientTxKey caller mismatch".into(),

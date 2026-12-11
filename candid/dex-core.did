@@ -275,6 +275,7 @@ service : (InitArgs) -> {
     ) -> (Result);
   pledge_bootstrap_pool : (PoolPair, nat, nat, ClientTxKey) -> (Result_5);
   quote_max_conversion_slice : (AssetKind, nat64) -> (Result_4) query;
+  ensure_oracle : (vec AssetKind) -> (Result_2);
   refresh_xrc_now : () -> (Result_2);
   register_core_asset : (AssetRegistryEntry) -> (Result_2);
   remove_satellite_liquidity : (nat64, nat) -> (Result_4);

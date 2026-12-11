@@ -390,6 +390,7 @@ export interface ReserveCoreService {
     payoutAsset: AssetKind,
     txKey: ClientTxKey,
   ) => Promise<DexResult<RedemptionReceipt>>;
+  ensure_oracle: (assets: Array<AssetKind>) => Promise<DexResult<null>>;
   refresh_valuation: () => Promise<DexResult<IntrinsicValuationView>>;
   register_core_asset: (entry: AssetRegistryEntry) => Promise<DexResult<null>>;
   register_machine: (
@@ -913,6 +914,7 @@ export const reserveCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
       [],
     ),
     redeem_tti: IDL.Func([IDL.Nat, AssetKind, ClientTxKey], [Result_9], []),
+    ensure_oracle: IDL.Func([IDL.Vec(AssetKind)], [Result], []),
     refresh_valuation: IDL.Func([], [Result_10], []),
     register_core_asset: IDL.Func([AssetRegistryEntry], [Result], []),
     register_machine: IDL.Func(

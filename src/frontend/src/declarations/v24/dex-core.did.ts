@@ -339,6 +339,7 @@ export interface DexCoreService {
     asset: AssetKind,
     maxImpactBps: bigint,
   ) => Promise<DexResult<[bigint, bigint]>>;
+  ensure_oracle: (assets: Array<AssetKind>) => Promise<DexResult<null>>;
   refresh_xrc_now: () => Promise<DexResult<null>>;
   register_core_asset: (entry: AssetRegistryEntry) => Promise<DexResult<null>>;
   remove_satellite_liquidity: (
@@ -750,6 +751,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
       [Result_4],
       ["query"],
     ),
+    ensure_oracle: IDL.Func([IDL.Vec(AssetKind)], [Result_2], []),
     refresh_xrc_now: IDL.Func([], [Result_2], []),
     register_core_asset: IDL.Func([AssetRegistryEntry], [Result_2], []),
     remove_satellite_liquidity: IDL.Func([IDL.Nat64, IDL.Nat], [Result_4], []),
