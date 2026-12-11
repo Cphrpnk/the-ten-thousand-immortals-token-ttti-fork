@@ -74,6 +74,12 @@ pub async fn run_deferred_conversion() -> Result<Vec<ConversionRunResult>, Proto
     if !has_queue {
         return Ok(Vec::new());
     }
+    let mut involved: Vec<AssetKind> =
+        STATE.with(|s| s.borrow().conversion_queue.iter().copied().collect());
+    if !involved.contains(&AssetKind::CkBtc) {
+        involved.push(AssetKind::CkBtc);
+    }
+    let _ = valuation::ensure_xrc_fresh_for(&involved).await;
     let now_ns = ic_cdk::api::time();
     let _ = valuation::fetch_live_dex_snapshot().await;
 
@@ -89,7 +95,7 @@ pub async fn run_deferred_conversion() -> Result<Vec<ConversionRunResult>, Proto
                 0u64,
             );
         }
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        if !valuation::xrc_fresh_for(&st, &involved, now_ns) {
             return (
                 false,
                 Vec::new(),

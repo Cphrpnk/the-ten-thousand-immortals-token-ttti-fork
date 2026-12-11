@@ -111,7 +111,8 @@ pub fn active_xrc_assets(st: &ReserveState) -> Vec<AssetKind> {
             assets.insert(pool.pair.asset_b);
         }
     }
-    assets.insert(AssetKind::CkBtc);
+    // ICP is the primary Reserve leg. ckBTC is added only when it is held, queued, used as a
+    // payout leg, or a live pool leg; redemption/conversion paths ensure it on demand.
     assets.insert(AssetKind::Icp);
     assets.remove(&AssetKind::Tti);
     assets.into_iter().collect()
