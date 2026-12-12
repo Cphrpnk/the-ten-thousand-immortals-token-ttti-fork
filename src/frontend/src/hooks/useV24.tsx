@@ -38,6 +38,7 @@ import type {
   ReserveConfig,
   ReserveCoreActor,
   SatellitePool,
+  TestCkusdcFaucetStatus,
   TestIcpFaucetStatus,
   XrcMockActor,
 } from "../declarations/v24";
@@ -225,6 +226,43 @@ export function useClaimTestIcp() {
       if (!dexCore) throw new Error("dex-core actor not available");
       if (!principal) throw new Error("Sign in first");
       const result = await dexCore.claim_test_icp();
+      if ("Err" in result) throw new Error(protocolErrorText(result.Err));
+      return result.Ok;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** TEMPORARY: test-ckUSDC faucet status for the mainnet canary. */
+export function useTestCkusdcFaucetStatus(enabled = true) {
+  const { dexCore, principal, config } = useV24();
+  return useQuery<TestCkusdcFaucetStatus, Error>({
+    queryKey: [
+      "testCkusdcFaucetStatus",
+      principal?.toText() ?? "anon",
+      config?.canisters["dex-core"],
+    ],
+    queryFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      return dexCore.get_test_ckusdc_faucet_status();
+    },
+    enabled:
+      enabled && !!dexCore && !!principal && config?.testIcpFaucet === true,
+    refetchInterval: 30_000,
+  });
+}
+
+/** TEMPORARY: claim test ckUSDC from the canary faucet. */
+export function useClaimTestCkusdc() {
+  const { dexCore, principal } = useV24();
+  const queryClient = useQueryClient();
+  return useMutation<bigint, Error, void>({
+    mutationFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      if (!principal) throw new Error("Sign in first");
+      const result = await dexCore.claim_test_ckusdc();
       if ("Err" in result) throw new Error(protocolErrorText(result.Err));
       return result.Ok;
     },

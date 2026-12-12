@@ -2,7 +2,9 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useInternetIdentity } from "../../hooks/useInternetIdentity";
 import {
+  useClaimTestCkusdc,
   useClaimTestIcp,
+  useTestCkusdcFaucetStatus,
   useTestIcpFaucetStatus,
   useV24,
 } from "../../hooks/useV24";
@@ -18,9 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 
 const TEST_ICP_DECIMALS = 8;
-const FALLBACK_AMOUNT = 100_000_000_000n;
+const TEST_CKUSDC_DECIMALS = 6;
+const FALLBACK_ICP_AMOUNT = 100_000_000_000n;
+const FALLBACK_CKUSDC_AMOUNT = 10_000_000_000n;
 
 function formatDate(ns: bigint, lang: ReturnType<typeof useLanguage>["lang"]) {
   return new Date(Number(ns / 1_000_000n)).toLocaleString(lang, {
@@ -30,7 +35,7 @@ function formatDate(ns: bigint, lang: ReturnType<typeof useLanguage>["lang"]) {
 }
 
 /**
- * TEMPORARY mainnet-canary test-ICP faucet. Remove with the backend faucet.
+ * TEMPORARY mainnet-canary test faucet. Remove with the backend faucet modules.
  */
 export function TestIcpFaucetDialog({
   open,
@@ -43,33 +48,124 @@ export function TestIcpFaucetDialog({
   const { lang } = useLanguage();
   const { config, principal } = useV24();
   const { login, loginStatus } = useInternetIdentity();
-  const status = useTestIcpFaucetStatus(open);
-  const claim = useClaimTestIcp();
-  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const icpStatus = useTestIcpFaucetStatus(open);
+  const ckusdcStatus = useTestCkusdcFaucetStatus(open);
+  const claimIcp = useClaimTestIcp();
+  const claimCkusdc = useClaimTestCkusdc();
+
+  const [icpFeedback, setIcpFeedback] = useState<string | null>(null);
+  const [ckusdcFeedback, setCkusdcFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) setFeedback(null);
+    if (!open) {
+      setIcpFeedback(null);
+      setCkusdcFeedback(null);
+    }
   }, [open]);
 
-  const amount = status.data?.amount ?? FALLBACK_AMOUNT;
-  const amountText = `${formatUnits(amount, TEST_ICP_DECIMALS, 2, lang)} ICP`;
-  const claimedAt = status.data?.claimed_at?.[0];
-  const canClaimAt = status.data?.can_claim_at?.[0];
-  const canClaim =
-    !!principal &&
-    (canClaimAt === undefined || Number(canClaimAt / 1_000_000n) <= Date.now());
-  const ledgerId = config?.canisters["icp-ledger"];
   const enabled = config?.testIcpFaucet === true;
+  const icpAmount = icpStatus.data?.amount ?? FALLBACK_ICP_AMOUNT;
+  const ckusdcAmount = ckusdcStatus.data?.amount ?? FALLBACK_CKUSDC_AMOUNT;
+  const icpAmountText = `${formatUnits(icpAmount, TEST_ICP_DECIMALS, 2, lang)} ICP`;
+  const ckusdcAmountText = `${formatUnits(
+    ckusdcAmount,
+    TEST_CKUSDC_DECIMALS,
+    2,
+    lang,
+  )} ckUSDC`;
 
-  const claimNow = () => {
-    setFeedback(null);
-    claim.mutate(undefined, {
+  const icpClaimedAt = icpStatus.data?.claimed_at?.[0];
+  const icpCanClaimAt = icpStatus.data?.can_claim_at?.[0];
+  const icpCanClaim =
+    !!principal &&
+    (icpCanClaimAt === undefined ||
+      Number(icpCanClaimAt / 1_000_000n) <= Date.now());
+
+  const ckusdcClaimedAt = ckusdcStatus.data?.claimed_at?.[0];
+  const ckusdcCanClaimAt = ckusdcStatus.data?.can_claim_at?.[0];
+  const ckusdcCanClaim =
+    !!principal &&
+    (ckusdcCanClaimAt === undefined ||
+      Number(ckusdcCanClaimAt / 1_000_000n) <= Date.now());
+
+  const icpLedgerId = config?.canisters["icp-ledger"];
+  const ckusdcLedgerId = config?.canisters["ckusdc-ledger"];
+
+  const claimIcpNow = () => {
+    setIcpFeedback(null);
+    claimIcp.mutate(undefined, {
       onSuccess: (value) =>
-        setFeedback(
+        setIcpFeedback(
           t.claimed(`${formatUnits(value, TEST_ICP_DECIMALS, 2, lang)} ICP`),
         ),
-      onError: (error) => setFeedback(t.error(error.message)),
+      onError: (error) => setIcpFeedback(t.error(error.message)),
     });
+  };
+
+  const claimCkusdcNow = () => {
+    setCkusdcFeedback(null);
+    claimCkusdc.mutate(undefined, {
+      onSuccess: (value) =>
+        setCkusdcFeedback(
+          t.claimed(
+            `${formatUnits(value, TEST_CKUSDC_DECIMALS, 2, lang)} ckUSDC`,
+          ),
+        ),
+      onError: (error) => setCkusdcFeedback(t.error(error.message)),
+    });
+  };
+
+  const action = ({
+    canClaim,
+    canClaimAt,
+    isPending,
+    onClaim,
+    amountText,
+  }: {
+    canClaim: boolean;
+    canClaimAt: bigint | undefined;
+    isPending: boolean;
+    onClaim: () => void;
+    amountText: string;
+  }) => {
+    if (!principal) {
+      return (
+        <Button
+          type="button"
+          className="min-h-11"
+          onClick={() => login()}
+          disabled={loginStatus === "logging-in"}
+          data-ocid="faucet.sign_in_button"
+        >
+          {loginStatus === "logging-in" ? t.signingIn : t.signInAction}
+        </Button>
+      );
+    }
+    if (canClaim) {
+      return (
+        <Button
+          type="button"
+          className="min-h-11 gap-2"
+          onClick={onClaim}
+          disabled={isPending}
+          data-ocid="faucet.claim_button"
+        >
+          {isPending && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          {isPending ? t.claiming : t.claimButton(amountText)}
+        </Button>
+      );
+    }
+    if (canClaimAt !== undefined) {
+      return (
+        <p className="self-center text-sm text-muted-foreground">
+          {t.cooldown(formatDate(canClaimAt, lang))}
+        </p>
+      );
+    }
+    return null;
   };
 
   return (
@@ -85,53 +181,131 @@ export function TestIcpFaucetDialog({
 
         {!enabled ? (
           <p className="callout-warning px-3 py-2 text-sm">{t.unavailable}</p>
-        ) : status.isLoading ? (
-          <p className="text-sm text-muted-foreground">{t.loading}</p>
         ) : (
-          <div
-            className="flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-4"
-            data-ocid="faucet.summary"
-          >
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                {t.amountLabel}
-              </p>
-              <p className="font-mono text-2xl tabular-nums text-foreground">
-                {amountText}
-              </p>
-            </div>
-            {claimedAt !== undefined && (
-              <p className="text-sm text-muted-foreground">
-                {t.lastClaimed(formatDate(claimedAt, lang))}
-              </p>
-            )}
-            {canClaimAt !== undefined ? (
-              <p className="text-sm text-muted-foreground">
-                {t.nextClaim(formatDate(canClaimAt, lang))}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t.available}</p>
-            )}
-            {ledgerId && (
-              <p className="break-all font-mono text-xs text-muted-foreground">
-                {t.ledger(ledgerId)}
-              </p>
-            )}
-          </div>
+          <Tabs defaultValue="icp" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="icp">{t.icpTab}</TabsTrigger>
+              <TabsTrigger value="ckusdc">{t.ckusdcTab}</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="icp" className="mt-3 space-y-3">
+              {icpStatus.isLoading ? (
+                <p className="text-sm text-muted-foreground">{t.loading}</p>
+              ) : (
+                <div
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-4"
+                  data-ocid="faucet.summary"
+                >
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                      {t.amountLabel}
+                    </p>
+                    <p className="font-mono text-2xl tabular-nums text-foreground">
+                      {icpAmountText}
+                    </p>
+                  </div>
+                  {icpClaimedAt !== undefined && (
+                    <p className="text-sm text-muted-foreground">
+                      {t.lastClaimed(formatDate(icpClaimedAt, lang))}
+                    </p>
+                  )}
+                  {icpCanClaimAt !== undefined ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t.nextClaim(formatDate(icpCanClaimAt, lang))}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t.available}
+                    </p>
+                  )}
+                  {icpLedgerId && (
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      {t.ledger(icpLedgerId)}
+                    </p>
+                  )}
+                </div>
+              )}
+              {icpFeedback && (
+                <p
+                  className="callout-info px-3 py-2 text-sm text-foreground"
+                  aria-live="polite"
+                  data-ocid="faucet.feedback"
+                >
+                  {icpFeedback}
+                </p>
+              )}
+              <div className="flex justify-end">
+                {action({
+                  canClaim: icpCanClaim,
+                  canClaimAt: icpCanClaimAt,
+                  isPending: claimIcp.isPending,
+                  onClaim: claimIcpNow,
+                  amountText: icpAmountText,
+                })}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="ckusdc" className="mt-3 space-y-3">
+              {ckusdcStatus.isLoading ? (
+                <p className="text-sm text-muted-foreground">{t.loading}</p>
+              ) : (
+                <div
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-4"
+                  data-ocid="faucet.ckusdc.summary"
+                >
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                      {t.amountLabel}
+                    </p>
+                    <p className="font-mono text-2xl tabular-nums text-foreground">
+                      {ckusdcAmountText}
+                    </p>
+                  </div>
+                  {ckusdcClaimedAt !== undefined && (
+                    <p className="text-sm text-muted-foreground">
+                      {t.lastClaimed(formatDate(ckusdcClaimedAt, lang))}
+                    </p>
+                  )}
+                  {ckusdcCanClaimAt !== undefined ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t.nextClaim(formatDate(ckusdcCanClaimAt, lang))}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t.available}
+                    </p>
+                  )}
+                  {ckusdcLedgerId && (
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      {t.ledger(ckusdcLedgerId)}
+                    </p>
+                  )}
+                </div>
+              )}
+              {ckusdcFeedback && (
+                <p
+                  className="callout-info px-3 py-2 text-sm text-foreground"
+                  aria-live="polite"
+                  data-ocid="faucet.ckusdc.feedback"
+                >
+                  {ckusdcFeedback}
+                </p>
+              )}
+              <div className="flex justify-end">
+                {action({
+                  canClaim: ckusdcCanClaim,
+                  canClaimAt: ckusdcCanClaimAt,
+                  isPending: claimCkusdc.isPending,
+                  onClaim: claimCkusdcNow,
+                  amountText: ckusdcAmountText,
+                })}
+              </div>
+            </TabsContent>
+          </Tabs>
         )}
 
         <p className="text-sm text-muted-foreground">{t.manualNote}</p>
         <p className="text-xs text-muted-foreground">{t.testOnly}</p>
-
-        {feedback && (
-          <p
-            className="callout-info px-3 py-2 text-sm text-foreground"
-            aria-live="polite"
-            data-ocid="faucet.feedback"
-          >
-            {feedback}
-          </p>
-        )}
 
         <DialogFooter className="gap-2">
           <Button
@@ -143,34 +317,6 @@ export function TestIcpFaucetDialog({
           >
             {t.close}
           </Button>
-          {enabled && !principal ? (
-            <Button
-              type="button"
-              className="min-h-11"
-              onClick={() => login()}
-              disabled={loginStatus === "logging-in"}
-              data-ocid="faucet.sign_in_button"
-            >
-              {loginStatus === "logging-in" ? t.signingIn : t.signInAction}
-            </Button>
-          ) : enabled && canClaim ? (
-            <Button
-              type="button"
-              className="min-h-11 gap-2"
-              onClick={claimNow}
-              disabled={claim.isPending}
-              data-ocid="faucet.claim_button"
-            >
-              {claim.isPending && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              )}
-              {claim.isPending ? t.claiming : t.claimButton(amountText)}
-            </Button>
-          ) : enabled && canClaimAt !== undefined ? (
-            <p className="self-center text-sm text-muted-foreground">
-              {t.cooldown(formatDate(canClaimAt, lang))}
-            </p>
-          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -6,6 +6,7 @@ mod ppl;
 mod quarantine;
 mod router;
 mod state;
+mod test_ckusdc_faucet;
 mod test_icp_faucet;
 mod xrc;
 mod zap;
@@ -120,6 +121,11 @@ fn get_asset_registry() -> Vec<AssetRegistryEntry> {
 #[query]
 fn get_test_icp_faucet_status() -> test_icp_faucet::TestIcpFaucetStatus {
     test_icp_faucet::status_for(ic_cdk::api::msg_caller())
+}
+
+#[query]
+fn get_test_ckusdc_faucet_status() -> test_ckusdc_faucet::TestCkusdcFaucetStatus {
+    test_ckusdc_faucet::status_for(ic_cdk::api::msg_caller())
 }
 
 #[query]
@@ -597,6 +603,11 @@ async fn ensure_oracle(assets: Vec<AssetKind>) -> Result<(), ProtocolError> {
 #[update]
 async fn claim_test_icp() -> Result<Nat, ProtocolError> {
     test_icp_faucet::claim(ic_cdk::api::msg_caller()).await
+}
+
+#[update]
+async fn claim_test_ckusdc() -> Result<Nat, ProtocolError> {
+    test_ckusdc_faucet::claim(ic_cdk::api::msg_caller()).await
 }
 
 #[update]
