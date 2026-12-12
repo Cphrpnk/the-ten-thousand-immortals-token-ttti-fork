@@ -59,6 +59,7 @@ import {
   createXrcMockActor,
   escrowAssetFromKey,
   formatApproveError,
+  formatProtocolError,
   loadV24Config,
   newClientTxKey,
   pairKeyString,
@@ -272,8 +273,10 @@ export function useRefreshOraclesMutation() {
 
   return useMutation({
     mutationFn: async () => {
-      if (dexCore) await dexCore.refresh_xrc_now();
-      if (reserveCore) await reserveCore.refresh_valuation();
+      // Public fallback: wake only assets whose cache is stale. The same path is used
+      // automatically by quote retry and by mint/redeem/swap preflights.
+      if (dexCore) await dexCore.ensure_oracle([]);
+      if (reserveCore) await reserveCore.ensure_oracle([]);
     },
     onSettled: () => {
       void queryClient.invalidateQueries();
@@ -912,14 +915,32 @@ export function useV24MintQuote(params: {
       if (!reserveCore || qTtiE8s === null) {
         throw new Error("Mint quote parameters unavailable.");
       }
-      return unwrapDexResult(
-        await reserveCore.get_mint_quote(
+      const assets = [
+        assetKindFromKey(reserveAsset),
+        assetKindFromKey(pairAssetA),
+        assetKindFromKey(pairAssetB),
+      ];
+      const fetchQuote = () =>
+        reserveCore.get_mint_quote(
           qTtiE8s,
           assetKindFromKey(reserveAsset),
           assetKindFromKey(pairAssetA),
           assetKindFromKey(pairAssetB),
-        ),
-      );
+        );
+
+      let res = await fetchQuote();
+      if ("Err" in res && "OracleStaleOrUnavailable" in res.Err) {
+        // Automatic wake-up: the first quote after an idle period refreshes only the assets this
+        // quote needs, then retries once. No user-facing "Refresh oracle" click required.
+        try {
+          const ensure = await reserveCore.ensure_oracle(assets);
+          if ("Err" in ensure) throw new Error(formatProtocolError(ensure.Err));
+        } catch {
+          // Fall through to the retry; if the oracle is genuinely down the retry reports it.
+        }
+        res = await fetchQuote();
+      }
+      return unwrapDexResult(res);
     },
     enabled:
       !!reserveCore &&
@@ -1220,6 +1241,16 @@ export function useCoreSwapMutation() {
             newClientTxKey(principal),
           ),
         );
+      }
+
+      // Automatic oracle wake-up for a pool that may have gone cold while the canister was idle.
+      try {
+        await dexCore.ensure_oracle([
+          assetKindFromKey(input.fromKey),
+          assetKindFromKey(input.toKey),
+        ]);
+      } catch {
+        // The swap below will surface a genuine oracle outage.
       }
 
       input.onStep?.("swap");

@@ -221,13 +221,25 @@ pub async fn redeem_tti(
     }
 
     let _guard = InFlightGuard::acquire(caller)?;
+    let involved = STATE.with(|s| {
+        let st = s.borrow();
+        let mut assets = valuation::active_xrc_assets(&st);
+        if !assets.contains(&payout_asset) {
+            assets.push(payout_asset);
+        }
+        if !assets.contains(&AssetKind::CkBtc) {
+            assets.push(AssetKind::CkBtc);
+        }
+        assets
+    });
+    let _ = valuation::ensure_xrc_fresh_for(&involved).await;
     let _ = valuation::fetch_live_dex_snapshot().await?;
     let now_ns = ic_cdk::api::time();
 
     let tti_ledger = STATE.with(|s| {
         let st = s.borrow();
         ensure_not_paused(&st)?;
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        if !valuation::xrc_fresh_for(&st, &involved, now_ns) {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC cache stale; redemptions paused (T-44)".into(),
             ));
@@ -737,6 +749,7 @@ pub async fn disburse_loan_from_reserve(
     }
 
     let _guard = InFlightGuard::acquire(borrower)?;
+    let _ = valuation::ensure_xrc_fresh_for(&[asset, AssetKind::CkBtc]).await;
     let _ = valuation::fetch_live_dex_snapshot().await;
     let now_ns = ic_cdk::api::time();
 
@@ -761,7 +774,7 @@ pub async fn disburse_loan_from_reserve(
                 "loan disbursement requires Phase 3 Credit".into(),
             ));
         }
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        if !valuation::xrc_fresh_for(&st, &[asset, AssetKind::CkBtc], now_ns) {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC stale for loan disbursement".into(),
             ));

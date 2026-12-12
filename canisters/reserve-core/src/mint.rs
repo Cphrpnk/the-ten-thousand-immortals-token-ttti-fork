@@ -99,7 +99,8 @@ pub fn get_mint_quote(
     STATE.with(|s| {
         let st = s.borrow();
         validate_q_e8s(q, st.config.total_minted_e8s, st.config.primary_mint_closed)?;
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        let involved = [reserve_asset, pair.asset_a, pair.asset_b];
+        if !valuation::xrc_fresh_for(&st, &involved, now_ns) {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC cache stale or unavailable".into(),
             ));
@@ -1018,6 +1019,8 @@ pub async fn mint_tti_pooled_path_a(
     }
     let _guard = InFlightGuard::acquire(caller)?;
 
+    let _ = valuation::ensure_xrc_fresh_for(&[reserve_asset, pool_counter_asset, AssetKind::CkBtc])
+        .await;
     let snap = valuation::fetch_live_dex_snapshot().await?;
     let now_ns = ic_cdk::api::time();
     let pair = PoolPair::canonical(AssetKind::Tti, pool_counter_asset)?;
@@ -1034,7 +1037,8 @@ pub async fn mint_tti_pooled_path_a(
         let st = s.borrow();
         ensure_not_paused(&st)?;
         validate_q_e8s(q, st.config.total_minted_e8s, st.config.primary_mint_closed)?;
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        let involved = [reserve_asset, pool_counter_asset, AssetKind::CkBtc];
+        if !valuation::xrc_fresh_for(&st, &involved, now_ns) {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC cache stale or unavailable".into(),
             ));
@@ -1301,6 +1305,13 @@ pub async fn mint_tti_unpooled_path_b(
     }
     let _guard = InFlightGuard::acquire(caller)?;
 
+    let _ = valuation::ensure_xrc_fresh_for(&[
+        reserve_asset,
+        liq_asset_a,
+        liq_asset_b,
+        AssetKind::CkBtc,
+    ])
+    .await;
     let snap = valuation::fetch_live_dex_snapshot().await?;
     let now_ns = ic_cdk::api::time();
     let pair = PoolPair::canonical(liq_asset_a, liq_asset_b)?;
@@ -1320,7 +1331,8 @@ pub async fn mint_tti_unpooled_path_b(
         let st = s.borrow();
         ensure_not_paused(&st)?;
         validate_q_e8s(q, st.config.total_minted_e8s, st.config.primary_mint_closed)?;
-        if !valuation::xrc_fresh_all_non_tti(&st, now_ns) {
+        let involved = [reserve_asset, liq_asset_a, liq_asset_b, AssetKind::CkBtc];
+        if !valuation::xrc_fresh_for(&st, &involved, now_ns) {
             return Err(ProtocolError::OracleStaleOrUnavailable(
                 "XRC cache stale or unavailable".into(),
             ));

@@ -176,6 +176,49 @@ burn rate they will need a top-up or a longer XRC refresh interval before
 extended testing. They can be topped up from the `icdev` legacy wallet with
 `dfx canister deposit-cycles`.
 
+## XRC cycle optimization and timer incident (2026-12-11)
+
+`reserve-core` was found with a ~10-hour-old XRC cache. Its logs showed the
+`ic-cdk-timers` low-liquid-cycle retry loop (`unable to schedule timer: not
+enough liquid cycles`, upstream `dfinity/cdk-rs#706`); the 60s timer had
+stopped and the canister did not recover after the balance recovered. A manual
+`refresh_valuation()` worked (258M cycles, 16s) but the cache expired again
+after the 120s window, so the canary was only usable temporarily.
+
+Measured idle costs before the change:
+
+| Work | Cycles |
+| --- | ---: |
+| `dex-core` 5-asset XRC refresh | 147.6M per minute |
+| `reserve-core` 5-asset XRC refresh + dex snapshot | 258.1M per minute |
+| One epoch close + router (zero fees) | 17.4M |
+| Combined XRC at 60s | ~0.585 TC/day |
+
+The optimization now deployed in source (not yet live):
+
+1. **Active-asset refresh only.** `dex-core` refreshes live Core-pool and
+   Bootstrapping-Vault legs; the live TTI/ICP canary needs only ICP. Cold assets
+   are fetched by `ensure_oracle`.
+2. **Reserve reuses dex prices.** The 60s timer pulls the dex valuation snapshot
+   first and only calls XRC directly for active assets that remain stale.
+3. **Automatic wake-up.** `ensure_oracle(assets)` is a public update that fetches
+   only stale/missing assets. Mint, redeem, swap, zap, auction and bootstrap
+   paths call it before their oracle gate; the mint quote hook retries once after
+   an `OracleStaleOrUnavailable` response. No manual refresh click is required.
+4. **Idle backoff.** After 10 minutes without oracle demand, the timer backs off
+   to a 15-minute heartbeat. A user action wakes it immediately.
+5. **Recovery and hardening.** `refresh_xrc_now` / `refresh_valuation` remain
+   force-all governance recovery paths. Busy flags now use RAII guards. The
+   timer's epoch path uses the unguarded active refresh so it cannot skip the
+   oracle refresh when the 60s timer holds the busy flag.
+6. **Empty conversion queue** returns before the dex snapshot call.
+
+Expected steady-state cost on the live TTI/ICP canary is roughly
+**0.05–0.08 TC/day combined**, versus ~0.5 TC/day before. All 10 PocketIC suites
+pass after the change. Deploying it requires upgrading both core canisters and
+topping up `reserve-core` first; the live canary remains on the old build until
+then.
+
 
 ## Naming and white paper (2026-12-07)
 

@@ -321,6 +321,24 @@ thread_local! {
         RefCell::new(MemoryManager::init(DefaultMemoryImpl::default()));
     pub static STATE: RefCell<ReserveState> = RefCell::new(ReserveState::default());
     static IN_FLIGHT: RefCell<BTreeSet<Principal>> = RefCell::new(BTreeSet::new());
+    /// Prevents overlapping timer refreshes from multiplying oracle calls.
+    pub static XRC_TIMER_BUSY: RefCell<bool> = const { RefCell::new(false) };
+    /// Transient oracle-demand marker; a restart simply starts warm.
+    pub static ORACLE_META: RefCell<OracleMeta> = const { RefCell::new(OracleMeta { last_demand_ns: 0 }) };
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct OracleMeta {
+    pub last_demand_ns: u64,
+}
+
+pub fn note_oracle_demand() {
+    let now_ns = ic_cdk::api::time();
+    ORACLE_META.with(|m| m.borrow_mut().last_demand_ns = now_ns);
+}
+
+pub fn oracle_demand_ns() -> u64 {
+    ORACLE_META.with(|m| m.borrow().last_demand_ns)
 }
 
 pub struct InFlightGuard(Principal);
@@ -493,6 +511,7 @@ pub fn check_tx_key(
     caller: Principal,
     key: &tti_types::ClientTxKey,
 ) -> Result<Option<CachedTxOutcome>, ProtocolError> {
+    note_oracle_demand();
     if key.caller != caller {
         return Err(ProtocolError::Unauthorized(
             "ClientTxKey caller mismatch".into(),

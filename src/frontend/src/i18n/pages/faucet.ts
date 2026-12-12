@@ -3,7 +3,7 @@ import { defineDict } from "../core/dict";
 const en = {
   title: "Test ICP faucet",
   description:
-    "Get 1,000 test ICP for the TTI v2.4 mainnet canary. One claim per principal every 30 minutes.",
+    "Get 1,000 test ICP for the TTI mainnet canary. One claim per principal every 30 minutes.",
   manualNote:
     "Nothing is claimed automatically. Press the claim button to receive test ICP.",
   amountLabel: "Amount per claim",

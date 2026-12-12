@@ -27,7 +27,7 @@ function phaseLabel(phase: unknown): string {
 }
 
 /**
- * Phase-aware auction entry point. The full v2.4 sealed-bid UI is tracked
+ * Phase-aware auction entry point. The full TTI sealed-bid UI is tracked
  * separately; this page never calls the removed legacy backend.
  */
 export function AuctionPage() {
@@ -87,7 +87,7 @@ export function AuctionPage() {
             <>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {mintClosed
-                  ? "The primary mint is closed. Returned-TTI auctions become available in Phase 2. The v2.4 auction interface is being prepared."
+                  ? "The primary mint is closed. Returned-TTI auctions become available in Phase 2. The auction interface is being prepared."
                   : "Sealed auctions start after the primary mint closes. Until then, mint TTI through Path A or Path B."}
               </p>
               <dl className="grid gap-4 border-y border-border/70 py-5 sm:grid-cols-3">

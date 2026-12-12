@@ -653,6 +653,7 @@ pub async fn reserve_swap_exact_in(
         ));
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let _ = xrc::ensure_xrc_fresh_for(&[asset_in, asset_out]).await;
 
     let (ledger_in, ledger_out, fee_out) = STATE.with(|s| {
         let st = s.borrow();
@@ -803,6 +804,7 @@ pub async fn reserve_swap_exact_out(
         ));
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let _ = xrc::ensure_xrc_fresh_for(&[asset_in, asset_out]).await;
 
     let (ledger_in, ledger_out, fee_in, fee_out) = STATE.with(|s| {
         let st = s.borrow();
