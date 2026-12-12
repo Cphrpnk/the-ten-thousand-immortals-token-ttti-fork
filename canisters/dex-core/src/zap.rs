@@ -668,6 +668,10 @@ pub async fn reserve_mint_is_for_user(
         (b_u128, a_u128)
     };
 
+    // reserve-core may be warm while dex-core has idled and backed its oracle off. Wake the
+    // pair before the freshness gate so a Path A mint cannot fail on a cold dex cache.
+    let _ = xrc::ensure_xrc_fresh_for(&[pair.asset_a, pair.asset_b]).await;
+
     let now_ns = ic_cdk::api::time();
     let (ledger_a, fee_a, ledger_b, fee_b, is_ledger, tti_ledger) = STATE.with(|s| {
         let st = s.borrow();
@@ -1178,6 +1182,8 @@ pub async fn burn_reserve_is_in_kind(
         return Ok(prev);
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let active_assets = STATE.with(|s| xrc::active_xrc_assets(&s.borrow()));
+    let _ = xrc::ensure_xrc_fresh_for(&active_assets).await;
 
     let is_ledger = STATE.with(|s| {
         let st = s.borrow();
