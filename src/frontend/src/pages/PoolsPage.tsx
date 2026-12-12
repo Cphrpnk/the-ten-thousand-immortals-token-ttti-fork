@@ -368,7 +368,7 @@ export function PoolsPage() {
               variant="outline"
               className="border-gold bg-primary/10 text-primary"
             >
-              v2.4 Multi-Pool Core
+              Multi-Pool Core
             </Badge>
             {dexConfig && (
               <Badge variant="outline" className="border-border">
@@ -1295,7 +1295,7 @@ export function PoolsPage() {
       >
         <DialogContent className="max-w-lg border-gold bg-card">
           <DialogHeader>
-            <DialogTitle className="font-display">v2.4 Token Swap</DialogTitle>
+            <DialogTitle className="font-display">Token Swap</DialogTitle>
             <DialogDescription>
               {showSatellitePools
                 ? "Direct Core AMM routing (1-hop or 2-hop) and Phase-4 Satellite pools."

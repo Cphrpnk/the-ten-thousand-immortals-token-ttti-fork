@@ -268,21 +268,6 @@ export function MintPaymentBreakdown({
               </dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <dt className="text-muted-foreground">{t.rowFee}</dt>
-              <dd
-                className="ml-auto min-w-0 max-w-full break-all font-mono tabular-nums"
-                data-ocid="exchange.payment_breakdown.fee"
-              >
-                {formatPayAmount(figures.creatorAmount, token)}
-                <FiatAmount
-                  token={token}
-                  amount={figures.creatorAmount}
-                  className="ml-1.5 font-normal"
-                  ocid="exchange.payment_breakdown.fee_fiat"
-                />
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <dt className="text-muted-foreground">{r.rowTotal}</dt>
               <dd
                 className="ml-auto min-w-0 max-w-full break-all font-mono font-semibold tabular-nums"

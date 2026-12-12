@@ -9,20 +9,20 @@ import { Button } from "../components/ui/button";
 import { useDict } from "../i18n/core";
 import { WHITE_PAPER_TEXT } from "../i18n/pages/whitePaper";
 
-const SPEC_PATH = "/assets/docs/TTI_Spec_v2.4.pdf";
+const SPEC_PATH = "/assets/docs/TTI_Spec.pdf";
 const ORIGINAL_PATH = "/assets/ttti-white-paper-original.docx";
 
 const FACTS = [
   { label: "Maximum supply", value: "10,000 TTI" },
   { label: "Decimals", value: "8" },
   { label: "Transfer fee", value: "0.000001 TTI" },
-  { label: "Genesis", value: "Clean v2.4 genesis" },
+  { label: "Genesis", value: "Clean genesis" },
   { label: "Tokens", value: "TTI and IS" },
   { label: "Mint", value: "Dual-path: pooled or wallet" },
 ];
 
 /**
- * The white paper is the v2.4 specification itself. The previous HTML edition
+ * The white paper is the TTI specification itself. The previous HTML edition
  * described the legacy single-path test; it is kept only as the original DOCX
  * download at the foot of the page.
  */
@@ -39,7 +39,7 @@ export function WhitePaperPage() {
           {t.title}
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          Complete Protocol Specification &amp; Conformity Suite (v2.4).
+          Complete Protocol Specification &amp; Conformity Suite.
         </p>
       </header>
 
@@ -51,7 +51,7 @@ export function WhitePaperPage() {
           Identity of this edition
         </strong>
         The ledger name and symbol are both <strong>TTI</strong>. This edition
-        describes the v2.4 protocol with a clean genesis. The legacy ledger is
+        describes the TTI protocol with a clean genesis. The legacy ledger is
         preserved separately and is not upgraded.
       </div>
 
@@ -105,7 +105,7 @@ export function WhitePaperPage() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <FileText className="size-3.5" aria-hidden="true" />
-                v2.4 · 30 pages · PDF
+                30 pages · PDF
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function WhitePaperPage() {
               <Button asChild variant="outline" className="min-h-11 gap-2">
                 <a
                   href={SPEC_PATH}
-                  download="TTI_Spec_v2.4.pdf"
+                  download="TTI_Spec.pdf"
                   data-ocid="white_paper.download_spec"
                 >
                   Download PDF
@@ -158,8 +158,8 @@ export function WhitePaperPage() {
 
       <div className="mt-8 border-t border-border pt-5 text-xs leading-relaxed text-muted-foreground">
         <p>
-          The figures above describe the v2.4 protocol. Live supply, price and
-          fee are read from the TTI ledger in the app.
+          The figures above describe the protocol. Live supply, price and fee
+          are read from the TTI ledger in the app.
         </p>
         <p className="mt-2">
           Original archived draft:{" "}

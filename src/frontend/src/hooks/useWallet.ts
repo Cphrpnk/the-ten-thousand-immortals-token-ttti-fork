@@ -39,7 +39,7 @@ function toIcrcAccount(account: Account): IcrcAccount {
   };
 }
 
-/** Wallet tokens from the v2.4 runtime registry, described by each ledger. */
+/** Wallet tokens from the TTI runtime registry, described by each ledger. */
 export function useListTokens() {
   return useV24Tokens();
 }
@@ -73,7 +73,7 @@ export function useTokenMetadata(canisterId: Principal | undefined) {
   });
 }
 
-/** Read a token balance for an account directly from its ledger via v2.4 runtime config. */
+/** Read a token balance for an account directly from its ledger via TTI runtime config. */
 export function useWalletBalance(
   canisterId: Principal | undefined,
   account: Account | undefined,
@@ -147,7 +147,7 @@ export function usableBtcUsdE8(
   return rate.usdE8;
 }
 
-/** Stored BTC/USD rate sourced from dex-core / xrc-mock v2.4 valuation. */
+/** Stored BTC/USD rate sourced from dex-core / xrc-mock TTI valuation. */
 export function useBtcUsdRate() {
   const valuation = useV24Valuation();
   const usdE8 = valuation.data?.ratesByAsset.ckBTC ?? null;
@@ -173,7 +173,7 @@ export function useBtcUsdRate() {
   };
 }
 
-/** Stored ETH/USD rate sourced from dex-core / xrc-mock v2.4 valuation. */
+/** Stored ETH/USD rate sourced from dex-core / xrc-mock TTI valuation. */
 export function useEthUsdRate() {
   const valuation = useV24Valuation();
   const usdE8 = valuation.data?.ratesByAsset.ckETH ?? null;
@@ -204,7 +204,7 @@ export const WALLET_HISTORY_PAGE_SIZE = 25;
 
 /**
  * One page of TTI ledger transactions involving `account`, newest first,
- * from the standalone v2.4 `tti-index` canister.
+ * from the standalone TTI `tti-index` canister.
  */
 export function useTttiAccountTransactions(
   account: Account | undefined,

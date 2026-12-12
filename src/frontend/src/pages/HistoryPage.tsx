@@ -935,7 +935,7 @@ function ProtocolAuditTrailSection() {
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
             <CardTitle className="font-display text-lg">
-              v2.4 Protocol Audit Trail
+              Protocol Audit Trail
             </CardTitle>
           </div>
           <Button
