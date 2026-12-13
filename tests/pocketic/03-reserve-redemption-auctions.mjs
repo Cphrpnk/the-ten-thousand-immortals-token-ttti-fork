@@ -142,7 +142,7 @@ export async function run() {
 
       await env.approveLedger(env.ledgers.CkBtc, env.dave, env.ids.reserveCoreId, bidD + 10_000n);
       env.reserve.setIdentity(env.dave);
-      unwrapOk(
+      const daveBidId = unwrapOk(
         await env.reserve.place_sealed_bid(aid, E8S, 5_000n * E8S, ASSETS.CkBtc, bidD),
       );
 
@@ -166,6 +166,22 @@ export async function run() {
       // Dave's losing bid below reserve price must be claimable
       const daveClaim = await env.reserve.get_claimable(env.dave.getPrincipal(), ASSETS.CkBtc);
       assert.ok(daveClaim > 0n, "T-55: losing bid refundable via claimable");
+      env.reserve.setIdentity(env.dave);
+      const daveRefund = unwrapOk(
+        await env.reserve.withdraw_bid_deposit(aid, daveBidId),
+        "T-55 withdraw_bid_deposit",
+      );
+      assert.ok(daveRefund > 0n, "T-55: losing bid refund paid");
+      assert.equal(
+        await env.reserve.get_claimable(env.dave.getPrincipal(), ASSETS.CkBtc),
+        0n,
+        "T-55: claimable cleared after withdraw",
+      );
+      unwrapErr(
+        await env.reserve.withdraw_bid_deposit(aid, daveBidId),
+        "NotFound",
+        "T-55: second withdraw rejected",
+      );
       void b1;
       console.log("  [PASS] T-55 Sealed auction settlement & tie-breaking");
     }

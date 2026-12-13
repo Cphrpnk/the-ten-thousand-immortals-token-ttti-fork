@@ -313,7 +313,10 @@ pub async fn place_sealed_bid(
     Ok(bid_id)
 }
 
-/// Withdraws deposit of a losing/settled/refunded bid (credited to claimable/wallet, `§11.1`).
+/// Withdraws a bid's refundable deposit after settlement. Settlement credits
+/// losing, underfunded and failed bids to `claimable`; this claims that
+/// balance (and any excess from a winning bid). `retry_claim` is the equivalent
+/// public path for a single asset (`§11.1`, `T-55`).
 pub async fn withdraw_bid_deposit(
     caller: Principal,
     auction_id: u64,
@@ -323,44 +326,40 @@ pub async fn withdraw_bid_deposit(
     let (asset, amt, ledger, fee) = STATE.with(|s| {
         let mut st = s.borrow_mut();
         ensure_not_paused(&st)?;
-        let a = st
-            .returned_tti_auctions
-            .get_mut(&auction_id)
-            .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
-        if a.status != TtiAuctionStatus::Settled {
-            return Err(ProtocolError::WindowClosed(
-                "bids are firm until auction settles (D-23)".into(),
-            ));
-        }
-        let bid = a
-            .bids
-            .iter_mut()
-            .find(|b| b.bid_id == bid_id && b.bidder == caller)
-            .ok_or_else(|| ProtocolError::NotFound("bid not found".into()))?;
-        if bid.settled || bid.refunded {
-            // Check claimable if already moved there during settle
-            let asset = bid.deposit_asset;
-            let amt = st.claimable.remove(&(caller, asset)).unwrap_or(0);
-            if amt == 0 {
-                return Err(ProtocolError::NotFound(
-                    "bid deposit already settled/withdrawn".into(),
+        let asset = {
+            let a = st
+                .returned_tti_auctions
+                .get(&auction_id)
+                .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
+            if a.status != TtiAuctionStatus::Settled {
+                return Err(ProtocolError::WindowClosed(
+                    "bids are firm until auction settles (D-23)".into(),
                 ));
             }
-            let ledger = asset_ledger(&st, asset)?;
-            let fee = asset_fee(&st, asset);
-            return Ok::<_, ProtocolError>((asset, amt, ledger, fee));
+            let bid = a
+                .bids
+                .iter()
+                .find(|b| b.bid_id == bid_id && b.bidder == caller)
+                .ok_or_else(|| ProtocolError::NotFound("bid not found".into()))?;
+            bid.deposit_asset
+        };
+        let amt = st.claimable.remove(&(caller, asset)).unwrap_or(0);
+        if amt == 0 {
+            return Err(ProtocolError::NotFound(
+                "bid deposit already settled/withdrawn".into(),
+            ));
         }
-        bid.refunded = true;
-        let asset = bid.deposit_asset;
-        let amt = bid.deposit_amount;
         let ledger = asset_ledger(&st, asset)?;
         let fee = asset_fee(&st, asset);
-        Ok((asset, amt, ledger, fee))
+        if amt <= fee {
+            st.claimable.insert((caller, asset), amt);
+            return Err(ProtocolError::BelowThreshold(
+                "claimable below ledger transfer fee".into(),
+            ));
+        }
+        Ok::<_, ProtocolError>((asset, amt, ledger, fee))
     })?;
 
-    if amt <= fee {
-        return Ok(0u64.into());
-    }
     let send = amt - fee;
     let args = TransferArg {
         from_subaccount: None,
@@ -376,10 +375,23 @@ pub async fn withdraw_bid_deposit(
         amount: send.into(),
     };
     match icrc1_transfer_outcome(ledger, args).await {
-        CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => Ok(send.into()),
+        CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => {
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                if let Some(a) = st.returned_tti_auctions.get_mut(&auction_id) {
+                    if let Some(b) = a.bids.iter_mut().find(|b| b.bid_id == bid_id) {
+                        b.refunded = true;
+                    }
+                }
+            });
+            Ok(send.into())
+        }
         CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
             STATE.with(|s| {
-                *s.borrow_mut().claimable.entry((caller, asset)).or_insert(0) += amt;
+                *s.borrow_mut()
+                    .claimable
+                    .entry((caller, asset))
+                    .or_insert(0) += amt;
             });
             Err(ProtocolError::LedgerError(format!(
                 "bid refund transfer failed; kept claimable: {msg}"

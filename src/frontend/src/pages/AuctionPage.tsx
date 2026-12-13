@@ -133,10 +133,8 @@ function outcomeLabel(outcome: BidOutcome): string {
       return "Awaiting settlement";
     case "won":
       return "Won";
-    case "refunded":
-      return "Refunded";
-    case "refund-available":
-      return "Refund available";
+    case "not-filled":
+      return "Not filled";
   }
 }
 
@@ -144,9 +142,7 @@ function outcomeTone(outcome: BidOutcome): string {
   switch (outcome) {
     case "won":
       return "border-emerald-500/50 text-emerald-500";
-    case "refund-available":
-      return "border-warning/60 text-warning";
-    case "refunded":
+    case "not-filled":
       return "border-border text-muted-foreground";
     default:
       return "border-gold text-primary";

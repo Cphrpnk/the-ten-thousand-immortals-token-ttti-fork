@@ -97,8 +97,7 @@ export type BidOutcome =
   | "sealed"
   | "awaiting-settlement"
   | "won"
-  | "refunded"
-  | "refund-available";
+  | "not-filled";
 
 /**
  * Outcome of one bid. `settled` is set by settlement for winners; losing or
@@ -109,8 +108,7 @@ export function bidOutcome(
   auction: AuctionStatusView,
 ): BidOutcome {
   if (isAuctionSettled(auction)) {
-    if (bid.settled) return "won";
-    return bid.refunded ? "refunded" : "refund-available";
+    return bid.settled ? "won" : "not-filled";
   }
   if (isAuctionAwaitingSettlement(auction)) return "awaiting-settlement";
   return "sealed";
