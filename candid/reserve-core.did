@@ -366,6 +366,7 @@ service : (InitArgs) -> {
   governance_toggle_auto_convert : (bool) -> (Result);
   health : () -> (CanisterHealth) query;
   list_borrower_defaults : () -> (vec DefaultRecord) query;
+  list_returned_tti_auctions : (nat64) -> (vec AuctionStatusView) query;
   list_seized_is_auctions : () -> (vec SeizedIsAuction) query;
   lock_is_for_machine : (principal, nat, nat) -> (Result);
   mint_tti_pooled_path_a : (AssetKind, AssetKind, nat, ClientTxKey) -> (

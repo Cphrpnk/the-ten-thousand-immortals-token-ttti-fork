@@ -348,6 +348,9 @@ export interface ReserveCoreService {
   ) => Promise<DexResult<null>>;
   health: () => Promise<CanisterHealth>;
   list_borrower_defaults: () => Promise<Array<DefaultRecord>>;
+  list_returned_tti_auctions: (
+    limit: bigint,
+  ) => Promise<Array<AuctionStatusView>>;
   list_seized_is_auctions: () => Promise<Array<SeizedIsAuction>>;
   lock_is_for_machine: (
     user: Principal,
@@ -374,8 +377,8 @@ export interface ReserveCoreService {
   ) => Promise<DexResult<bigint>>;
   place_sealed_bid: (
     auctionId: bigint,
-    priceUsdE8s: bigint,
     qtyTtiE8s: bigint,
+    priceUsdE8s: bigint,
     depositAsset: AssetKind,
     depositAmount: bigint,
   ) => Promise<DexResult<bigint>>;
@@ -879,6 +882,11 @@ export const reserveCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     governance_toggle_auto_convert: IDL.Func([IDL.Bool], [Result], []),
     health: IDL.Func([], [CanisterHealth], ["query"]),
     list_borrower_defaults: IDL.Func([], [IDL.Vec(DefaultRecord)], ["query"]),
+    list_returned_tti_auctions: IDL.Func(
+      [IDL.Nat64],
+      [IDL.Vec(AuctionStatusView)],
+      ["query"],
+    ),
     list_seized_is_auctions: IDL.Func([], [IDL.Vec(SeizedIsAuction)], ["query"]),
     lock_is_for_machine: IDL.Func(
       [IDL.Principal, IDL.Nat, IDL.Nat],

@@ -109,6 +109,42 @@ pub fn open_returned_tti_auction() -> Result<u64, ProtocolError> {
     })
 }
 
+fn auction_status_view(
+    caller: Principal,
+    a: &ReturnedTtiAuction,
+    now_ns: u64,
+) -> AuctionStatusView {
+    let closed = a.status != TtiAuctionStatus::Open || now_ns >= a.closes_at_ns;
+    let visible_bids = if closed {
+        a.bids.clone()
+    } else {
+        // Sealed bids stay hidden until close (`§11.1`, `T-55`)
+        a.bids
+            .iter()
+            .filter(|b| b.bidder == caller)
+            .cloned()
+            .collect()
+    };
+    AuctionStatusView {
+        id: a.id,
+        lot_from_vault_e8s: a.lot_from_vault_e8s.into(),
+        lot_mint_remainder_e8s: a.lot_mint_remainder_e8s.into(),
+        total_lot_e8s: (a.lot_from_vault_e8s + a.lot_mint_remainder_e8s).into(),
+        opened_at_ns: a.opened_at_ns,
+        closes_at_ns: a.closes_at_ns,
+        status: if a.status == TtiAuctionStatus::Open && now_ns >= a.closes_at_ns {
+            TtiAuctionStatus::Closed
+        } else {
+            a.status.clone()
+        },
+        reserve_price_usd_e8s: a.reserve_price_usd_e8s.map(Nat::from),
+        bids_count: a.bids.len() as u64,
+        bids_visible: closed,
+        visible_bids,
+        settled_tti_e8s: a.settled_tti_e8s.into(),
+    }
+}
+
 pub fn get_auction_status(
     caller: Principal,
     auction_id: u64,
@@ -120,35 +156,37 @@ pub fn get_auction_status(
             .returned_tti_auctions
             .get(&auction_id)
             .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
-        let closed = a.status != TtiAuctionStatus::Open || now_ns >= a.closes_at_ns;
-        let visible_bids = if closed {
-            a.bids.clone()
-        } else {
-            // Sealed bids stay hidden until close (`§11.1`, `T-55`)
-            a.bids
-                .iter()
-                .filter(|b| b.bidder == caller)
-                .cloned()
-                .collect()
-        };
-        Ok(AuctionStatusView {
-            id: a.id,
-            lot_from_vault_e8s: a.lot_from_vault_e8s.into(),
-            lot_mint_remainder_e8s: a.lot_mint_remainder_e8s.into(),
-            total_lot_e8s: (a.lot_from_vault_e8s + a.lot_mint_remainder_e8s).into(),
-            opened_at_ns: a.opened_at_ns,
-            closes_at_ns: a.closes_at_ns,
-            status: if a.status == TtiAuctionStatus::Open && now_ns >= a.closes_at_ns {
-                TtiAuctionStatus::Closed
-            } else {
-                a.status.clone()
-            },
-            reserve_price_usd_e8s: a.reserve_price_usd_e8s.map(Nat::from),
-            bids_count: a.bids.len() as u64,
-            bids_visible: closed,
-            visible_bids,
-            settled_tti_e8s: a.settled_tti_e8s.into(),
-        })
+        Ok(auction_status_view(caller, a, now_ns))
+    })
+}
+
+/// Lists recent returned-TTI auctions, newest first. The active auction is
+/// always included first so a client can discover an open lot without an id.
+/// Bids remain caller-sealed while an auction is open (`§11.1`, `T-55`).
+pub fn list_auctions(caller: Principal, limit: u64) -> Vec<AuctionStatusView> {
+    if limit == 0 {
+        return Vec::new();
+    }
+    let cap = usize::try_from(limit.min(20)).unwrap_or(20);
+    let now_ns = ic_cdk::api::time();
+    STATE.with(|s| {
+        let st = s.borrow();
+        let mut ids: Vec<u64> = Vec::with_capacity(cap);
+        if let Some(active) = st.active_tti_auction_id {
+            ids.push(active);
+        }
+        for id in st.returned_tti_auctions.keys().rev() {
+            if ids.len() >= cap {
+                break;
+            }
+            if !ids.contains(id) {
+                ids.push(*id);
+            }
+        }
+        ids.iter()
+            .filter_map(|id| st.returned_tti_auctions.get(id))
+            .map(|a| auction_status_view(caller, a, now_ns))
+            .collect()
     })
 }
 
@@ -275,7 +313,10 @@ pub async fn place_sealed_bid(
     Ok(bid_id)
 }
 
-/// Withdraws deposit of a losing/settled/refunded bid (credited to claimable/wallet, `§11.1`).
+/// Withdraws a bid's refundable deposit after settlement. Settlement credits
+/// losing, underfunded and failed bids to `claimable`; this claims that
+/// balance (and any excess from a winning bid). `retry_claim` is the equivalent
+/// public path for a single asset (`§11.1`, `T-55`).
 pub async fn withdraw_bid_deposit(
     caller: Principal,
     auction_id: u64,
@@ -285,44 +326,40 @@ pub async fn withdraw_bid_deposit(
     let (asset, amt, ledger, fee) = STATE.with(|s| {
         let mut st = s.borrow_mut();
         ensure_not_paused(&st)?;
-        let a = st
-            .returned_tti_auctions
-            .get_mut(&auction_id)
-            .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
-        if a.status != TtiAuctionStatus::Settled {
-            return Err(ProtocolError::WindowClosed(
-                "bids are firm until auction settles (D-23)".into(),
-            ));
-        }
-        let bid = a
-            .bids
-            .iter_mut()
-            .find(|b| b.bid_id == bid_id && b.bidder == caller)
-            .ok_or_else(|| ProtocolError::NotFound("bid not found".into()))?;
-        if bid.settled || bid.refunded {
-            // Check claimable if already moved there during settle
-            let asset = bid.deposit_asset;
-            let amt = st.claimable.remove(&(caller, asset)).unwrap_or(0);
-            if amt == 0 {
-                return Err(ProtocolError::NotFound(
-                    "bid deposit already settled/withdrawn".into(),
+        let asset = {
+            let a = st
+                .returned_tti_auctions
+                .get(&auction_id)
+                .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
+            if a.status != TtiAuctionStatus::Settled {
+                return Err(ProtocolError::WindowClosed(
+                    "bids are firm until auction settles (D-23)".into(),
                 ));
             }
-            let ledger = asset_ledger(&st, asset)?;
-            let fee = asset_fee(&st, asset);
-            return Ok::<_, ProtocolError>((asset, amt, ledger, fee));
+            let bid = a
+                .bids
+                .iter()
+                .find(|b| b.bid_id == bid_id && b.bidder == caller)
+                .ok_or_else(|| ProtocolError::NotFound("bid not found".into()))?;
+            bid.deposit_asset
+        };
+        let amt = st.claimable.remove(&(caller, asset)).unwrap_or(0);
+        if amt == 0 {
+            return Err(ProtocolError::NotFound(
+                "bid deposit already settled/withdrawn".into(),
+            ));
         }
-        bid.refunded = true;
-        let asset = bid.deposit_asset;
-        let amt = bid.deposit_amount;
         let ledger = asset_ledger(&st, asset)?;
         let fee = asset_fee(&st, asset);
-        Ok((asset, amt, ledger, fee))
+        if amt <= fee {
+            st.claimable.insert((caller, asset), amt);
+            return Err(ProtocolError::BelowThreshold(
+                "claimable below ledger transfer fee".into(),
+            ));
+        }
+        Ok::<_, ProtocolError>((asset, amt, ledger, fee))
     })?;
 
-    if amt <= fee {
-        return Ok(0u64.into());
-    }
     let send = amt - fee;
     let args = TransferArg {
         from_subaccount: None,
@@ -338,10 +375,23 @@ pub async fn withdraw_bid_deposit(
         amount: send.into(),
     };
     match icrc1_transfer_outcome(ledger, args).await {
-        CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => Ok(send.into()),
+        CallOutcome::Ok(_) | CallOutcome::Duplicate(_) => {
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                if let Some(a) = st.returned_tti_auctions.get_mut(&auction_id) {
+                    if let Some(b) = a.bids.iter_mut().find(|b| b.bid_id == bid_id) {
+                        b.refunded = true;
+                    }
+                }
+            });
+            Ok(send.into())
+        }
         CallOutcome::Rejected(msg) | CallOutcome::Unknown(msg) => {
             STATE.with(|s| {
-                *s.borrow_mut().claimable.entry((caller, asset)).or_insert(0) += amt;
+                *s.borrow_mut()
+                    .claimable
+                    .entry((caller, asset))
+                    .or_insert(0) += amt;
             });
             Err(ProtocolError::LedgerError(format!(
                 "bid refund transfer failed; kept claimable: {msg}"
