@@ -184,3 +184,14 @@ extended testing. They can be topped up from the `icdev` legacy wallet with
 - The first **Mint TTI** click no longer redirects to the white paper; it goes straight to setup or `/buy`.
 - Internal identifiers (`TTTI_SYMBOL`, `TTTI_DECIMALS`, legacy block decoding and the mock backend fixtures) keep their names so ledger history and tests stay intact.
 - Some pre-v2.4 economic copy on the marketing pages still describes the old single-path/locked-share model. The `/buy` page already quotes the v2.4 dual-path rules; the remaining copy needs a dedicated content pass.
+
+
+## Repository alignment and deployment status (2026-12-10)
+
+- Local `main`, `origin/main`, `v24-base` and `deployed-tree` now carry identical trees. Landing PR #59 (`v24-base` → `main`) is merged (merge commit `1f4ecac`); slice PRs #52–#57 and reconcile PR #58 are merged into `v24-base`.
+- Implemented in code but **not yet deployed**: homepage token-card/presale migration (#1, #2), auction Phase 1 page (#4), oracle refresh guard (#6, partial), Phase-4 gating (#13). Deploying them requires a frontend sync, plus a `dex-core` upgrade for the satellite-create guard.
+- XRC recovery (used 2026-12-09): call `dex-core.refresh_xrc_now()` and `reserve-core.refresh_valuation()`, then re-read the quote. If timers are starved of cycles, top up from the `icdev` legacy wallet:
+  `dfx canister deposit-cycles 1000000000000 <canister-id> --network ic --identity icdev`
+  (1 TC each was deposited to `dex-core` and `reserve-core` on 2026-12-09.)
+- Faucet remains manual only: 1,000 test ICP per principal every 30 minutes (`TEST_ICP_FAUCET_AMOUNT = 100_000_000_000` base units).
+- Path B remains untestable with only test ICP; the test ckUSDC/ckUSDT ledger work (#7/#8) is deferred and closed as not planned for now.

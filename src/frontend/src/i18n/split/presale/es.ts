@@ -23,7 +23,7 @@ const es: typeof en = {
     percent: string,
   ) => `Suministro total: ${total} / ${max} ${symbol} (${percent}%)`,
   disclosuresTitle: "Declaraciones del creador",
-  disclosure1: `${mintRule.all} El depósito de una solicitud de par rechazada, en cualquier token (TTI incluido), pasa a la liquidez permanente reservada. Las tenencias del creador están declaradas y son públicas: los importes que se mantienen para el creador, por token, figuran en la página Pools. El creador no defiende ningún precio ni opera para generar volumen. Cualquier persona, incluido el creador, puede aportar liquidez a su discreción y retirarla según las reglas de bloqueo. Confíe únicamente en lo que pueda verificar.`,
+  disclosure1: `${mintRule.all} El depósito de una solicitud de par rechazada, en cualquier token (TTI incluido), pasa a la liquidez permanente reservada. Las tenencias del creador están declaradas y son públicas: los importes que se mantienen para el creador, por token, figuran en la página Pools. El creador no defiende ningún precio ni opera para generar volumen. Cualquier persona, incluido el creador, puede aportar liquidez a su discreción y retirarla según las reglas del pool. Confíe únicamente en lo que pueda verificar.`,
   disclosure2:
     "TTI y THAT tienen el mismo creador. TTI no tiene ningún vínculo con THAT: no puede intercambiarse por THAT, ni usarse dentro de THAT, ni convertirse en ninguna otra cosa.",
 };

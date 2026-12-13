@@ -86,16 +86,16 @@ export const MINT_REVENUE_TEXT = defineDict({
   fr: {
     feeHeading: "Frais de mint",
     priceRule:
-      "Coût du mint : (10 000 USD + la liquidité apportée) × q ÷ 0,99 pour q TTI.",
+      "Coût du mint : 10 000 USD de principal de réserve par TTI, plus la liquidité appariée et une commission créateur de 1 %.",
     ownerShare:
-      "1 % du montant payé va au créateur, après la réserve de cycles, dans le jeton payé (les mints en BTC, en ckBTC).",
+      "Le créateur reçoit 1 % de la base de 20 000 USD × q, payés dans l'actif de réserve.",
     ownerAccumulates:
-      "Les frais du ledger du jeton payé sont déduits de cette part ; chaque envoi est enregistré avec son statut.",
+      "Les frais du ledger de l'actif de réserve sont déduits de cette part ; chaque envoi est enregistré avec son statut.",
     feeShare:
-      "Le 1 % est prélevé sur le montant payé. Il complète d'abord la réserve de cycles ; le reste est envoyé au créateur, dans le jeton payé.",
-    noTttiCreated: "Aucun TTI n'est créé pour les pools.",
+      "La commission du créateur s'ajoute au principal de réserve et ne le réduit pas.",
+    noTttiCreated: "Aucun TTI supplémentaire n'est créé pour les pools.",
     cyclesRule:
-      "Quand le canister détient moins de 20 T cycles, de l'ICP de la réserve est converti en cycles. La réserve est maintenue à 2 ICP.",
+      "La réserve maintient sa propre réserve de cycles ; cela ne change ni le coût du mint ni la commission du créateur.",
     routerFeeRule:
       "Les frais de routeur de 0,1 % suivent la répartition des frais d'échange : 70 % aux fournisseurs de liquidité ; la part de 30 % du protocole va pour deux tiers au créateur et pour un tiers à la liquidité permanente. Quand le pool natif n'a aucun fournisseur de liquidité, les 70 % vont aux fournisseurs de liquidité du pool TTI le moins liquide.",
     swapFeeSplit:
@@ -150,16 +150,16 @@ export const MINT_REVENUE_TEXT = defineDict({
   es: {
     feeHeading: "Comisión de mint",
     priceRule:
-      "Coste del mint: (10 000 USD + la liquidez aportada) × q ÷ 0,99 por q TTI.",
+      "Coste de acuñación: 10.000 USD de principal de reserva por TTI, más la liquidez emparejada y una comisión del creador del 1 %.",
     ownerShare:
-      "El 1 % del importe pagado va al creador, después de la reserva de ciclos, en el token pagado (los mints en BTC, en ckBTC).",
+      "El creador recibe el 1 % de la base de 20.000 USD × q, pagado en el activo de reserva.",
     ownerAccumulates:
-      "La comisión del ledger del token pagado se descuenta de esta parte; cada envío se registra con su estado.",
+      "La comisión del ledger del activo de reserva se deduce de esa parte; cada envío se registra con su estado.",
     feeShare:
-      "El 1 % se toma del importe pagado. Completa primero la reserva de ciclos; el resto se envía al creador, en el token pagado.",
-    noTttiCreated: "No se crea ningún TTI para los pools.",
+      "La comisión del creador se cobra además del principal de reserva y no lo reduce.",
+    noTttiCreated: "No se crea ningún TTI adicional para los pools.",
     cyclesRule:
-      "Cuando el canister tiene menos de 20 T cycles, ICP de la reserva se convierte en cycles. La reserva se mantiene en 2 ICP.",
+      "La reserva mantiene su propia reserva de ciclos; esto no cambia el coste de acuñación ni la comisión del creador.",
     routerFeeRule:
       "La comisión del enrutador del 0,1 % sigue el reparto de las comisiones de intercambio: 70 % para los proveedores de liquidez; la parte del 30 % del protocolo va en dos tercios al creador y en un tercio a la liquidez permanente. Cuando el pool nativo no tiene ningún proveedor de liquidez, el 70 % va a los proveedores de liquidez del pool TTI con menos liquidez.",
     swapFeeSplit:
@@ -214,16 +214,13 @@ export const MINT_REVENUE_TEXT = defineDict({
   "zh-Hans": {
     feeHeading: "铸造费用",
     priceRule:
-      "铸造成本：铸造 q 个 TTI 为（10,000 USD + 所投入的流动性）× q ÷ 0.99。",
-    ownerShare:
-      "所付金额的 1% 归创建者，在 cycles 储备之后，以所支付的代币计（以 BTC 铸造时为 ckBTC）。",
+      "铸造成本：每枚 TTI 10,000 USD 储备本金，加上配对流动性和 1% 创建者费用。",
+    ownerShare: "创建者获得 20,000 USD × q 基数的 1%，以储备资产支付。",
     ownerAccumulates:
-      "所支付代币的账本手续费从该部分中扣除；每次发送均连同其状态一并记录。",
-    feeShare:
-      "1% 从所付金额中扣取。它首先补充 cycles 储备；其余部分以所支付的代币发送给创建者。",
-    noTttiCreated: "不会为资金池创建任何 TTI。",
-    cyclesRule:
-      "当 canister 持有的 cycles 少于 20 T 时，储备中的 ICP 会转换为 cycles。储备保持在 2 ICP。",
+      "从该份额中扣除储备资产的账本手续费；每笔发送都记录其状态。",
+    feeShare: "创建者费用在储备本金之外收取，不会减少本金。",
+    noTttiCreated: "不为池额外创建 TTI。",
+    cyclesRule: "储备维持自身的周期储备；这不会改变铸造成本或创建者费用。",
     routerFeeRule:
       "0.1% 的路由费用遵循兑换费用的分配：70% 归流动性提供者；协议的 30% 份额中，三分之二归创建者，三分之一归永久流动性。原生池没有流动性提供者时，70% 归流动性最低的 TTI 池的流动性提供者。",
     swapFeeSplit:
@@ -277,16 +274,16 @@ export const MINT_REVENUE_TEXT = defineDict({
   "pt-BR": {
     feeHeading: "Taxa de mint",
     priceRule:
-      "Custo do mint: (10.000 USD + a liquidez aportada) × q ÷ 0,99 por q TTI.",
+      "Custo da cunhagem: 10.000 USD de principal da reserva por TTI, mais a liquidez pareada e uma taxa do criador de 1%.",
     ownerShare:
-      "1 % do valor pago vai para o criador, após a reserva de ciclos, no token pago (mints em BTC, em ckBTC).",
+      "O criador recebe 1% da base de 20.000 USD × q, pago no ativo da reserva.",
     ownerAccumulates:
-      "A taxa do ledger do token pago é deduzida dessa parte; cada envio é registrado com o seu status.",
+      "A taxa do ledger do ativo da reserva é deduzida dessa parte; cada envio é registrado com seu status.",
     feeShare:
-      "O 1 % é retirado do valor pago. Ele completa primeiro a reserva de ciclos; o restante é enviado ao criador, no token pago.",
-    noTttiCreated: "Nenhum TTI é criado para os pools.",
+      "A taxa do criador é cobrada além do principal da reserva e não o reduz.",
+    noTttiCreated: "Nenhum TTI adicional é criado para os pools.",
     cyclesRule:
-      "Quando o canister tem menos de 20 T cycles, ICP da reserva é convertido em cycles. A reserva é mantida em 2 ICP.",
+      "A reserva mantém sua própria reserva de ciclos; isso não altera o custo da cunhagem nem a taxa do criador.",
     routerFeeRule:
       "A taxa do roteador de 0,1 % segue a divisão das taxas de troca: 70 % para os provedores de liquidez; a parte de 30 % do protocolo vai, em dois terços, para o criador e, em um terço, para a liquidez permanente. Quando o pool nativo não tem nenhum provedor de liquidez, os 70 % vão para os provedores de liquidez do pool TTI com menor liquidez.",
     swapFeeSplit:
@@ -340,16 +337,16 @@ export const MINT_REVENUE_TEXT = defineDict({
   },
   ko: {
     feeHeading: "민트 수수료",
-    priceRule: "민트 비용: q TTI당 (10,000 USD + 제공한 유동성) × q ÷ 0.99.",
-    ownerShare:
-      "지불 금액의 1%는 사이클 준비금을 제외하고 지불한 토큰으로 창작자에게 돌아갑니다(BTC 민트는 ckBTC로).",
+    priceRule:
+      "발행 비용: TTI당 준비금 원금 10,000 USD에 대응 유동성과 창작자 수수료 1%를 더한 금액입니다.",
+    ownerShare: "창작자는 20,000 USD × q 기준의 1%를 준비금 자산으로 받습니다.",
     ownerAccumulates:
-      "지불한 토큰의 원장 수수료는 이 몫에서 차감되며, 모든 전송은 상태와 함께 기록됩니다.",
+      "준비금 자산의 원장 수수료가 해당 몫에서 차감됩니다. 모든 송금은 상태와 함께 기록됩니다.",
     feeShare:
-      "1%는 지불 금액에서 차감됩니다. 먼저 사이클 준비금을 채우고, 나머지는 지불한 토큰으로 창작자에게 전송됩니다.",
-    noTttiCreated: "풀을 위해 TTI가 생성되지 않습니다.",
+      "창작자 수수료는 준비금 원금 위에 부과되며 원금을 줄이지 않습니다.",
+    noTttiCreated: "풀을 위해 추가 TTI는 발행되지 않습니다.",
     cyclesRule:
-      "canister가 보유한 cycles가 20 T 미만이면 준비금의 ICP가 cycles로 전환됩니다. 준비금은 2 ICP로 유지됩니다.",
+      "준비금은 자체 사이클 준비금을 유지합니다. 이는 발행 비용이나 창작자 수수료를 바꾸지 않습니다.",
     routerFeeRule:
       "0.1%의 라우터 수수료는 스왑 수수료 배분을 따릅니다. 70%는 유동성 공급자에게 갑니다. 프로토콜 몫인 30% 중 3분의 2는 창작자에게, 3분의 1은 영구 유동성에 배정됩니다. 네이티브 풀에 유동성 공급자가 없으면 70%는 유동성이 가장 낮은 TTI 풀의 유동성 공급자에게 갑니다.",
     swapFeeSplit:
@@ -404,16 +401,14 @@ export const MINT_REVENUE_TEXT = defineDict({
   "pa-Guru": {
     feeHeading: "ਮਿੰਟ ਫੀਸ",
     priceRule:
-      "ਮਿੰਟ ਦੀ ਲਾਗਤ: q TTI ਲਈ (10,000 USD + ਦਿੱਤੀ ਲਿਕਵਿਡਿਟੀ) × q ÷ 0.99।",
-    ownerShare:
-      "ਅਦਾ ਕੀਤੀ ਰਕਮ ਦਾ 1% ਸਾਈਕਲ ਰਿਜ਼ਰਵ ਤੋਂ ਬਾਅਦ, ਭੁਗਤਾਨ ਕੀਤੇ ਟੋਕਨ ਵਿੱਚ ਨਿਰਮਾਤਾ ਨੂੰ ਜਾਂਦਾ ਹੈ (BTC ਮਿੰਟ ckBTC ਵਿੱਚ)।",
+      "ਮਿੰਟ ਲਾਗਤ: ਪ੍ਰਤੀ TTI $10,000 ਰਿਜ਼ਰਵ ਪ੍ਰਿੰਸੀਪਲ, ਨਾਲ ਜੋੜੀ ਤਰਲਤਾ ਅਤੇ 1% ਸਿਰਜਣਹਾਰ ਫੀਸ।",
+    ownerShare: "ਸਿਰਜਣਹਾਰ ਨੂੰ $20,000 × q ਆਧਾਰ ਦਾ 1% ਰਿਜ਼ਰਵ ਸੰਪਤੀ ਵਿੱਚ ਮਿਲਦਾ ਹੈ।",
     ownerAccumulates:
-      "ਭੁਗਤਾਨ ਕੀਤੇ ਟੋਕਨ ਦੀ ਲੈਜਰ ਫੀਸ ਇਸ ਹਿੱਸੇ ਵਿੱਚੋਂ ਕੱਟੀ ਜਾਂਦੀ ਹੈ; ਹਰ ਭੇਜਣਾ ਆਪਣੀ ਸਥਿਤੀ ਸਮੇਤ ਦਰਜ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
-    feeShare:
-      "1% ਅਦਾ ਕੀਤੀ ਰਕਮ ਵਿੱਚੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ। ਇਹ ਪਹਿਲਾਂ ਸਾਈਕਲ ਰਿਜ਼ਰਵ ਨੂੰ ਪੂਰਾ ਕਰਦਾ ਹੈ; ਬਾਕੀ ਭੁਗਤਾਨ ਕੀਤੇ ਟੋਕਨ ਵਿੱਚ ਨਿਰਮਾਤਾ ਨੂੰ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।",
-    noTttiCreated: "ਪੂਲਾਂ ਲਈ ਕੋਈ TTI ਨਹੀਂ ਬਣਾਇਆ ਜਾਂਦਾ।",
+      "ਰਿਜ਼ਰਵ ਸੰਪਤੀ ਦੀ ਲੈਜਰ ਫੀਸ ਉਸ ਹਿੱਸੇ ਵਿੱਚੋਂ ਕੱਟੀ ਜਾਂਦੀ ਹੈ; ਹਰ ਭੇਜਣਾ ਇਸਦੀ ਸਥਿਤੀ ਨਾਲ ਦਰਜ ਹੁੰਦਾ ਹੈ।",
+    feeShare: "ਸਿਰਜਣਹਾਰ ਫੀਸ ਰਿਜ਼ਰਵ ਪ੍ਰਿੰਸੀਪਲ ਉੱਤੇ ਲਈ ਜਾਂਦੀ ਹੈ ਅਤੇ ਇਸਨੂੰ ਘਟਾਉਂਦੀ ਨਹੀਂ।",
+    noTttiCreated: "ਪੂਲਾਂ ਲਈ ਕੋਈ ਵਾਧੂ TTI ਨਹੀਂ ਬਣਾਇਆ ਜਾਂਦਾ।",
     cyclesRule:
-      "ਜਦੋਂ canister ਕੋਲ 20 T cycles ਤੋਂ ਘੱਟ ਹੁੰਦੇ ਹਨ, ਰਿਜ਼ਰਵ ਦਾ ICP cycles ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ। ਰਿਜ਼ਰਵ 2 ICP 'ਤੇ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ।",
+      "ਰਿਜ਼ਰਵ ਆਪਣਾ ਸਾਈਕਲ ਰਿਜ਼ਰਵ ਭਰਦਾ ਰੱਖਦਾ ਹੈ; ਇਸ ਨਾਲ ਮਿੰਟ ਲਾਗਤ ਜਾਂ ਸਿਰਜਣਹਾਰ ਫੀਸ ਨਹੀਂ ਬਦਲਦੀ।",
     routerFeeRule:
       "0.1% ਰਾਊਟਰ ਫੀਸ ਸਵੈਪ ਫੀਸਾਂ ਦੀ ਵੰਡ ਦੀ ਪਾਲਣਾ ਕਰਦੀ ਹੈ: 70% ਲਿਕਵਿਡਿਟੀ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ; ਪ੍ਰੋਟੋਕੋਲ ਦੇ 30% ਹਿੱਸੇ ਦਾ ਦੋ ਤਿਹਾਈ ਨਿਰਮਾਤਾ ਨੂੰ ਅਤੇ ਇੱਕ ਤਿਹਾਈ ਸਥਾਈ ਲਿਕਵਿਡਿਟੀ ਨੂੰ ਜਾਂਦਾ ਹੈ। ਜਦੋਂ ਨੇਟਿਵ ਪੂਲ ਵਿੱਚ ਕੋਈ ਲਿਕਵਿਡਿਟੀ ਪ੍ਰਦਾਤਾ ਨਹੀਂ ਹੁੰਦਾ, 70% ਸਭ ਤੋਂ ਘੱਟ ਲਿਕਵਿਡਿਟੀ ਵਾਲੇ TTI ਪੂਲ ਦੇ ਲਿਕਵਿਡਿਟੀ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਜਾਂਦਾ ਹੈ।",
     swapFeeSplit:

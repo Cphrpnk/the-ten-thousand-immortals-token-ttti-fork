@@ -17,7 +17,7 @@ const fr: typeof en = {
   poolText1:
     "Pour vendre une seule voiture, il suffit de passer une petite annonce. Mais pour tenir une concession où chacun peut entrer et échanger instantanément, il faut à la fois du stock et de l'argent dans la caisse. C'est ce qu'est le pool de liquidité TTI : un marché commun qui détient à la fois des TTI et des jetons de paiement (comme ckUSDC ou ckBTC).",
   poolText2:
-    "Comme le pool a besoin des deux côtés pour fonctionner, le contrat exige « skin in the game » (un engagement personnel). À chaque mint, une part obligatoire de vos TTI nouvellement mintés et de leur contrepartie en dollars est verrouillée dans le pool à votre nom (pour 3 mois au plus) afin que le marché ait toujours de la profondeur. Pour le reste de vos jetons, le choix vous appartient : fournir davantage de liquidité pour percevoir des frais, ou les garder de côté dans votre portefeuille.",
+    "Le chemin A ajoute vos TTI nouvellement mintés et leur contrepartie en dollars au pool TTI/actif en votre nom, sans verrouillage. Le chemin B envoie les TTI dans votre portefeuille et met en pool une paire non-TTI distincte. Vous pouvez retirer la position poolée selon les règles du pool.",
   factsTitle: "Les faits",
   factMaxSupply: "Offre maximale : 10,000 TTI",
   factDecimals: "8 décimales",

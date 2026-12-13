@@ -12,7 +12,7 @@ import {
 } from "../../lib/chainAudit";
 import { shortHex } from "../../lib/icrc3Blocks";
 import { formatInteger } from "../../lib/token";
-import { getV24Agent, resolveLedgerId } from "../../lib/v24";
+import { type V24AssetKey, getV24Agent, resolveLedgerId } from "../../lib/v24";
 import { Button } from "../ui/button";
 import {
   Card,
@@ -66,13 +66,13 @@ function failureText(
 }
 
 /**
- * Public, no sign-in: verifies a v2.4 ICRC-3 chain (TTI or IS) in the browser:
+ * Public, no sign-in: verifies an ICRC-3 chain (TTI, IS or a Core asset) in the browser:
  * every block hash, every phash link, and the BLS network signature on the tip.
  */
 export function ChainAuditPanel({
   ledgerKey = "TTI",
 }: {
-  ledgerKey?: "TTI" | "IS";
+  ledgerKey?: V24AssetKey;
 }) {
   const t = useDict(CHAIN_AUDIT_TEXT);
   const { lang } = useLanguage();

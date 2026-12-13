@@ -7,10 +7,10 @@ const ptBR: typeof en = {
   walletText: "Abra sua carteira.",
   icpTitle: "Pague",
   icpText:
-    "Pague em ICP, ckBTC, ckETH, ckUSDC ou ckUSDT, ou por um depósito de BTC ou Ethereum, a partir de 1 USD.",
+    "Pague com ICP, ckBTC, ckETH, ckUSDC ou ckUSDT, a partir de 0,0001 TTI.",
   buyTitle: "Cunhe TTI",
   buyText:
-    "Um botão: 10.000 USD por TTI vão para a reserva, uma parte vai para o mercado, e seus TTI chegam.",
+    "O caminho A coloca os TTI no pool e entrega IS a você. O caminho B envia os TTI para sua carteira e coloca um par não-TTI separado no pool.",
 };
 
 export default ptBR;

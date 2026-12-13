@@ -88,9 +88,9 @@ import {
   toHex,
 } from "../lib/icrc3Blocks";
 import { formatInteger, formatUnits } from "../lib/token";
-import { V24_ASSETS, resolveLedgerId } from "../lib/v24";
+import { type V24AssetKey, V24_ASSETS, resolveLedgerId } from "../lib/v24";
 
-type LedgerKey = "TTI" | "IS";
+type LedgerKey = V24AssetKey;
 
 /** Blocks shown per page (always below the 100-block per-call cap). */
 const PAGE_SIZE = 50n;
@@ -1052,7 +1052,11 @@ export function HistoryPage() {
   const [highlightId, setHighlightId] = useState<bigint | null>(null);
 
   const handleSelectLedger = (nextKey: string) => {
-    const key = nextKey === "IS" ? "IS" : "TTI";
+    const key = (
+      ["TTI", "IS", "ICP", "ckBTC", "ckUSDC", "ckUSDT", "ckETH"] as const
+    ).includes(nextKey as V24AssetKey)
+      ? (nextKey as V24AssetKey)
+      : "TTI";
     setLedgerKey(key);
     setRequestedPage(0);
     setFocusId(null);
@@ -1239,9 +1243,14 @@ export function HistoryPage() {
 
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <Tabs value={ledgerKey} onValueChange={handleSelectLedger}>
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               <TabsTrigger value="TTI">TTI Ledger (ICRC-3)</TabsTrigger>
               <TabsTrigger value="IS">IS Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="ICP">ICP Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="ckBTC">ckBTC Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="ckUSDC">ckUSDC Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="ckUSDT">ckUSDT Ledger (ICRC-3)</TabsTrigger>
+              <TabsTrigger value="ckETH">ckETH Ledger (ICRC-3)</TabsTrigger>
             </TabsList>
           </Tabs>
 

@@ -7,10 +7,10 @@ const paGuru: typeof en = {
   walletText: "ਆਪਣਾ ਵਾਲਿਟ ਖੋਲ੍ਹੋ।",
   icpTitle: "ਭੁਗਤਾਨ ਕਰੋ",
   icpText:
-    "ICP, ckBTC, ckETH, ckUSDC ਜਾਂ ckUSDT ਵਿੱਚ, ਜਾਂ BTC ਜਾਂ Ethereum ਜਮ੍ਹਾਂ ਰਾਹੀਂ, 1 USD ਤੋਂ ਭੁਗਤਾਨ ਕਰੋ।",
+    "ICP, ckBTC, ckETH, ckUSDC ਜਾਂ ckUSDT ਵਿੱਚ ਭੁਗਤਾਨ ਕਰੋ, ਘੱਟੋ-ਘੱਟ 0.0001 TTI।",
   buyTitle: "TTI ਮਿੰਟ ਕਰੋ",
   buyText:
-    "ਇੱਕ ਬਟਨ: ਪ੍ਰਤੀ TTI 10,000 USD ਰਿਜ਼ਰਵ ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਇੱਕ ਹਿੱਸਾ ਬਾਜ਼ਾਰ ਵਿੱਚ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ TTI ਪਹੁੰਚ ਜਾਂਦੇ ਹਨ।",
+    "ਰਾਹ A TTI ਨੂੰ ਪੂਲ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ ਅਤੇ ਤੁਹਾਨੂੰ IS ਦਿੰਦਾ ਹੈ। ਰਾਹ B TTI ਤੁਹਾਡੇ ਵਾਲਿਟ ਵਿੱਚ ਭੇਜਦਾ ਹੈ ਅਤੇ ਵੱਖਰਾ ਗੈਰ-TTI ਜੋੜਾ ਪੂਲ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ।",
 };
 
 export default paGuru;

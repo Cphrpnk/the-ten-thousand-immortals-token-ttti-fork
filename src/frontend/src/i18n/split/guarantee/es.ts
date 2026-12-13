@@ -11,13 +11,13 @@ const es: typeof en = {
   ruleAnyHolder:
     "La reserva de garantía es común a todos los titulares. Cualquier titular puede ceder TTI contra la garantía, incluido quien nunca hizo mint.",
   ruleMintLock:
-    "En un mint, una parte variable m de los TTI se aporta al pool y se bloquea a nombre de quien hace el mint. El relevo la libera como máximo a los 3 meses.",
+    "No hay bloqueo de liquidez. La ruta A pone en pool los TTI acuñados con el activo emparejado; la ruta B envía los TTI a la billetera del emisor.",
   ruleMintChoice:
-    "Antes de pagar, quien hace el mint elige aportar el resto (1 − m) al pool (opción A) o conservarlo en el wallet (opción B).",
+    "La ruta A da al emisor IS por la posición en pool. La ruta B pone en pool un par no-TTI separado y da IS por ese par.",
   ruleMintReserve:
     "La reserva de garantía recibe 10 000 USD por cada TTI del que se hace mint, sea cual sea la opción. Se calcula en USD y se mantiene en el token pagado (ICP, ckBTC, ckETH, ckUSDC o ckUSDT), sin conversión.",
   redeemHeldNote:
-    "Cualquier TTI en posesión puede cederse contra la garantía por hasta 10 000 USD de la reserva de garantía, incluido el TTI conservado en el wallet con la opción B.",
+    "Todo TTI mantenido puede cederse contra la garantía por hasta 10.000 USD desde la reserva de garantía, incluido el TTI mantenido en la billetera.",
   signInPrompt: "Inicia sesión para ceder TTI contra la garantía.",
   loadError: "No se pudieron cargar tus cesiones.",
   retryButton: "Reintentar",

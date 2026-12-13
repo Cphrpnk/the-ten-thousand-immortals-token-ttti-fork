@@ -6,11 +6,10 @@ const zhHans: typeof en = {
   walletTitle: "您的钱包",
   walletText: "打开您的钱包。",
   icpTitle: "支付",
-  icpText:
-    "以 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 支付，或通过 BTC 或 Ethereum 存款支付，1 USD 起。",
+  icpText: "使用 ICP、ckBTC、ckETH、ckUSDC 或 ckUSDT 支付，最低 0.0001 TTI。",
   buyTitle: "铸造 TTI",
   buyText:
-    "一个按钮：每个 TTI 的 10,000 USD 进入储备，一部分进入市场，您的 TTI 随即到账。",
+    "路径 A 将 TTI 放入池中并向您发放 IS。路径 B 将 TTI 发送到您的钱包，并将一个单独的非 TTI 交易对放入池中。",
 };
 
 export default zhHans;

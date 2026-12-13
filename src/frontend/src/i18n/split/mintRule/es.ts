@@ -1,13 +1,13 @@
 import type en from "./en";
 
 const share =
-  "En cada mint, una parte bloqueada m de los TTI acuñados se aporta al pool junto con sus dólares de contrapartida y se bloquea a nombre del minter. m se calcula en el momento del pago a partir de la relación entre el valor de los pools y la capitalización, entre 0 % y 50 %, y se registra con la posición. El relevo libera este bloqueo como máximo a los 3 meses.";
+  "Cada acuñación se valora con 10.000 USD de principal de reserva más la liquidez emparejada, con una comisión del creador del 1 %. No hay bloqueo de liquidez.";
 const remainder =
-  "El resto (1 − m) lo elige el minter antes de pagar. Opción A: también se aporta al pool, sin bloqueo; la posición puede retirarse en cualquier momento o bloquearse voluntariamente de 3 meses a 5 años. Opción B: el minter conserva esos TTI en su wallet y no paga la liquidez correspondiente.";
+  "La ruta A pone en pool los TTI acuñados con el activo emparejado y le da IS. La ruta B envía los TTI a su billetera y pone en pool un par no-TTI separado.";
 const payment =
-  "El pago es (10 000 USD + la liquidez aportada por TTI) × q ÷ 0,99, donde la liquidez aportada por TTI es 10 000 USD en la opción A y m × 10 000 USD en la opción B. 10 000 USD × q van siempre a la reserva de garantía; el 1 % del importe pagado va al creador, después de la reserva de ciclos. El TTI nunca entra en un pool sin sus dólares de contrapartida. En la liquidación de una subasta se aplica la misma regla, con el precio B del ganador en lugar de 10 000 USD para la parte de la posición.";
+  "La reserva siempre recibe exactamente 10.000 USD × q. El creador recibe el 1 % de la base de 20.000 USD × q. El resto es la liquidez que usted aporta, que permanece en su posición.";
 const redemption =
-  "Cesión contra la garantía con cargo a la reserva de garantía: 1 TTI se cede contra la garantía por 10 000 USD como máximo. Sin comisión del protocolo; las comisiones del ledger se descuentan del importe pagado. Por x TTI cedidos al contrato, el pago es el menor entre 10 000 USD × x y (la reserva ÷ el TTI en circulación fuera del contrato) × x, pagado a prorrata de la composición de la reserva, en ICP, ckBTC, ckETH, ckUSDC y ckUSDT.";
+  "TTI puede cederse contra la reserva de garantía por el menor de 10.000 USD por TTI y su parte de la reserva.";
 
 const es: typeof en = {
   share,

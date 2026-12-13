@@ -1,13 +1,13 @@
 import type en from "./en";
 
 const share =
-  "À chaque mint, une part verrouillée m des TTI frappés est poolée avec ses dollars de contrepartie et verrouillée au nom du minteur. m est calculée au moment du paiement à partir du ratio entre la valeur des pools et la capitalisation, entre 0 % et 50 %, et elle est enregistrée avec la position. Le relais libère ce verrou au plus tard après 3 mois.";
+  "Chaque mint est tarifé à 10 000 USD de principal de réserve plus la liquidité appariée, avec une commission créateur de 1 %. Il n'y a aucun verrouillage de liquidité.";
 const remainder =
-  "Le reste (1 − m) est choisi par le minteur avant de payer. Choix A : il est poolé lui aussi, sans verrou ; la position peut être retirée à tout moment ou verrouillée volontairement de 3 mois à 5 ans. Choix B : le minteur garde ces TTI dans son wallet et ne paie pas la liquidité correspondante.";
+  "Le chemin A met en pool les TTI mintés avec l'actif apparié et vous donne de l'IS. Le chemin B envoie les TTI dans votre portefeuille et met en pool une paire non-TTI distincte.";
 const payment =
-  "Le paiement est (10 000 USD + la liquidité apportée par TTI) × q ÷ 0,99, où la liquidité apportée par TTI est de 10 000 USD au choix A et de m × 10 000 USD au choix B. 10 000 USD × q vont toujours à la réserve de garantie ; 1 % du montant payé va au créateur, après la réserve de cycles. Le TTI n'entre jamais dans un pool sans ses dollars de contrepartie. Au règlement d'une enchère, la même règle s'applique, avec le prix B du gagnant à la place de 10 000 USD pour la part de position.";
+  "La réserve reçoit toujours exactement 10 000 USD × q. Le créateur reçoit 1 % de la base de 20 000 USD × q. Le reste est la liquidité que vous apportez, qui reste dans votre position.";
 const redemption =
-  "Cession contre la garantie auprès de la réserve de garantie : 1 TTI peut être cédé contre la garantie pour au maximum 10 000 USD, sans frais du protocole ; les frais du ledger sont retirés du montant versé. Pour x TTI cédés au contrat, le paiement est le plus faible de 10 000 USD × x et de (la réserve ÷ le TTI en circulation hors du contrat) × x, versé au prorata de la composition de la réserve, en ICP, ckBTC, ckETH, ckUSDC et ckUSDT.";
+  "Le TTI peut être cédé contre la réserve de garantie pour le plus faible de 10 000 USD par TTI et de sa part de la réserve.";
 
 const fr: typeof en = {
   share,

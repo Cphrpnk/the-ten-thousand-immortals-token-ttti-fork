@@ -814,6 +814,61 @@ export function GuaranteePage() {
           </CardContent>
         </Card>
 
+        <Card className={CARD_CLASS} data-ocid="guarantee.conversion.card">
+          <CardHeader>
+            <CardTitle className="font-display text-lg">
+              Conversion Queue
+            </CardTitle>
+            <CardDescription>
+              Non-ckBTC reserve assets waiting to convert into ckBTC through
+              internal pools, one slice per asset per epoch.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            {snapshot?.conversionQueue &&
+            snapshot.conversionQueue.length > 0 ? (
+              <ul className="space-y-2">
+                {snapshot.conversionQueue.map((entry) => {
+                  const key = assetKindKey(entry.asset);
+                  const meta = V24_ASSETS[key];
+                  return (
+                    <li
+                      key={key}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2.5 font-mono"
+                    >
+                      <div>
+                        <p className="font-semibold">{key}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Value {formatUsdE8(entry.usd_value_e8s)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p>
+                          {formatUnits(entry.a_liquid, meta.decimals, 6)} {key}
+                        </p>
+                        {entry.a_transit > 0n && (
+                          <p className="text-[11px] text-amber-300">
+                            Transit{" "}
+                            {formatUnits(entry.a_transit, meta.decimals, 6)}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-muted-foreground">
+                          Free {formatUnits(entry.a_free, meta.decimals, 6)}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nothing queued — non-ckBTC reserve assets convert at mint or are
+                held ready for conversion.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
         <Card className={CARD_CLASS} data-ocid="guarantee.history.card">
           <CardHeader>
             <CardTitle className="font-display text-lg">

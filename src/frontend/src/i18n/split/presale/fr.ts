@@ -23,7 +23,7 @@ const fr: typeof en = {
     percent: string,
   ) => `Offre totale : ${total} / ${max} ${symbol} (${percent}%)`,
   disclosuresTitle: "Déclarations du créateur",
-  disclosure1: `${mintRule.all} Un dépôt de demande de paire refusée, dans n'importe quel jeton (TTI compris), rejoint la liquidité permanente mise de côté. Les avoirs du créateur sont déclarés et publics : les montants détenus pour le créateur, par jeton, figurent sur la page Pools. Le créateur ne défend aucun prix et n'effectue pas de transactions pour créer du volume. Toute personne, y compris le créateur, peut apporter de la liquidité à sa discrétion et la retirer selon les règles de verrouillage. Ne vous fiez qu'à ce que vous pouvez vérifier.`,
+  disclosure1: `${mintRule.all} Un dépôt de demande de paire refusée, dans n'importe quel jeton (TTI compris), rejoint la liquidité permanente mise de côté. Les avoirs du créateur sont déclarés et publics : les montants détenus pour le créateur, par jeton, figurent sur la page Pools. Le créateur ne défend aucun prix et n'effectue pas de transactions pour créer du volume. Toute personne, y compris le créateur, peut apporter de la liquidité à sa discrétion et la retirer selon les règles du pool. Ne vous fiez qu'à ce que vous pouvez vérifier.`,
   disclosure2:
     "TTI et THAT ont le même créateur. TTI n'a aucun lien avec THAT : il ne peut pas être échangé contre THAT, ni utilisé au sein de THAT, ni converti en quoi que ce soit d'autre.",
 };
