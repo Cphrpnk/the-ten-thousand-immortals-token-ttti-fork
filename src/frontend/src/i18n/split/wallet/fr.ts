@@ -122,6 +122,10 @@ const fr: typeof en = {
   swap: "Échanger",
   tokens: "Jetons",
   priceHourlyAverage: "prix consolidé",
+  isMarketPrice: "Marché",
+  isReservePrice: "Réserve",
+  isPriceNote:
+    "La valeur de marché est la valeur LP du DEX. La valeur de réserve est la valeur prudentielle du protocole.",
   refreshPrice: "Actualiser le prix consolidé du TTI",
   totalNote:
     "Le TTI est valorisé au prix consolidé (moyenne de l'heure), relu quand vous l'actualisez. Les jetons sans cours en USD ne sont pas comptés.",

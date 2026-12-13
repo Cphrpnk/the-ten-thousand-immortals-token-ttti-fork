@@ -120,6 +120,10 @@ const ptBR: typeof en = {
   swap: "Trocar",
   tokens: "Tokens",
   priceHourlyAverage: "preço consolidado",
+  isMarketPrice: "Mercado",
+  isReservePrice: "Reserva",
+  isPriceNote:
+    "O valor de mercado é o valor LP da DEX. O valor de reserva é o valor prudencial do protocolo.",
   refreshPrice: "Atualizar o preço consolidado do TTI",
   totalNote:
     "O TTI é avaliado ao preço consolidado (média da hora), relido quando você o atualiza. Tokens sem cotação em USD não são contabilizados.",

@@ -116,6 +116,10 @@ const en = {
   swap: "Swap",
   tokens: "Tokens",
   priceHourlyAverage: "Consolidated price",
+  isMarketPrice: "Market",
+  isReservePrice: "Reserve",
+  isPriceNote:
+    "Market value is the DEX LP value. Reserve value is the protocol's conservative value.",
   refreshPrice: "Refresh the consolidated TTI price",
   totalNote:
     "TTI is valued at the consolidated price (hourly average), re-read when you refresh it. Tokens without a USD rate are not counted.",

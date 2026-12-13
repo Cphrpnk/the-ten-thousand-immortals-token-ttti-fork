@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type Account, PayToken } from "../../backend";
+import { useV24Valuation } from "../../hooks/useV24";
 import type { TokenDescriptor } from "../../lib/tokenRegistry";
 import { TokenRow } from "./TokenRow";
 import { payTokenForLedger } from "./valuation";
@@ -31,6 +32,9 @@ export function TokenList({
   onBuy,
   onSelect,
 }: TokenListProps) {
+  const { data: valuation } = useV24Valuation();
+  const isReserveRateUsdE8 =
+    valuation?.isReserveValuation?.v_is_reserve_usd_e8s ?? null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const onSelectRef = useRef(onSelect);
@@ -78,6 +82,7 @@ export function TokenList({
             token={token}
             account={account}
             rateUsdE8={rates.get(id) ?? null}
+            isReserveRateUsdE8={isReserveRateUsdE8}
             index={i + 1}
             selected={selectedId === id}
             onToggle={() =>

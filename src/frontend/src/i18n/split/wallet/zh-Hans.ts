@@ -115,6 +115,9 @@ const zhHans: typeof en = {
   swap: "兑换",
   tokens: "代币",
   priceHourlyAverage: "综合价格",
+  isMarketPrice: "市场",
+  isReservePrice: "储备",
+  isPriceNote: "市场价值是 DEX 的 LP 价值。储备价值是协议的审慎价值。",
   refreshPrice: "刷新 TTI 综合价格",
   totalNote:
     "TTI 按综合价格（小时平均值）估值，该价格在您刷新时重新读取。没有美元汇率的代币不计入。",

@@ -121,6 +121,10 @@ const ko: typeof en = {
   swap: "스왑",
   tokens: "토큰",
   priceHourlyAverage: "통합 가격",
+  isMarketPrice: "시장",
+  isReservePrice: "준비금",
+  isPriceNote:
+    "시장 가치는 DEX LP 가치입니다. 준비금 가치는 프로토콜의 보수적 가치입니다.",
   refreshPrice: "TTI 통합 가격 새로고침",
   totalNote:
     "TTI는 통합 가격(1시간 평균)으로 평가되며, 이 가격은 새로고침할 때 다시 읽습니다. USD 시세가 없는 토큰은 합산되지 않습니다.",

@@ -117,6 +117,10 @@ const paGuru: typeof en = {
   swap: "ਸਵੈਪ",
   tokens: "ਟੋਕਨ",
   priceHourlyAverage: "ਇਕਸਾਰ ਕੀਮਤ",
+  isMarketPrice: "ਮਾਰਕੀਟ",
+  isReservePrice: "ਰਿਜ਼ਰਵ",
+  isPriceNote:
+    "Market value is the DEX LP value. Reserve value is the protocol's conservative value.",
   refreshPrice: "TTI ਦੀ ਇਕਸਾਰ ਕੀਮਤ ਤਾਜ਼ਾ ਕਰੋ",
   totalNote:
     "TTI ਦਾ ਮੁੱਲ ਇਕਸਾਰ ਕੀਮਤ (ਘੰਟੇ ਦੀ ਔਸਤ) ਅਨੁਸਾਰ ਲਗਾਇਆ ਜਾਂਦਾ ਹੈ, ਜੋ ਤੁਹਾਡੇ ਤਾਜ਼ਾ ਕਰਨ ਉੱਤੇ ਮੁੜ ਪੜ੍ਹੀ ਜਾਂਦੀ ਹੈ। USD ਦਰ ਤੋਂ ਬਿਨਾਂ ਟੋਕਨ ਨਹੀਂ ਗਿਣੇ ਜਾਂਦੇ।",

@@ -29,6 +29,8 @@ interface TokenRowProps {
   token: TokenDescriptor;
   account: Account | undefined;
   rateUsdE8: bigint | null;
+  /** IS only: the Reserve's conservative per-IS value. */
+  isReserveRateUsdE8: bigint | null;
   index: number;
   selected: boolean;
   onToggle: () => void;
@@ -43,6 +45,7 @@ export function TokenRow({
   token,
   account,
   rateUsdE8,
+  isReserveRateUsdE8,
   index,
   selected,
   onToggle,
@@ -97,12 +100,27 @@ export function TokenRow({
                   IS
                 </span>
               )}
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatFxUnitPrice(rateUsdE8)}
-                {isTttiToken(token) && rateUsdE8 !== null && (
-                  <span className="ml-1">({t.priceHourlyAverage})</span>
-                )}
-              </span>
+              {isIsToken(token) ? (
+                <span
+                  className="text-[10px] text-muted-foreground tabular-nums"
+                  title={t.isPriceNote}
+                >
+                  {t.isMarketPrice} {formatFxUnitPrice(rateUsdE8)}
+                  {isReserveRateUsdE8 !== null && (
+                    <>
+                      {" · "}
+                      {t.isReservePrice} {formatFxUnitPrice(isReserveRateUsdE8)}
+                    </>
+                  )}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {formatFxUnitPrice(rateUsdE8)}
+                  {isTttiToken(token) && rateUsdE8 !== null && (
+                    <span className="ml-1">({t.priceHourlyAverage})</span>
+                  )}
+                </span>
+              )}
             </span>
             <span className="truncate text-xs text-muted-foreground">
               {token.name}

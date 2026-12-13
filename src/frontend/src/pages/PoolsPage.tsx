@@ -458,7 +458,7 @@ export function PoolsPage() {
         <Card className={CARD_CLASS}>
           <CardHeader className="pb-2">
             <CardDescription className="text-xs uppercase tracking-wider">
-              Global IS Price
+              Global IS market price
             </CardDescription>
             <CardTitle className="font-mono text-2xl tabular-nums text-primary">
               {globalIsMeta
@@ -467,10 +467,13 @@ export function PoolsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Reserve parity:{" "}
+            Reserve value:{" "}
             {valuation?.isReserveValuation
               ? formatUsdE8(valuation.isReserveValuation.v_is_reserve_usd_e8s)
               : "—"}
+            <span className="mt-1 block text-[10px]">
+              Market uses DEX TTI; reserve uses redemption parity.
+            </span>
           </CardContent>
         </Card>
 
