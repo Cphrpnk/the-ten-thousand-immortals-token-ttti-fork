@@ -179,6 +179,17 @@ export function TokenRow({
                     ocid={`wallet.fiat.${index}`}
                   />
                 )}
+                {isIsToken(token) && isReserveRateUsdE8 !== null && (
+                  <span
+                    className="whitespace-nowrap text-[10px] font-normal tabular-nums text-muted-foreground"
+                    title={t.isPriceNote}
+                  >
+                    {t.isReservePrice}{" "}
+                    {formatFxValue(
+                      usdValueE8(data, token.decimals, isReserveRateUsdE8),
+                    )}
+                  </span>
+                )}
               </>
             )}
           </span>
