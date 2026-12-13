@@ -215,6 +215,11 @@ type TestIcpFaucetStatus = record {
   claimed_at : opt nat64;
   can_claim_at : opt nat64;
 };
+type TestCkusdcFaucetStatus = record {
+  amount : nat;
+  claimed_at : opt nat64;
+  can_claim_at : opt nat64;
+};
 type SatellitePool = record {
   id : nat64;
   token_a : principal;
@@ -234,6 +239,7 @@ service : (InitArgs) -> {
   claim_delisted_pool : (PoolPair) -> (Result_4);
   claim_fee_basket : () -> (Result_3);
   claim_test_icp : () -> (Result);
+  claim_test_ckusdc : () -> (Result);
   claim_fees_as : (AssetKind, nat) -> (Result_3);
   create_satellite_pool : (principal, principal) -> (Result_1);
   credit_recovery_interest : (principal, AssetKind, nat) -> (Result_2);
@@ -249,6 +255,7 @@ service : (InitArgs) -> {
   get_closed_epoch_proof : (nat64) -> (Result_6) query;
   get_config : () -> (DexConfig) query;
   get_test_icp_faucet_status : () -> (TestIcpFaucetStatus) query;
+  get_test_ckusdc_faucet_status : () -> (TestCkusdcFaucetStatus) query;
   get_dex_valuation_snapshot : () -> (DexValuationSnapshot) query;
   get_escrow_balance : (principal, AssetKind) -> (EscrowBalance) query;
   get_fee_split_stats : () -> (FeeStats) query;
@@ -275,6 +282,7 @@ service : (InitArgs) -> {
     ) -> (Result);
   pledge_bootstrap_pool : (PoolPair, nat, nat, ClientTxKey) -> (Result_5);
   quote_max_conversion_slice : (AssetKind, nat64) -> (Result_4) query;
+  ensure_oracle : (vec AssetKind) -> (Result_2);
   refresh_xrc_now : () -> (Result_2);
   register_core_asset : (AssetRegistryEntry) -> (Result_2);
   remove_satellite_liquidity : (nat64, nat) -> (Result_4);

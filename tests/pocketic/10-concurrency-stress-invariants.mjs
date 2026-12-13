@@ -59,6 +59,12 @@ async function runT35() {
     //    and Dave holds 4.1 TTI to fund Alice's 4.0 TTI redemption + follow-up check (while A_free[CkBtc] == 0.50 exact!)
     await env.mintPathB(env.dave, "CkEth", "CkEth", "CkUsdc", (41n * E8S) / 10n);
 
+    // Close the setup epoch before the CkBtc/CkEth route exists so the ckETH conversion stays
+    // queued for the concurrent `run_deferred_conversion` race below.  (Opening the route first
+    // would convert a slice during setup and change the exact 0.50 ckBTC precondition.)
+    await env.activatePhase3();
+    await env.advanceEpochs(1);
+
     // 3. Open deep CkBtc/CkUsdc ($600k/side) & CkBtc/CkEth ($200k/side) pools via Bootstrapping Vaults
     //    so AMM depth is non-zero WITHOUT adding any ckBTC to Reserve A_liquid!
     const openBootPool = async (aKey, amtA, bKey, amtB) => {
@@ -100,10 +106,6 @@ async function runT35() {
         created_at_time: [],
       }),
     );
-
-    // Activate Phase 3 Credit
-    await env.activatePhase3();
-    await env.advanceEpochs(1);
 
     // Fund ckBTC + ckUSDC redemption fee buffers cleanly
     await env.approveLedger(env.ledgers.CkBtc, env.dave, env.ids.reserveCoreId, 50_000n);

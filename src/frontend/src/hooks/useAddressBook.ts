@@ -77,7 +77,7 @@ function useIiPrincipal(): Principal | undefined {
   return principal && !principal.isAnonymous() ? principal : undefined;
 }
 
-/** Address book enabled: disabled on v2.4 until on-chain contacts exist. */
+/** Address book enabled: disabled on TTI until on-chain contacts exist. */
 export function useAddressBookEnabled(): boolean {
   return false;
 }

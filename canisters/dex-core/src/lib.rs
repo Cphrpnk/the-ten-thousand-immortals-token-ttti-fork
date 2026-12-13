@@ -6,6 +6,7 @@ mod ppl;
 mod quarantine;
 mod router;
 mod state;
+mod test_ckusdc_faucet;
 mod test_icp_faucet;
 mod xrc;
 mod zap;
@@ -64,6 +65,7 @@ fn init(args: InitArgs) {
             }
         }
     });
+    state::note_oracle_demand();
     xrc::start_timers();
 }
 
@@ -95,6 +97,7 @@ fn post_upgrade(args: Option<UpgradeArgs>) {
             }
         });
     }
+    state::note_oracle_demand();
     xrc::start_timers();
 }
 
@@ -118,6 +121,11 @@ fn get_asset_registry() -> Vec<AssetRegistryEntry> {
 #[query]
 fn get_test_icp_faucet_status() -> test_icp_faucet::TestIcpFaucetStatus {
     test_icp_faucet::status_for(ic_cdk::api::msg_caller())
+}
+
+#[query]
+fn get_test_ckusdc_faucet_status() -> test_ckusdc_faucet::TestCkusdcFaucetStatus {
+    test_ckusdc_faucet::status_for(ic_cdk::api::msg_caller())
 }
 
 #[query]
@@ -575,7 +583,19 @@ async fn sync_epochs_and_route() -> Result<u64, ProtocolError> {
 
 #[update]
 async fn refresh_xrc_now() -> Result<(), ProtocolError> {
+    // Governance recovery path.  It forces all five assets because tests and depeg drills change
+    // the mock rate while the cache is still inside its normal freshness window.  User flows use
+    // `ensure_oracle`, which only fetches stale assets.
+    let caller = ic_cdk::api::msg_caller();
+    STATE.with(|s| state::ensure_governance(&s.borrow(), caller))?;
     xrc::refresh_all_xrc().await
+}
+
+/// Automatic quote/user-flow wake-up.  An empty vector refreshes the active set; otherwise only
+/// the requested assets are considered.
+#[update]
+async fn ensure_oracle(assets: Vec<AssetKind>) -> Result<(), ProtocolError> {
+    xrc::ensure_oracle_for(assets).await
 }
 
 // TEMPORARY test-only faucet. Remove this endpoint and `test_icp_faucet` after
@@ -583,6 +603,11 @@ async fn refresh_xrc_now() -> Result<(), ProtocolError> {
 #[update]
 async fn claim_test_icp() -> Result<Nat, ProtocolError> {
     test_icp_faucet::claim(ic_cdk::api::msg_caller()).await
+}
+
+#[update]
+async fn claim_test_ckusdc() -> Result<Nat, ProtocolError> {
+    test_ckusdc_faucet::claim(ic_cdk::api::msg_caller()).await
 }
 
 #[update]

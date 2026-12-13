@@ -397,6 +397,9 @@ pub async fn finalize_bootstrap_pool(
 ) -> Result<BootstrapStatusView, ProtocolError> {
     let _guard = InFlightGuard::acquire(caller)?;
     let canonical = PoolPair::canonical(pair.asset_a, pair.asset_b)?;
+    // A pair can enter the active set between timer ticks; fetch its legs now so finalization
+    // does not wait for the next refresh.
+    let _ = xrc::ensure_xrc_fresh_for(&[canonical.asset_a, canonical.asset_b]).await;
     let now_ns = ic_cdk::api::time();
     let (payouts, view, is_ledger) = STATE.with(|s| {
         let mut st = s.borrow_mut();

@@ -12,7 +12,7 @@ import { LEGACY_TTTI_DECIMALS, TTTI_DECIMALS } from "./token";
 /** ICRC-3 generic block value as returned by icrc3_get_blocks. */
 export type BlockValue = Value__1;
 
-/** Convert a v2.4 Candid Icrc3Value into the shared BlockValue AST. */
+/** Convert a TTI Candid Icrc3Value into the shared BlockValue AST. */
 export function fromIcrc3Value(value: Icrc3Value): BlockValue {
   if ("Nat" in value) return { __kind__: "Nat", Nat: value.Nat };
   if ("Int" in value) return { __kind__: "Int", Int: value.Int };
@@ -27,7 +27,7 @@ export function fromIcrc3Value(value: Icrc3Value): BlockValue {
   };
 }
 
-/** Convert a v2.4 icrc3_get_blocks entry into the shared Block shape. */
+/** Convert a TTI icrc3_get_blocks entry into the shared Block shape. */
 export function fromV24Icrc3Block(entry: {
   id: bigint;
   block: Icrc3Value;

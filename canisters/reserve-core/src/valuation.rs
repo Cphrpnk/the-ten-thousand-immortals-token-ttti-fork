@@ -1,6 +1,7 @@
 use candid::{CandidType, Nat, Principal};
 use ic_cdk::call::Call;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::time::Duration;
 use tti_ic::xrc_get_usd_rate_e8s;
 use tti_math::{
@@ -13,8 +14,12 @@ use tti_types::{
 };
 
 use crate::state::{
-    a_free_of, asset_decimals, emit_event, ensure_governance, CachedXrcRate, ReserveState, STATE,
+    a_free_of, asset_decimals, emit_event, ensure_governance, note_oracle_demand, oracle_demand_ns,
+    CachedXrcRate, ReserveState, STATE, XRC_TIMER_BUSY,
 };
+
+const ORACLE_IDLE_WINDOW_NS: u64 = 10 * 60 * 1_000_000_000;
+const ORACLE_IDLE_REFRESH_NS: u64 = 15 * 60 * 1_000_000_000;
 
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct IntrinsicValuationView {
@@ -61,10 +66,10 @@ pub struct ReserveExcessView {
 
 pub fn start_timers() {
     ic_cdk_timers::set_timer_interval(Duration::from_secs(XRC_REFRESH_SECS), || async {
-        let _ = refresh_all_xrc_and_snapshot().await;
+        let _ = tick_oracle_and_snapshot().await;
     });
     ic_cdk_timers::set_timer(Duration::from_secs(1), async {
-        let _ = refresh_all_xrc_and_snapshot().await;
+        let _ = refresh_active_xrc_and_snapshot().await;
     });
     let epoch_ns = STATE.with(|s| s.borrow().config.epoch_duration_ns.max(1_000_000_000));
     ic_cdk_timers::set_timer_interval(Duration::from_nanos(epoch_ns), || async {
@@ -72,30 +77,75 @@ pub fn start_timers() {
     });
 }
 
-pub async fn refresh_all_xrc_and_snapshot() -> Result<(), ProtocolError> {
-    let (xrc_id, dex_id) = STATE.with(|s| {
-        let st = s.borrow();
-        (st.config.xrc_canister, st.config.dex_core)
-    });
-
-    for asset in AssetKind::NON_TTI {
-        if let Ok((price_usd_e8s, xrc_timestamp)) =
-            xrc_get_usd_rate_e8s(xrc_id, asset.xrc_symbol()).await
-        {
-            let now_ns = ic_cdk::api::time();
-            STATE.with(|s| {
-                s.borrow_mut().xrc_cache.insert(
-                    asset,
-                    CachedXrcRate {
-                        price_usd_e8s,
-                        fetched_at_ns: now_ns,
-                        xrc_timestamp,
-                    },
-                );
-            });
+/// Assets whose prices affect Reserve valuation or an active flow.
+///
+/// Includes every asset with a segregated balance, a claim, a queued conversion, a pending
+/// default, or a live Core-pool leg.  ckBTC and ICP are always kept warm as the conversion target
+/// and primary reserve leg; cold assets are fetched on demand.
+pub fn active_xrc_assets(st: &ReserveState) -> Vec<AssetKind> {
+    let mut assets = BTreeSet::new();
+    for map in [
+        &st.a_liquid,
+        &st.a_transit,
+        &st.a_reserved,
+        &st.redemption_fee_buffer,
+    ] {
+        for (asset, amt) in map {
+            if *amt > 0 {
+                assets.insert(*asset);
+            }
         }
     }
+    for (_, asset) in st.claimable.keys() {
+        assets.insert(*asset);
+    }
+    for asset in &st.conversion_queue {
+        assets.insert(*asset);
+    }
+    for rec in st.borrower_defaults.values() {
+        assets.insert(rec.debt_asset);
+    }
+    if let Some((snap, _)) = &st.last_dex_snapshot {
+        for pool in &snap.pools {
+            assets.insert(pool.pair.asset_a);
+            assets.insert(pool.pair.asset_b);
+        }
+    }
+    // ICP is the primary Reserve leg. ckBTC is added only when it is held, queued, used as a
+    // payout leg, or a live pool leg; redemption/conversion paths ensure it on demand.
+    assets.insert(AssetKind::Icp);
+    assets.remove(&AssetKind::Tti);
+    assets.into_iter().collect()
+}
 
+fn assets_stale(st: &ReserveState, assets: &[AssetKind], now_ns: u64, max_age_ns: u64) -> bool {
+    assets.iter().any(|asset| {
+        st.xrc_cache
+            .get(asset)
+            .map(|c| c.price_usd_e8s == 0 || now_ns.saturating_sub(c.fetched_at_ns) > max_age_ns)
+            .unwrap_or(true)
+    })
+}
+
+async fn fetch_into_cache(asset: AssetKind, xrc_id: Principal) {
+    if let Ok((price_usd_e8s, xrc_timestamp)) =
+        xrc_get_usd_rate_e8s(xrc_id, asset.xrc_symbol()).await
+    {
+        let now_ns = ic_cdk::api::time();
+        STATE.with(|s| {
+            s.borrow_mut().xrc_cache.insert(
+                asset,
+                CachedXrcRate {
+                    price_usd_e8s,
+                    fetched_at_ns: now_ns,
+                    xrc_timestamp,
+                },
+            );
+        });
+    }
+}
+
+async fn store_dex_snapshot(dex_id: Principal) {
     if let Ok(res) = Call::bounded_wait(dex_id, "get_dex_valuation_snapshot").await {
         if let Ok(snap) = res.candid::<DexValuationSnapshot>() {
             let now_ns = ic_cdk::api::time();
@@ -103,6 +153,124 @@ pub async fn refresh_all_xrc_and_snapshot() -> Result<(), ProtocolError> {
                 s.borrow_mut().last_dex_snapshot = Some((snap, now_ns));
             });
         }
+    }
+}
+
+struct XrcBusyGuard;
+
+impl Drop for XrcBusyGuard {
+    fn drop(&mut self) {
+        XRC_TIMER_BUSY.with(|b| *b.borrow_mut() = false);
+    }
+}
+
+fn acquire_xrc_busy() -> Option<XrcBusyGuard> {
+    XRC_TIMER_BUSY.with(|b| {
+        let mut busy = b.borrow_mut();
+        if *busy {
+            None
+        } else {
+            *busy = true;
+            Some(XrcBusyGuard)
+        }
+    })
+}
+
+/// Timer path: pull the DEX snapshot first (it carries `dex-core`'s fresh prices), then call XRC
+/// directly only for active assets that are still stale.  Back off to a 15-minute heartbeat when
+/// the canister has been idle; user actions wake it immediately.
+async fn tick_oracle_and_snapshot() -> Result<(), ProtocolError> {
+    let now_ns = ic_cdk::api::time();
+    let need_refresh = STATE.with(|s| {
+        let st = s.borrow();
+        let idle = now_ns.saturating_sub(oracle_demand_ns()) > ORACLE_IDLE_WINDOW_NS;
+        let max_age = if idle {
+            ORACLE_IDLE_REFRESH_NS
+        } else {
+            st.config.xrc_max_age_ns
+        };
+        let snapshot_stale = st
+            .last_dex_snapshot
+            .as_ref()
+            .map(|(_, ts)| now_ns.saturating_sub(*ts) > max_age)
+            .unwrap_or(true);
+        snapshot_stale || assets_stale(&st, &active_xrc_assets(&st), now_ns, max_age)
+    });
+    if !need_refresh {
+        return Ok(());
+    }
+    refresh_active_xrc_and_snapshot().await
+}
+
+pub async fn refresh_active_xrc_and_snapshot() -> Result<(), ProtocolError> {
+    let _guard = match acquire_xrc_busy() {
+        Some(guard) => guard,
+        None => return Ok(()),
+    };
+    let dex_id = STATE.with(|s| s.borrow().config.dex_core);
+    let _ = store_dex_snapshot(dex_id).await;
+
+    let now_ns = ic_cdk::api::time();
+    let (xrc_id, stale) = STATE.with(|s| {
+        let st = s.borrow();
+        let stale: Vec<AssetKind> = active_xrc_assets(&st)
+            .into_iter()
+            .filter(|asset| !xrc_fresh(&st, *asset, now_ns))
+            .collect();
+        (st.config.xrc_canister, stale)
+    });
+    for asset in stale {
+        fetch_into_cache(asset, xrc_id).await;
+    }
+    Ok(())
+}
+
+/// Manual recovery path: refresh every supported Core asset and the DEX snapshot.
+pub async fn refresh_all_xrc_and_snapshot() -> Result<(), ProtocolError> {
+    note_oracle_demand();
+    let (xrc_id, dex_id) = STATE.with(|s| {
+        let st = s.borrow();
+        (st.config.xrc_canister, st.config.dex_core)
+    });
+
+    for asset in AssetKind::NON_TTI {
+        fetch_into_cache(asset, xrc_id).await;
+    }
+    store_dex_snapshot(dex_id).await;
+    Ok(())
+}
+
+/// Automatic on-demand refresh used by quotes, mints, redemptions and conversions.  Checks the
+/// cache first, merges `dex-core` prices, then fetches only assets that are still stale.
+pub async fn ensure_xrc_fresh_for(assets: &[AssetKind]) -> Result<(), ProtocolError> {
+    note_oracle_demand();
+    let now_ns = ic_cdk::api::time();
+    let stale: Vec<AssetKind> = STATE.with(|s| {
+        let st = s.borrow();
+        assets
+            .iter()
+            .copied()
+            .filter(|asset| *asset != AssetKind::Tti && !xrc_fresh(&st, *asset, now_ns))
+            .collect()
+    });
+    if stale.is_empty() {
+        return Ok(());
+    }
+
+    let dex_id = STATE.with(|s| s.borrow().config.dex_core);
+    let _ = store_dex_snapshot(dex_id).await;
+
+    let now_ns = ic_cdk::api::time();
+    let (xrc_id, still_stale) = STATE.with(|s| {
+        let st = s.borrow();
+        let still: Vec<AssetKind> = stale
+            .into_iter()
+            .filter(|asset| !xrc_fresh(&st, *asset, now_ns))
+            .collect();
+        (st.config.xrc_canister, still)
+    });
+    for asset in still_stale {
+        fetch_into_cache(asset, xrc_id).await;
     }
     Ok(())
 }
@@ -172,6 +340,19 @@ pub fn xrc_fresh_all_non_tti(st: &ReserveState, now_ns: u64) -> bool {
             })
             .unwrap_or(false)
     })
+}
+
+/// Freshness for the assets a specific operation touches.
+pub fn xrc_fresh_for(st: &ReserveState, assets: &[AssetKind], now_ns: u64) -> bool {
+    assets
+        .iter()
+        .filter(|a| **a != AssetKind::Tti)
+        .all(|a| xrc_fresh(st, *a, now_ns))
+}
+
+/// Freshness for everything with current Reserve exposure.
+pub fn xrc_fresh_active(st: &ReserveState, now_ns: u64) -> bool {
+    xrc_fresh_for(st, &active_xrc_assets(st), now_ns)
 }
 
 pub fn usd_value_floor(
@@ -617,7 +798,7 @@ pub fn get_lending_risk_context(asset: AssetKind) -> LendingRiskContext {
             a_free_usd_e8s: m.a_free_usd_e8s.into(),
             excess_e_usd_e8s: excess.into(),
             excess_is_deficit: is_deficit,
-            xrc_fresh: xrc_fresh_all_non_tti(&st, now_ns),
+            xrc_fresh: xrc_fresh_active(&st, now_ns),
             lending_enabled: st.config.lending_enabled
                 || st.config.phase >= tti_types::ProtocolPhase::Phase3Credit,
             current_epoch: ep,

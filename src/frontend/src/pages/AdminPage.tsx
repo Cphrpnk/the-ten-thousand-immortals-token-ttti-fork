@@ -136,7 +136,7 @@ function GovernanceDeniedNotice({
           Governance Only
         </CardTitle>
         <CardDescription>
-          Your current principal does not match the v2.4 governance controller.
+          Your current principal does not match the TTI governance controller.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

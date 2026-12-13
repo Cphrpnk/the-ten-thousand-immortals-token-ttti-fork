@@ -70,7 +70,7 @@ function keyForLedgerId(
 }
 
 /**
- * v2.4 Core & Phase-4 Satellite Swap Panel wired directly to `dex-core`.
+ * TTI Core & Phase-4 Satellite Swap Panel wired directly to `dex-core`.
  */
 export function SwapPanel({
   tokens: rawTokens,

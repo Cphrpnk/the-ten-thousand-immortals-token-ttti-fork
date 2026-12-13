@@ -20,7 +20,7 @@ import {
 } from "./icrc3Blocks";
 
 /**
- * Public audit of a v2.4 ICRC-3 ledger chain (TTI or IS), computed entirely
+ * Public audit of a TTI ICRC-3 ledger chain (TTI or IS), computed entirely
  * in the browser. The ledger only serves paginated queries
  * (icrc3_get_blocks, icrc3_get_tip_certificate); every block hash, phash link,
  * and BLS network signature are checked client-side.
@@ -52,7 +52,7 @@ export type LegacyLink = "linked" | "unlinked" | "none";
 export interface AuditReport {
   ok: boolean;
   failure?: AuditFailure;
-  /** Always 0n for fresh v2.4 standalone ICRC-3 ledgers. */
+  /** Always 0n for fresh TTI standalone ICRC-3 ledgers. */
   legacyCount: bigint;
   /** Standard blocks whose hash and phash link were checked. */
   verified: bigint;
@@ -145,8 +145,8 @@ function auditFailureOf(error: unknown): AuditFailure {
 }
 
 /**
- * Runs the full ICRC-3 audit on a v2.4 ledger canister.
- * `boundaryIndex` is always 0n on v2.4 standalone TTI / IS ledgers.
+ * Runs the full ICRC-3 audit on a TTI ledger canister.
+ * `boundaryIndex` is always 0n on TTI standalone TTI / IS ledgers.
  */
 export async function auditChain(
   actor: AuditLedgerActor,

@@ -46,7 +46,7 @@ Organized in exact implementation order across `canisters/dex-core/src/`:
 4. **Protocol-Favor Rounding & TTI Internal Fee:** implement `charge_tti_fixed_fee` (`100` base units on internal user TTI debits -> `creator_accrued[TTI]`; `0` for protocol accounts) checked before state mutation (`I-31`, §16.1).
 
 ### D-02. XRC Price Cache (`xrc.rs`)
-1. **60s refresh timer + 120s max-age staleness check (`xrc_fresh`)** for all Core assets against `xrc_canister` (`D-09`, `T-44`).
+1. **60s active-asset refresh + 120s max-age staleness check (`xrc_fresh`)** against `xrc_canister` (`D-09`, `T-44`). The active set is the live Core-pool and Bootstrapping-Vault legs (plus ckBTC as the no-pool fallback); cold assets are fetched on demand via `ensure_oracle`. When the canister is idle for 10 minutes the timer backs off to a 15-minute heartbeat. `reserve-core` merges `dex-core` prices first and only calls XRC directly for active assets that are still stale.
 2. **USD valuation & impact math:** convert token amounts to/from 8-decimal USD (`usd_value`, `usd_to_token`), plus pool TWAP window tracking (4 closed epochs = 1 hour, `D-15`).
 3. **Stale-oracle behavior:** pause pool creation, asymmetric/netted zaps, and `reserve-core` mint/conversion/redemption quotes when XRC age `> 120s`, while leaving raw-basket exits/claims live (`T-44`).
 

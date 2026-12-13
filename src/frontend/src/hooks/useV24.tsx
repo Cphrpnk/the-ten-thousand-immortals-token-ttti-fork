@@ -38,6 +38,7 @@ import type {
   ReserveConfig,
   ReserveCoreActor,
   SatellitePool,
+  TestCkusdcFaucetStatus,
   TestIcpFaucetStatus,
   XrcMockActor,
 } from "../declarations/v24";
@@ -59,6 +60,7 @@ import {
   createXrcMockActor,
   escrowAssetFromKey,
   formatApproveError,
+  formatProtocolError,
   loadV24Config,
   newClientTxKey,
   pairKeyString,
@@ -233,6 +235,43 @@ export function useClaimTestIcp() {
   });
 }
 
+/** TEMPORARY: test-ckUSDC faucet status for the mainnet canary. */
+export function useTestCkusdcFaucetStatus(enabled = true) {
+  const { dexCore, principal, config } = useV24();
+  return useQuery<TestCkusdcFaucetStatus, Error>({
+    queryKey: [
+      "testCkusdcFaucetStatus",
+      principal?.toText() ?? "anon",
+      config?.canisters["dex-core"],
+    ],
+    queryFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      return dexCore.get_test_ckusdc_faucet_status();
+    },
+    enabled:
+      enabled && !!dexCore && !!principal && config?.testIcpFaucet === true,
+    refetchInterval: 30_000,
+  });
+}
+
+/** TEMPORARY: claim test ckUSDC from the canary faucet. */
+export function useClaimTestCkusdc() {
+  const { dexCore, principal } = useV24();
+  const queryClient = useQueryClient();
+  return useMutation<bigint, Error, void>({
+    mutationFn: async () => {
+      if (!dexCore) throw new Error("dex-core actor not available");
+      if (!principal) throw new Error("Sign in first");
+      const result = await dexCore.claim_test_ckusdc();
+      if ("Err" in result) throw new Error(protocolErrorText(result.Err));
+      return result.Ok;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+}
+
 export interface V24HealthState {
   dex: CanisterHealth | null;
   reserve: CanisterHealth | null;
@@ -272,8 +311,10 @@ export function useRefreshOraclesMutation() {
 
   return useMutation({
     mutationFn: async () => {
-      if (dexCore) await dexCore.refresh_xrc_now();
-      if (reserveCore) await reserveCore.refresh_valuation();
+      // Public fallback: wake only assets whose cache is stale. The same path is used
+      // automatically by quote retry and by mint/redeem/swap preflights.
+      if (dexCore) await dexCore.ensure_oracle([]);
+      if (reserveCore) await reserveCore.ensure_oracle([]);
     },
     onSettled: () => {
       void queryClient.invalidateQueries();
@@ -912,14 +953,32 @@ export function useV24MintQuote(params: {
       if (!reserveCore || qTtiE8s === null) {
         throw new Error("Mint quote parameters unavailable.");
       }
-      return unwrapDexResult(
-        await reserveCore.get_mint_quote(
+      const assets = [
+        assetKindFromKey(reserveAsset),
+        assetKindFromKey(pairAssetA),
+        assetKindFromKey(pairAssetB),
+      ];
+      const fetchQuote = () =>
+        reserveCore.get_mint_quote(
           qTtiE8s,
           assetKindFromKey(reserveAsset),
           assetKindFromKey(pairAssetA),
           assetKindFromKey(pairAssetB),
-        ),
-      );
+        );
+
+      let res = await fetchQuote();
+      if ("Err" in res && "OracleStaleOrUnavailable" in res.Err) {
+        // Automatic wake-up: the first quote after an idle period refreshes only the assets this
+        // quote needs, then retries once. No user-facing "Refresh oracle" click required.
+        try {
+          const ensure = await reserveCore.ensure_oracle(assets);
+          if ("Err" in ensure) throw new Error(formatProtocolError(ensure.Err));
+        } catch {
+          // Fall through to the retry; if the oracle is genuinely down the retry reports it.
+        }
+        res = await fetchQuote();
+      }
+      return unwrapDexResult(res);
     },
     enabled:
       !!reserveCore &&
@@ -1220,6 +1279,16 @@ export function useCoreSwapMutation() {
             newClientTxKey(principal),
           ),
         );
+      }
+
+      // Automatic oracle wake-up for a pool that may have gone cold while the canister was idle.
+      try {
+        await dexCore.ensure_oracle([
+          assetKindFromKey(input.fromKey),
+          assetKindFromKey(input.toKey),
+        ]);
+      } catch {
+        // The swap below will surface a genuine oracle outage.
       }
 
       input.onStep?.("swap");

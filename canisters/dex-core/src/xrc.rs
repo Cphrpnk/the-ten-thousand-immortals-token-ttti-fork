@@ -1,5 +1,7 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
+use candid::Principal;
 use tti_math::{
     token_to_usd_ceil, token_to_usd_floor, usd_to_token_ceil, usd_to_token_floor, E8S_PER_UNIT,
     EPOCH_DURATION_SECS, RESERVE_PER_TTI_USD_E8S, XRC_REFRESH_SECS,
@@ -8,16 +10,25 @@ use tti_types::{AssetKind, ProtocolError, QuarantineStatus};
 
 use crate::epochs;
 use crate::quarantine;
-use crate::state::{asset_decimals, CachedXrcRate, DexState, STATE, XRC_TIMER_BUSY};
+use crate::state::{
+    asset_decimals, note_oracle_demand, oracle_demand_ns, CachedXrcRate, DexState, STATE,
+    XRC_TIMER_BUSY,
+};
+
+/// While the canister has been used recently, keep the active set inside the normal 120s window.
+/// After this idle period, only refresh every `ORACLE_IDLE_REFRESH_NS`; a user action wakes it.
+const ORACLE_IDLE_WINDOW_NS: u64 = 10 * 60 * 1_000_000_000;
+const ORACLE_IDLE_REFRESH_NS: u64 = 15 * 60 * 1_000_000_000;
 
 pub fn start_timers() {
     ic_cdk_timers::set_timer_interval(Duration::from_secs(XRC_REFRESH_SECS), || async {
-        let _ = refresh_all_xrc().await;
+        let _ = tick_oracle().await;
     });
 
-    // Also trigger an immediate initial XRC fetch right after init/post_upgrade (1s delay).
+    // Warm the active set once after init/post_upgrade (1s delay). The steady-state timer also
+    // starts immediately after one interval.
     ic_cdk_timers::set_timer(Duration::from_secs(1), async {
-        let _ = refresh_all_xrc().await;
+        let _ = refresh_active_xrc().await;
     });
 
     let epoch_secs = STATE.with(|s| {
@@ -32,55 +43,176 @@ pub fn start_timers() {
     );
 }
 
-pub async fn refresh_all_xrc_now() -> Result<(), ProtocolError> {
-    let xrc_id = STATE.with(|s| s.borrow().config.xrc_canister);
-    let mut fetched = Vec::new();
+/// Assets whose XRC prices this canister currently depends on.
+///
+/// Only live Core-pool legs and Bootstrapping Vault legs need a warm background cache.  New pairs
+/// are fetched on demand.  With no TTI pool, ckBTC is the fallback reference for `xrc_fresh(Tti)`.
+pub fn active_xrc_assets(st: &DexState) -> Vec<AssetKind> {
+    let mut assets = BTreeSet::new();
+    for pair in st.pools.keys() {
+        assets.insert(pair.asset_a);
+        assets.insert(pair.asset_b);
+    }
+    for pair in st.bootstrap_vaults.keys() {
+        assets.insert(pair.asset_a);
+        assets.insert(pair.asset_b);
+    }
+    if !assets.contains(&AssetKind::Tti) {
+        assets.insert(AssetKind::CkBtc);
+    }
+    assets.remove(&AssetKind::Tti);
+    assets.into_iter().collect()
+}
 
-    for asset in AssetKind::NON_TTI {
+fn assets_stale(st: &DexState, assets: &[AssetKind], now_ns: u64, max_age_ns: u64) -> bool {
+    assets.iter().any(|asset| {
+        st.xrc_cache
+            .get(asset)
+            .map(|c| c.price_usd_e8s == 0 || now_ns.saturating_sub(c.fetched_at_ns) > max_age_ns)
+            .unwrap_or(true)
+    })
+}
+
+async fn fetch_assets(xrc_id: Principal, assets: &[AssetKind]) -> Vec<(AssetKind, u128, u64)> {
+    let mut fetched = Vec::new();
+    for asset in assets {
         if let Ok((price_usd_e8s, ts)) =
             tti_ic::xrc_get_usd_rate_e8s(xrc_id, asset.xrc_symbol()).await
         {
-            fetched.push((asset, price_usd_e8s, ts));
+            fetched.push((*asset, price_usd_e8s, ts));
         }
     }
+    fetched
+}
 
-    let now_ns = ic_cdk::api::time();
-    if !fetched.is_empty() {
-        STATE.with(|s| {
-            let mut st = s.borrow_mut();
-            for (asset, price_usd_e8s, xrc_timestamp) in fetched {
-                st.xrc_cache.insert(
-                    asset,
-                    CachedXrcRate {
-                        price_usd_e8s,
-                        fetched_at_ns: now_ns,
-                        xrc_timestamp,
-                    },
-                );
-            }
-        });
-        quarantine::evaluate_quarantine(now_ns);
+fn store_fetched(fetched: Vec<(AssetKind, u128, u64)>) {
+    if fetched.is_empty() {
+        return;
     }
+    let now_ns = ic_cdk::api::time();
+    STATE.with(|s| {
+        let mut st = s.borrow_mut();
+        for (asset, price_usd_e8s, xrc_timestamp) in fetched {
+            st.xrc_cache.insert(
+                asset,
+                CachedXrcRate {
+                    price_usd_e8s,
+                    fetched_at_ns: now_ns,
+                    xrc_timestamp,
+                },
+            );
+        }
+    });
+    quarantine::evaluate_quarantine(now_ns);
+}
+
+struct XrcBusyGuard;
+
+impl Drop for XrcBusyGuard {
+    fn drop(&mut self) {
+        XRC_TIMER_BUSY.with(|b| *b.borrow_mut() = false);
+    }
+}
+
+fn acquire_xrc_busy() -> Option<XrcBusyGuard> {
+    XRC_TIMER_BUSY.with(|b| {
+        let mut busy = b.borrow_mut();
+        if *busy {
+            None
+        } else {
+            *busy = true;
+            Some(XrcBusyGuard)
+        }
+    })
+}
+
+/// Timer path: refresh only the active set, and back off to a 15-minute heartbeat when idle.
+async fn tick_oracle() -> Result<(), ProtocolError> {
+    let now_ns = ic_cdk::api::time();
+    let need_refresh = STATE.with(|s| {
+        let st = s.borrow();
+        let idle = now_ns.saturating_sub(oracle_demand_ns()) > ORACLE_IDLE_WINDOW_NS;
+        let max_age = if idle {
+            ORACLE_IDLE_REFRESH_NS
+        } else {
+            st.config.xrc_max_age_ns
+        };
+        assets_stale(&st, &active_xrc_assets(&st), now_ns, max_age)
+    });
+    if need_refresh {
+        refresh_active_xrc().await
+    } else {
+        Ok(())
+    }
+}
+
+/// Refresh every active asset that is stale.  Safe to call from timers and user paths; the cache
+/// check makes repeated calls cheap when everything is already warm.
+pub async fn refresh_active_xrc_now() -> Result<(), ProtocolError> {
+    let (xrc_id, assets) = STATE.with(|s| {
+        let st = s.borrow();
+        (st.config.xrc_canister, active_xrc_assets(&st))
+    });
+    let fetched = fetch_assets(xrc_id, &assets).await;
+    store_fetched(fetched);
+    Ok(())
+}
+
+pub async fn refresh_active_xrc() -> Result<(), ProtocolError> {
+    let _guard = match acquire_xrc_busy() {
+        Some(guard) => guard,
+        None => return Ok(()),
+    };
+    refresh_active_xrc_now().await
+}
+
+/// Manual recovery path: refresh every supported Core asset.
+pub async fn refresh_all_xrc_now() -> Result<(), ProtocolError> {
+    note_oracle_demand();
+    let xrc_id = STATE.with(|s| s.borrow().config.xrc_canister);
+    let fetched = fetch_assets(xrc_id, &AssetKind::NON_TTI).await;
+    store_fetched(fetched);
     Ok(())
 }
 
 pub async fn refresh_all_xrc() -> Result<(), ProtocolError> {
-    let busy = XRC_TIMER_BUSY.with(|b| {
-        let mut guard = b.borrow_mut();
-        if *guard {
-            true
-        } else {
-            *guard = true;
-            false
-        }
+    let _guard = match acquire_xrc_busy() {
+        Some(guard) => guard,
+        None => return Ok(()),
+    };
+    refresh_all_xrc_now().await
+}
+
+/// Fetches only the requested assets that are stale.  Used by user flows and quote auto-retry so
+/// a cold asset works without a manual refresh.
+pub async fn ensure_xrc_fresh_for(assets: &[AssetKind]) -> Result<(), ProtocolError> {
+    note_oracle_demand();
+    let now_ns = ic_cdk::api::time();
+    let (xrc_id, stale) = STATE.with(|s| {
+        let st = s.borrow();
+        let stale: Vec<AssetKind> = assets
+            .iter()
+            .copied()
+            .filter(|asset| *asset != AssetKind::Tti && !xrc_fresh(&st, *asset, now_ns))
+            .collect();
+        (st.config.xrc_canister, stale)
     });
-    if busy {
+    if stale.is_empty() {
         return Ok(());
     }
+    let fetched = fetch_assets(xrc_id, &stale).await;
+    store_fetched(fetched);
+    Ok(())
+}
 
-    let res = refresh_all_xrc_now().await;
-    XRC_TIMER_BUSY.with(|b| *b.borrow_mut() = false);
-    res
+/// Public automatic-refresh entrypoint.  An empty vector means "the active set".
+pub async fn ensure_oracle_for(assets: Vec<AssetKind>) -> Result<(), ProtocolError> {
+    let list = if assets.is_empty() {
+        STATE.with(|s| active_xrc_assets(&s.borrow()))
+    } else {
+        assets
+    };
+    ensure_xrc_fresh_for(&list).await
 }
 
 /// Checks if `asset`'s cached XRC price is fresh (`age <= xrc_max_age_ns`).

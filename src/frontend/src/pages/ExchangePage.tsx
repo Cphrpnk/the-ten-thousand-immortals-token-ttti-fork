@@ -474,7 +474,7 @@ export function ExchangePage() {
               variant="outline"
               className="mb-2 border-gold bg-primary/10 text-primary"
             >
-              TTI v2.4 Reserve Core Primary Mint
+              TTI Reserve Core Primary Mint
             </Badge>
             <h1 className="text-imperial text-gradient-gold text-3xl md:text-4xl">
               Primary TTI Mint
@@ -790,7 +790,7 @@ export function ExchangePage() {
 
             {/* Reserve Asset */}
             <div className="space-y-2">
-              <Label>Reserve asset (10,000 per TTI + 1% fee)</Label>
+              <Label>Reserve asset</Label>
               <Select
                 value={reserveAsset}
                 onValueChange={(v) => setReserveAsset(v as NonTtiAsset)}
@@ -1074,18 +1074,6 @@ export function ExchangePage() {
                       <span className="font-mono">
                         {formatUnits(
                           quote.reserve_amount,
-                          V24_ASSETS[reserveAsset].decimals,
-                        )}{" "}
-                        {reserveAsset}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Creator fee ({formatUsd2(quote.creator_margin_usd_e8s)})
-                      </span>
-                      <span className="font-mono">
-                        {formatUnits(
-                          quote.creator_margin_amount,
                           V24_ASSETS[reserveAsset].decimals,
                         )}{" "}
                         {reserveAsset}

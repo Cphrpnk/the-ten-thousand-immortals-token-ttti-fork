@@ -539,6 +539,8 @@ pub async fn mint_is_with_5050_netted_zap(
         return Ok(prev.value_e8s.into());
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    // Automatic wake-up for a pair that may not be in the active set yet.
+    let _ = xrc::ensure_xrc_fresh_for(&[asset_a, asset_b]).await;
 
     let pair = PoolPair::canonical(asset_a, asset_b)?;
     let (in_a, in_b) = if pair.asset_a == asset_a {
@@ -665,6 +667,10 @@ pub async fn reserve_mint_is_for_user(
     } else {
         (b_u128, a_u128)
     };
+
+    // reserve-core may be warm while dex-core has idled and backed its oracle off. Wake the
+    // pair before the freshness gate so a Path A mint cannot fail on a cold dex cache.
+    let _ = xrc::ensure_xrc_fresh_for(&[pair.asset_a, pair.asset_b]).await;
 
     let now_ns = ic_cdk::api::time();
     let (ledger_a, fee_a, ledger_b, fee_b, is_ledger, tti_ledger) = STATE.with(|s| {
@@ -920,6 +926,8 @@ pub async fn burn_global_is(
         return Ok(vec![(AssetKind::CkBtc, prev.value_e8s.into())]);
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let active_assets = STATE.with(|s| xrc::active_xrc_assets(&s.borrow()));
+    let _ = xrc::ensure_xrc_fresh_for(&active_assets).await;
 
     let (cooldown, esc_avail, is_ledger) = STATE.with(|s| {
         let st = s.borrow();
@@ -1174,6 +1182,8 @@ pub async fn burn_reserve_is_in_kind(
         return Ok(prev);
     }
     let _guard = InFlightGuard::acquire(caller)?;
+    let active_assets = STATE.with(|s| xrc::active_xrc_assets(&s.borrow()));
+    let _ = xrc::ensure_xrc_fresh_for(&active_assets).await;
 
     let is_ledger = STATE.with(|s| {
         let st = s.borrow();
