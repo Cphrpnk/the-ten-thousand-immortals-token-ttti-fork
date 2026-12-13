@@ -816,6 +816,11 @@ function SealedBidForm({
                 The wallet balance must cover the deposit plus ledger fees.
               </p>
             )}
+            {balance.isError && (
+              <p className="text-sm text-destructive">
+                Could not read the {V24_ASSETS[asset].symbol} wallet balance.
+              </p>
+            )}
 
             <Button
               type="submit"
