@@ -12,9 +12,10 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(root, "src", "frontend", "dist");
 
-// TEMPORARY test ICP ledger used by the mainnet canary. Remove this override
-// when the app is pointed back at the official ICP ledger.
+// TEMPORARY test ledgers used by the mainnet canary. Remove these overrides
+// when the app is pointed back at the official ledgers.
 const TEST_ICP_LEDGER_ID = "sgb3d-6iaaa-aaaam-ajueq-cai";
+const TEST_CKUSDC_LEDGER_ID = "5bjk6-eaaaa-aaaai-ayjbq-cai";
 
 const KNOWN_CANISTERS = [
   "tti-ledger",
@@ -89,7 +90,12 @@ const backendCanisterId =
 // The app treats the literal string "undefined" as "not configured".
 const canisterEnv = {
   ...canisters,
-  ...(isLocal ? {} : { "icp-ledger": TEST_ICP_LEDGER_ID }),
+  ...(isLocal
+    ? {}
+    : {
+        "icp-ledger": TEST_ICP_LEDGER_ID,
+        "ckusdc-ledger": TEST_CKUSDC_LEDGER_ID,
+      }),
 };
 
 const config = {

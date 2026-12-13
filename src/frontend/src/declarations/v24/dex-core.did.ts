@@ -151,6 +151,12 @@ export interface TestIcpFaucetStatus {
   can_claim_at: Opt<bigint>;
 }
 
+export interface TestCkusdcFaucetStatus {
+  amount: bigint;
+  claimed_at: Opt<bigint>;
+  can_claim_at: Opt<bigint>;
+}
+
 export type FeeRoutingMode =
   | { ManualClaim: null }
   | { AutoRecoveryThenCompound: null }
@@ -257,6 +263,7 @@ export interface DexCoreService {
   ) => Promise<DexResult<[bigint, bigint]>>;
   claim_fee_basket: () => Promise<DexResult<Array<[AssetKind, bigint]>>>;
   claim_test_icp: () => Promise<DexResult<bigint>>;
+  claim_test_ckusdc: () => Promise<DexResult<bigint>>;
   claim_fees_as: (
     targetAsset: AssetKind,
     minOut: bigint,
@@ -282,6 +289,7 @@ export interface DexCoreService {
   ) => Promise<DexResult<BootstrapStatusView>>;
   get_asset_registry: () => Promise<Array<AssetRegistryEntry>>;
   get_test_icp_faucet_status: () => Promise<TestIcpFaucetStatus>;
+  get_test_ckusdc_faucet_status: () => Promise<TestCkusdcFaucetStatus>;
   get_audit_events: () => Promise<Array<string>>;
   get_auto_compound_position: (
     owner: Principal,
@@ -339,6 +347,7 @@ export interface DexCoreService {
     asset: AssetKind,
     maxImpactBps: bigint,
   ) => Promise<DexResult<[bigint, bigint]>>;
+  ensure_oracle: (assets: Array<AssetKind>) => Promise<DexResult<null>>;
   refresh_xrc_now: () => Promise<DexResult<null>>;
   register_core_asset: (entry: AssetRegistryEntry) => Promise<DexResult<null>>;
   remove_satellite_liquidity: (
@@ -540,6 +549,11 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     claimed_at: IDL.Opt(IDL.Nat64),
     can_claim_at: IDL.Opt(IDL.Nat64),
   });
+  const TestCkusdcFaucetStatus = IDL.Record({
+    amount: IDL.Nat,
+    claimed_at: IDL.Opt(IDL.Nat64),
+    can_claim_at: IDL.Opt(IDL.Nat64),
+  });
   const ClientTxKey = IDL.Record({
     caller: IDL.Principal,
     client_created_at_ns: IDL.Nat64,
@@ -678,6 +692,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     claim_delisted_pool: IDL.Func([PoolPair], [Result_4], []),
     claim_fee_basket: IDL.Func([], [Result_3], []),
     claim_test_icp: IDL.Func([], [Result], []),
+    claim_test_ckusdc: IDL.Func([], [Result], []),
     claim_fees_as: IDL.Func([AssetKind, IDL.Nat], [Result_3], []),
     create_satellite_pool: IDL.Func(
       [IDL.Principal, IDL.Principal],
@@ -695,6 +710,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
     finalize_bootstrap_pool: IDL.Func([PoolPair], [Result_5], []),
     get_asset_registry: IDL.Func([], [IDL.Vec(AssetRegistryEntry)], ["query"]),
     get_test_icp_faucet_status: IDL.Func([], [TestIcpFaucetStatus], ["query"]),
+    get_test_ckusdc_faucet_status: IDL.Func([], [TestCkusdcFaucetStatus], ["query"]),
     get_audit_events: IDL.Func([], [IDL.Vec(IDL.Text)], ["query"]),
     get_auto_compound_position: IDL.Func(
       [IDL.Principal],
@@ -750,6 +766,7 @@ export const dexCoreIdlFactory: IDL.InterfaceFactory = ({ IDL }) => {
       [Result_4],
       ["query"],
     ),
+    ensure_oracle: IDL.Func([IDL.Vec(AssetKind)], [Result_2], []),
     refresh_xrc_now: IDL.Func([], [Result_2], []),
     register_core_asset: IDL.Func([AssetRegistryEntry], [Result_2], []),
     remove_satellite_liquidity: IDL.Func([IDL.Nat64, IDL.Nat], [Result_4], []),

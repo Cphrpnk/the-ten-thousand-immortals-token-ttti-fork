@@ -387,6 +387,7 @@ service : (InitArgs) -> {
       Result_8,
     );
   redeem_tti : (nat, AssetKind, ClientTxKey) -> (Result_9);
+  ensure_oracle : (vec AssetKind) -> (Result);
   refresh_valuation : () -> (Result_10);
   register_core_asset : (AssetRegistryEntry) -> (Result);
   register_machine : (principal, text, nat64) -> (Result);

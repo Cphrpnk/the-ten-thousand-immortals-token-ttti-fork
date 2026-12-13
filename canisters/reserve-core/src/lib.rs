@@ -56,6 +56,7 @@ fn init(args: InitArgs) {
             }
         }
     });
+    state::note_oracle_demand();
     valuation::start_timers();
 }
 
@@ -90,6 +91,7 @@ fn post_upgrade(args: Option<UpgradeArgs>) {
             }
         });
     }
+    state::note_oracle_demand();
     valuation::start_timers();
 }
 
@@ -197,8 +199,23 @@ fn get_audit_events(offset: u64, limit: u64) -> Vec<String> {
 
 #[update]
 async fn refresh_valuation() -> Result<IntrinsicValuationView, ProtocolError> {
+    // Governance recovery path; user flows use `ensure_oracle` and fetch only stale assets.
+    let caller = ic_cdk::api::msg_caller();
+    STATE.with(|s| state::ensure_governance(&s.borrow(), caller))?;
     valuation::refresh_all_xrc_and_snapshot().await?;
     Ok(valuation::get_intrinsic_b())
+}
+
+/// Automatic quote/user-flow wake-up.  An empty vector refreshes the active set; otherwise only
+/// the requested assets are considered.
+#[update]
+async fn ensure_oracle(assets: Vec<AssetKind>) -> Result<(), ProtocolError> {
+    let list = if assets.is_empty() {
+        STATE.with(|s| valuation::active_xrc_assets(&s.borrow()))
+    } else {
+        assets
+    };
+    valuation::ensure_xrc_fresh_for(&list).await
 }
 
 // ---------- Primary Minting (§4) ----------

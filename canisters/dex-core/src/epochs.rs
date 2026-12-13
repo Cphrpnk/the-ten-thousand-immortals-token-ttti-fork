@@ -250,6 +250,14 @@ fn close_current_epoch_in_ram(st: &mut DexState, end_ns: u64, synced_tip: u64) -
     closed_ep
 }
 
+struct EpochBusyGuard;
+
+impl Drop for EpochBusyGuard {
+    fn drop(&mut self) {
+        EPOCH_TIMER_BUSY.with(|b| *b.borrow_mut() = false);
+    }
+}
+
 /// Syncs `is-ledger` blocks via ICRC-3 (`icrc3_get_blocks` + archives), closes any elapsed epochs,
 /// and invokes the idempotent batched router (`§16.3`, `I-11`, `I-12`, `T-30`, `T-49`).
 pub async fn on_epoch_timer() -> Result<u64, ProtocolError> {
@@ -266,6 +274,7 @@ pub async fn on_epoch_timer() -> Result<u64, ProtocolError> {
         // A concurrent tick closes nothing new this epoch (`T-49`).
         return Ok(0);
     }
+    let _guard = EpochBusyGuard;
 
     let (is_ledger, mut cursor) = STATE.with(|s| {
         let st = s.borrow();
@@ -322,7 +331,7 @@ pub async fn on_epoch_timer() -> Result<u64, ProtocolError> {
             closed_list.push(ep);
         }
 
-        // Apply remaining blocks belonging to the current active epoch
+        // Apply remaining blocks belonging to the current active epoch.
         while block_idx < fetched_blocks.len() {
             let (bid, ref tx) = fetched_blocks[block_idx];
             apply_parsed_tx_in_epoch(&mut st, tx, dex_id);
@@ -339,12 +348,12 @@ pub async fn on_epoch_timer() -> Result<u64, ProtocolError> {
     if !closed_epochs_to_route.is_empty() {
         let needs_xrc_refresh = STATE.with(|s| {
             let st = s.borrow();
-            AssetKind::NON_TTI
+            xrc::active_xrc_assets(&st)
                 .iter()
                 .any(|a| !xrc::xrc_fresh(&st, *a, now_ns))
         });
         if needs_xrc_refresh {
-            let _ = xrc::refresh_all_xrc_now().await;
+            let _ = xrc::refresh_active_xrc_now().await;
         }
         let route_now_ns = ic_cdk::api::time();
         for ep in closed_epochs_to_route {
@@ -352,7 +361,6 @@ pub async fn on_epoch_timer() -> Result<u64, ProtocolError> {
         }
     }
 
-    EPOCH_TIMER_BUSY.with(|b| *b.borrow_mut() = false);
     // Returns the number of epochs closed by this tick, so a duplicate call is observably idempotent (`T-49`).
     Ok(newly_closed)
 }

@@ -11,7 +11,7 @@ import { formatUnits } from "../token";
 let txNonceCounter = 0n;
 
 /**
- * Build a unique deterministic-shape ClientTxKey for idempotent v2.4 canister updates
+ * Build a unique deterministic-shape ClientTxKey for idempotent TTI canister updates
  * (deposit, deposit_is, withdraw, withdraw_is, mint, swap, pledge, burn).
  */
 export function newClientTxKey(caller: Principal): ClientTxKey {

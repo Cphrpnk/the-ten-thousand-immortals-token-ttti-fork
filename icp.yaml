@@ -242,4 +242,5 @@ environments:
       - dex-core
       - reserve-core
       - lending-core
+      - ckusdc-ledger
       - frontend

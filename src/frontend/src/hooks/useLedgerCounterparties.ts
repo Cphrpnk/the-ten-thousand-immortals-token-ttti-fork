@@ -79,7 +79,7 @@ async function readStandaloneIndexCounterparties(
 }
 
 /**
- * Recent counterparties of `owner` read from standalone v2.4 `tti-index` and
+ * Recent counterparties of `owner` read from standalone TTI `tti-index` and
  * `is-index`, plus mainnet pay-token indexes when not on local replica.
  */
 export function useLedgerCounterparties(
@@ -211,7 +211,7 @@ export function useLedgerCounterparties(
   };
 }
 
-/** Text of the primary v2.4 dex-core canister principal. */
+/** Text of the primary TTI dex-core canister principal. */
 export function useContractPrincipalText() {
   const config = useV24Config();
   return {
@@ -225,7 +225,7 @@ export interface DexCustodyAccount {
   account: Account__3;
 }
 
-/** Legacy custody account list; unused in v2.4 where escrow lives in dex-core. */
+/** Legacy custody account list; unused in TTI where escrow lives in dex-core. */
 export function useDexCustodyAccounts() {
   return useQuery<Array<DexCustodyAccount>>({
     queryKey: ["ledgerCounterparties", "dexCustodyAccounts"],

@@ -14,7 +14,7 @@ import { useActor } from "./useActor";
 /** Rates are published hourly by the contract; re-read about every hour. */
 const FX_REFETCH_MS = 60 * 60 * 1000;
 
-/** Public ECB-based rates per 1 EUR (rateE8); disabled until v2.4 FX feed exists. */
+/** Public ECB-based rates per 1 EUR (rateE8); disabled until TTI FX feed exists. */
 export function useFxRatesView() {
   const { actor } = useActor();
   return useQuery<FxRatesView>({

@@ -20,7 +20,7 @@ type DetailRow = {
   canister?: boolean;
 };
 
-/** The public v2.4 token card. Reads the live ledgers and Reserve config. */
+/** The public TTI token card. Reads the live ledgers and Reserve config. */
 export function TokenInfo() {
   const config = useV24Config();
   const tokens = useV24Tokens();

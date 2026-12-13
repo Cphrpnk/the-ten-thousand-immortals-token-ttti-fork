@@ -40,7 +40,7 @@ function decimalsOf(token: FiatToken): number {
 }
 
 /**
- * Current USD unit prices of every supported v2.4 token (TTI, IS, ICP, ckBTC,
+ * Current USD unit prices of every supported TTI token (TTI, IS, ICP, ckBTC,
  * ckETH, ckUSDC, ckUSDT) from dex-core / reserve-core / xrc-mock.
  */
 export function useFiatRates(): FiatRates {
