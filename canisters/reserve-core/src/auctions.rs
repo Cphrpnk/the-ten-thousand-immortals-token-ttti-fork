@@ -109,6 +109,42 @@ pub fn open_returned_tti_auction() -> Result<u64, ProtocolError> {
     })
 }
 
+fn auction_status_view(
+    caller: Principal,
+    a: &ReturnedTtiAuction,
+    now_ns: u64,
+) -> AuctionStatusView {
+    let closed = a.status != TtiAuctionStatus::Open || now_ns >= a.closes_at_ns;
+    let visible_bids = if closed {
+        a.bids.clone()
+    } else {
+        // Sealed bids stay hidden until close (`§11.1`, `T-55`)
+        a.bids
+            .iter()
+            .filter(|b| b.bidder == caller)
+            .cloned()
+            .collect()
+    };
+    AuctionStatusView {
+        id: a.id,
+        lot_from_vault_e8s: a.lot_from_vault_e8s.into(),
+        lot_mint_remainder_e8s: a.lot_mint_remainder_e8s.into(),
+        total_lot_e8s: (a.lot_from_vault_e8s + a.lot_mint_remainder_e8s).into(),
+        opened_at_ns: a.opened_at_ns,
+        closes_at_ns: a.closes_at_ns,
+        status: if a.status == TtiAuctionStatus::Open && now_ns >= a.closes_at_ns {
+            TtiAuctionStatus::Closed
+        } else {
+            a.status.clone()
+        },
+        reserve_price_usd_e8s: a.reserve_price_usd_e8s.map(Nat::from),
+        bids_count: a.bids.len() as u64,
+        bids_visible: closed,
+        visible_bids,
+        settled_tti_e8s: a.settled_tti_e8s.into(),
+    }
+}
+
 pub fn get_auction_status(
     caller: Principal,
     auction_id: u64,
@@ -120,35 +156,37 @@ pub fn get_auction_status(
             .returned_tti_auctions
             .get(&auction_id)
             .ok_or_else(|| ProtocolError::NotFound("auction not found".into()))?;
-        let closed = a.status != TtiAuctionStatus::Open || now_ns >= a.closes_at_ns;
-        let visible_bids = if closed {
-            a.bids.clone()
-        } else {
-            // Sealed bids stay hidden until close (`§11.1`, `T-55`)
-            a.bids
-                .iter()
-                .filter(|b| b.bidder == caller)
-                .cloned()
-                .collect()
-        };
-        Ok(AuctionStatusView {
-            id: a.id,
-            lot_from_vault_e8s: a.lot_from_vault_e8s.into(),
-            lot_mint_remainder_e8s: a.lot_mint_remainder_e8s.into(),
-            total_lot_e8s: (a.lot_from_vault_e8s + a.lot_mint_remainder_e8s).into(),
-            opened_at_ns: a.opened_at_ns,
-            closes_at_ns: a.closes_at_ns,
-            status: if a.status == TtiAuctionStatus::Open && now_ns >= a.closes_at_ns {
-                TtiAuctionStatus::Closed
-            } else {
-                a.status.clone()
-            },
-            reserve_price_usd_e8s: a.reserve_price_usd_e8s.map(Nat::from),
-            bids_count: a.bids.len() as u64,
-            bids_visible: closed,
-            visible_bids,
-            settled_tti_e8s: a.settled_tti_e8s.into(),
-        })
+        Ok(auction_status_view(caller, a, now_ns))
+    })
+}
+
+/// Lists recent returned-TTI auctions, newest first. The active auction is
+/// always included first so a client can discover an open lot without an id.
+/// Bids remain caller-sealed while an auction is open (`§11.1`, `T-55`).
+pub fn list_auctions(caller: Principal, limit: u64) -> Vec<AuctionStatusView> {
+    if limit == 0 {
+        return Vec::new();
+    }
+    let cap = usize::try_from(limit.min(20)).unwrap_or(20);
+    let now_ns = ic_cdk::api::time();
+    STATE.with(|s| {
+        let st = s.borrow();
+        let mut ids: Vec<u64> = Vec::with_capacity(cap);
+        if let Some(active) = st.active_tti_auction_id {
+            ids.push(active);
+        }
+        for id in st.returned_tti_auctions.keys().rev() {
+            if ids.len() >= cap {
+                break;
+            }
+            if !ids.contains(id) {
+                ids.push(*id);
+            }
+        }
+        ids.iter()
+            .filter_map(|id| st.returned_tti_auctions.get(id))
+            .map(|a| auction_status_view(caller, a, now_ns))
+            .collect()
     })
 }
 

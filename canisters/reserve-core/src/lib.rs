@@ -479,6 +479,12 @@ fn get_auction_status(auction_id: u64) -> Result<AuctionStatusView, ProtocolErro
     auctions::get_auction_status(caller, auction_id)
 }
 
+#[query]
+fn list_returned_tti_auctions(limit: u64) -> Vec<AuctionStatusView> {
+    let caller = ic_cdk::api::msg_caller();
+    auctions::list_auctions(caller, limit)
+}
+
 #[update]
 fn open_returned_tti_auction() -> Result<u64, ProtocolError> {
     auctions::open_returned_tti_auction()

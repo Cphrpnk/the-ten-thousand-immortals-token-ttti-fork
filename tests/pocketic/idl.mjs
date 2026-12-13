@@ -840,6 +840,11 @@ export const reserveCoreIdl = () => {
       ["query"],
     ),
     list_seized_is_auctions: IDL.Func([], [IDL.Vec(SeizedIsAuction)], ["query"]),
+    list_returned_tti_auctions: IDL.Func(
+      [IDL.Nat64],
+      [IDL.Vec(AuctionStatusView)],
+      ["query"],
+    ),
     get_audit_events: IDL.Func([IDL.Nat64, IDL.Nat64], [IDL.Vec(IDL.Text)], ["query"]),
 
     refresh_valuation: IDL.Func(

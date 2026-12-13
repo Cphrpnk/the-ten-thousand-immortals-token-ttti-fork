@@ -109,6 +109,25 @@ export async function run() {
       const statusOpen = unwrapOk(await env.reserve.get_auction_status(aid));
       assert.equal(statusOpen.bids_visible, false, "T-55: bids hidden while Open");
 
+      // Discovery query includes the active lot first and keeps other callers' bids sealed.
+      const listedForAlice = await env.reserve.list_returned_tti_auctions(10n);
+      const listedAliceAuction = listedForAlice.find((a) => a.id === aid);
+      assert.ok(listedAliceAuction, "list_returned_tti_auctions includes the active lot");
+      assert.equal(listedAliceAuction.bids_visible, false);
+      assert.equal(listedAliceAuction.visible_bids.length, 1, "active lister sees only their own bid");
+      env.reserve.setIdentity(env.gov);
+      const listedForGov = await env.reserve.list_returned_tti_auctions(10n);
+      assert.equal(
+        listedForGov.find((a) => a.id === aid)?.visible_bids.length ?? -1,
+        0,
+        "other callers see no sealed bids while open",
+      );
+      assert.equal(
+        (await env.reserve.list_returned_tti_auctions(0n)).length,
+        0,
+        "zero limit returns no auctions",
+      );
+
       await env.approveLedger(env.ledgers.CkBtc, env.charlie, env.ids.reserveCoreId, bidC + 10_000n);
       env.reserve.setIdentity(env.charlie);
       unwrapOk(
@@ -137,6 +156,13 @@ export async function run() {
       const statusClosed = unwrapOk(await env.reserve.get_auction_status(aid));
       assert.equal(statusClosed.bids_visible, true, "T-55: bids visible after close");
       assert.ok("Settled" in statusClosed.status, "T-55: auction marked Settled");
+
+      const listedSettled = await env.reserve.list_returned_tti_auctions(10n);
+      const settledView = listedSettled.find((a) => a.id === aid);
+      assert.ok(settledView, "list_returned_tti_auctions keeps settled history");
+      assert.ok("Settled" in settledView.status);
+      assert.equal(settledView.visible_bids.length, 4, "settled lot publishes every bid");
+      assert.ok(settledView.settled_tti_e8s > 0n, "settled lot reports settled TTI");
       // Dave's losing bid below reserve price must be claimable
       const daveClaim = await env.reserve.get_claimable(env.dave.getPrincipal(), ASSETS.CkBtc);
       assert.ok(daveClaim > 0n, "T-55: losing bid refundable via claimable");
