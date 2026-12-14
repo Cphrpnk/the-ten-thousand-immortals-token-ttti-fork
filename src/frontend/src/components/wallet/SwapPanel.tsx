@@ -32,6 +32,7 @@ import {
   quoteSatelliteExactIn,
   resolveLedgerId,
 } from "../../lib/v24";
+import { AmountSlider } from "../AmountSlider";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -489,6 +490,25 @@ export function SwapPanel({
                 data-ocid="wallet.swap.amount_input"
               />
             </div>
+
+            {fromInfo && (
+              <AmountSlider
+                valueText={amount}
+                onChangeText={(text) => {
+                  setAmount(text);
+                  setError(null);
+                  setResult(null);
+                }}
+                decimals={fromInfo.decimals}
+                max={totalMaxInput}
+                disabled={running}
+                label="Swap amount"
+                formatValue={(value) =>
+                  `${formatUnits(value, fromInfo.decimals, 0)} ${fromInfo.symbol}`
+                }
+                ocid="wallet.swap.amount_slider"
+              />
+            )}
 
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="flex gap-1">

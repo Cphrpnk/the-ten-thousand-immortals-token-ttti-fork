@@ -22,6 +22,7 @@ import { useWalletBalances } from "../../hooks/useWallet";
 import { useLanguage } from "../../i18n/core";
 import { formatUnits, parseUnits, unitsInputValue } from "../../lib/token";
 import { type V24AssetKey, V24_ASSETS, resolveLedgerId } from "../../lib/v24";
+import { AmountSlider } from "../AmountSlider";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -500,6 +501,21 @@ export function DexEscrowPanel({ owner }: DexEscrowPanelProps) {
                     className="font-mono text-sm"
                     autoComplete="off"
                     data-ocid="wallet.dex_escrow.amount_input"
+                  />
+                  <AmountSlider
+                    valueText={amountInput}
+                    onChangeText={(text) => {
+                      setAmountInput(text);
+                      setFormError(null);
+                    }}
+                    decimals={decimals}
+                    max={maxAmount}
+                    disabled={busy}
+                    label={`Amount (${selectedMeta.symbol})`}
+                    formatValue={(value) =>
+                      `${formatUnits(value, decimals, 0, lang)} ${selectedMeta.symbol}`
+                    }
+                    ocid="wallet.dex_escrow.amount_slider"
                   />
                 </div>
 

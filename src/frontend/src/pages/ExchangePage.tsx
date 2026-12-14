@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AmountSlider } from "../components/AmountSlider";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -48,7 +49,12 @@ import {
   useV24Valuation,
 } from "../hooks/useV24";
 import { useWalletBalance } from "../hooks/useWallet";
-import { formatUnits, parseUnits, unitsInputValue } from "../lib/token";
+import {
+  formatUnits,
+  parseUnits,
+  spendableWithFees,
+  unitsInputValue,
+} from "../lib/token";
 import {
   type CoreAssetKey,
   MIN_MINT_TTI_E8S,
@@ -685,6 +691,31 @@ export function ExchangePage() {
                       : "Reserve + 1% fee; pair below"}
                   </span>
                 </div>
+                <AmountSlider
+                  valueText={payInputValue}
+                  onChangeText={(text) => {
+                    setAmountSource("pay");
+                    setPayText(text);
+                    setError(null);
+                  }}
+                  decimals={payMeta.decimals}
+                  max={
+                    balanceByAsset[reserveAsset] !== undefined
+                      ? spendableWithFees(
+                          balanceByAsset[reserveAsset] ?? 0n,
+                          feesAndLedgers.fees[reserveAsset] ??
+                            payMeta.defaultFee,
+                          2,
+                        )
+                      : undefined
+                  }
+                  disabled={busy}
+                  label="Amount you pay"
+                  formatValue={(value) =>
+                    `${formatUnits(value, payMeta.decimals, 0)} ${payMeta.symbol}`
+                  }
+                  ocid="buy.pay_slider"
+                />
               </div>
 
               <div className="flex justify-center">
@@ -751,6 +782,22 @@ export function ExchangePage() {
                   </span>
                   <span>10,000 TTI hard cap</span>
                 </div>
+                <AmountSlider
+                  valueText={ttiInputValue}
+                  onChangeText={(text) => {
+                    setAmountSource("tti");
+                    setQText(text);
+                    setError(null);
+                  }}
+                  decimals={8}
+                  min={MIN_MINT_TTI_E8S}
+                  max={remainingMintable}
+                  scale="log"
+                  disabled={busy}
+                  label="TTI amount"
+                  formatValue={(value) => `${formatUnits(value, 8, 0)} TTI`}
+                  ocid="buy.amount_slider"
+                />
               </div>
 
               {path === "pathB" && (

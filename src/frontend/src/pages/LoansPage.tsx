@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AmountSlider } from "../components/AmountSlider";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -264,6 +265,18 @@ function LoanCardItem({
                 onChange={(e) => setRepayText(e.target.value)}
                 disabled={repayLoan.isPending}
                 className="h-9 font-mono"
+              />
+              <AmountSlider
+                valueText={repayText}
+                onChangeText={setRepayText}
+                decimals={V24_ASSETS[repayAsset].decimals}
+                max={repayAsset === debtKey ? totalOwed : undefined}
+                disabled={repayLoan.isPending}
+                label="Repayment amount"
+                formatValue={(value) =>
+                  `${formatUnits(value, V24_ASSETS[repayAsset].decimals, 0)} ${V24_ASSETS[repayAsset].symbol}`
+                }
+                ocid={`loans.loan.${loan.id.toString()}.repay_slider`}
               />
             </div>
             <Button
