@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AmountSlider } from "../components/AmountSlider";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -746,6 +747,18 @@ export function PoolsPage() {
                           Max
                         </Button>
                       </div>
+                      <AmountSlider
+                        valueText={autoWithdrawText}
+                        onChangeText={setAutoWithdrawText}
+                        decimals={8}
+                        max={autoCompound?.shares}
+                        disabled={!autoCompoundEnabled}
+                        label="Auto-Compound shares to withdraw"
+                        formatValue={(value) =>
+                          `${formatUnits(value, 8, 0)} shares`
+                        }
+                        ocid="pools.auto_withdraw.slider"
+                      />
                     </div>
                     <Button
                       type="button"
@@ -1791,6 +1804,16 @@ function BurnIsDialog({
                 Max
               </Button>
             </div>
+            <AmountSlider
+              valueText={amountText}
+              onChangeText={setAmountText}
+              decimals={8}
+              max={isEscrowAvail > 0n ? isEscrowAvail : isWalletBal}
+              disabled={burnMutation.isPending}
+              label="Amount of IS to burn"
+              formatValue={(value) => `${formatUnits(value, 8, 0)} IS`}
+              ocid="pools.burn_is.slider"
+            />
           </div>
 
           <div className="space-y-1.5">

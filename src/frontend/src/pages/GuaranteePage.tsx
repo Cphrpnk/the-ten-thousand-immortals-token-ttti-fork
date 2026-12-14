@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AmountSlider } from "../components/AmountSlider";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -44,7 +45,7 @@ import {
   useV24RetryReserveClaimMutation,
 } from "../hooks/useV24Guarantee";
 import { useWalletBalance } from "../hooks/useWallet";
-import { formatUnits, parseUnits } from "../lib/token";
+import { formatUnits, parseUnits, spendableWithFees } from "../lib/token";
 import {
   NON_TTI_CORE_KEYS,
   V24_ASSETS,
@@ -471,6 +472,23 @@ export function GuaranteePage() {
                     </Button>
                   ))}
                 </div>
+                <AmountSlider
+                  valueText={amountText}
+                  onChangeText={(text) => {
+                    setAmountText(text);
+                    setError(null);
+                  }}
+                  decimals={8}
+                  max={
+                    ttiBalance !== undefined
+                      ? spendableWithFees(ttiBalance, ttiFee, 2)
+                      : undefined
+                  }
+                  disabled={busy}
+                  label="TTI amount to redeem"
+                  formatValue={(value) => `${formatUnits(value, 8, 0)} TTI`}
+                  ocid="guarantee.amount_slider"
+                />
               </div>
 
               {/* Payout Asset */}

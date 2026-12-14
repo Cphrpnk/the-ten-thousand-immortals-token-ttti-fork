@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AmountSlider } from "../components/AmountSlider";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -675,6 +676,17 @@ function SealedBidForm({
                     ? "This lot is a block sale: the full lot must be taken."
                     : `Minimum ${formatTti(MIN_SEALED_BID_TTI_E8S)} · maximum ${formatTti(totalLot)}.`}
                 </p>
+                <AmountSlider
+                  valueText={qtyText}
+                  onChangeText={setQtyText}
+                  decimals={8}
+                  min={MIN_SEALED_BID_TTI_E8S}
+                  max={totalLot}
+                  disabled={placeBid.isPending}
+                  label="Bid quantity (TTI)"
+                  formatValue={(value) => formatTti(value)}
+                  ocid="auction.bid_form.qty_slider"
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="auction-price">Price (USD per TTI)</Label>
@@ -706,6 +718,23 @@ function SealedBidForm({
                     </>
                   )}
                 </p>
+                <AmountSlider
+                  valueText={priceText}
+                  onChangeText={setPriceText}
+                  decimals={8}
+                  min={TTI_AUCTION_RESERVE_FLOOR_USD_E8S}
+                  max={
+                    marketTti !== null &&
+                    marketTti > TTI_AUCTION_RESERVE_FLOOR_USD_E8S
+                      ? marketTti * 2n
+                      : TTI_AUCTION_RESERVE_FLOOR_USD_E8S * 4n
+                  }
+                  scale="log"
+                  disabled={placeBid.isPending}
+                  label="Bid price (USD per TTI)"
+                  formatValue={(value) => formatUsd(value)}
+                  ocid="auction.bid_form.price_slider"
+                />
               </div>
             </div>
 
