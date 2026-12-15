@@ -577,9 +577,8 @@ pub fn compute_metrics(st: &ReserveState, now_ns: u64) -> ValuationMetrics {
         RESERVE_PER_TTI_USD_E8S
     };
 
-    // The Phase-2 switch is driven by the auction phase or by closing the primary mint (`§5.3`, `T-32`).
-    let phase2 = st.config.primary_mint_closed
-        || st.config.phase >= tti_types::ProtocolPhase::Phase2Auctions;
+    // The Phase-2 switch happens when the primary mint closes (`§5.3`, `I-02`, `T-32`, `T-56`).
+    let phase2 = st.config.primary_mint_closed;
     let r_redeem_usd_e8s = if !phase2 {
         RESERVE_PER_TTI_USD_E8S.min(b_usd_e8s)
     } else {

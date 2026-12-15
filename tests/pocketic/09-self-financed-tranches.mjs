@@ -133,11 +133,15 @@ async function runT66() {
 async function runT63ToT65() {
   const env = await bootProtocolEnv();
   try {
-    // 171 TTI Path A (pool_tti = 171, 171 IS) + 160 TTI Path B in CkBtc/CkUsdc (80 IS, $800k/side depth)
-    // => c_active = 331, pool_tti = 171, r_redeem = $9,500 (Phase 3), S_IS = 251
-    // => E = 160 * $500 - 171 * $450 = $80,000 - $76,950 = $3,050 exact!
-    await env.mintPathA(env.dave, "CkBtc", "CkBtc", 171n * E8S);
-    await env.mintPathB(env.dave, "CkBtc", "CkBtc", "CkUsdc", 160n * E8S);
+    // Close the primary mint exactly at the cap first: 5260 TTI Path A (pool_tti = 5260)
+    // + 4740 TTI Path B (wallet TTI) => c_active = 10,000, primary_mint_closed = true.
+    // Only now is r_redeem = $9,500 legitimate (`§5.3` / I-02: the Phase-2 switch is
+    // driven by primary-mint close, not by the governance phase alone).
+    // => E = (10000 - 9500) * 10000 - 950 * 5260 = $5,000,000 - $4,997,000 = $3,000 exact!
+    await env.mintPathA(env.dave, "CkBtc", "CkBtc", 5260n * E8S);
+    await env.mintPathB(env.dave, "CkBtc", "CkBtc", "CkUsdc", 4740n * E8S);
+    const cfgClosed = await env.reserve.get_config();
+    assert.equal(cfgClosed.primary_mint_closed, true, "setup: primary mint closed at cap");
     await env.activatePhase3();
 
     await env.approveLedger(env.ledgers.CkBtc, env.dave, env.ids.reserveCoreId, 100_000n);
@@ -390,11 +394,13 @@ async function runT63ToT65() {
         ),
       );
 
-      // Increase E by ~$5,000 via 10 TTI Path B mint -> E ≈ $7,550
-      await env.mintPathB(env.dave, "CkBtc", "CkBtc", "CkUsdc", 10n * E8S);
-      await env.advanceEpochs(1);
+      // The primary mint is closed, so E can no longer be expanded by minting.
+      // The neutral Tranche B above left E unchanged; reuse that surplus directly.
       const exExpanded = await env.reserve.get_reserve_excess_e();
-      assert.ok(exExpanded.excess_e_usd_e8s >= 7_000n * E8S, `T-64: expanded E=${exExpanded.excess_e_usd_e8s} >= $7,000`);
+      assert.ok(
+        exExpanded.excess_e_usd_e8s >= 2_400n * E8S,
+        `T-64: E after neutral loan = ${exExpanded.excess_e_usd_e8s} (expected ≈ $2,500+)`,
+      );
 
       // Now deposit 0.5 IS more for Alice (2.5 IS total escrow) and borrow A=capA, B=$6,500 => beyond (~$3,315) <= E
       await env.approveLedger(env.ledgers.Is, env.alice, env.ids.lendingCoreId, E8S / 2n);
@@ -403,11 +409,14 @@ async function runT63ToT65() {
         await env.lending.deposit_is(E8S / 2n, false, nextTxKey(env.alice.getPrincipal(), await env.nowNs())),
       );
       const pledge64b = (25n * E8S) / 10n;
-      const q64b = unwrapOk(await env.lending.get_self_financed_quote(pledge64b, 100_000n * E8S, 6_500n * E8S));
-      assert.ok(q64b.beyond_usd_e8s > 3_000n * E8S && q64b.beyond_usd_e8s <= exExpanded.excess_e_usd_e8s);
+      const q64b = unwrapOk(await env.lending.get_self_financed_quote(pledge64b, 100_000n * E8S, 5_500n * E8S));
+      assert.ok(
+        q64b.beyond_usd_e8s > 2_000n * E8S && q64b.beyond_usd_e8s <= exExpanded.excess_e_usd_e8s,
+        `T-64: beyond=${q64b.beyond_usd_e8s} must be > $2,000 and <= E=${exExpanded.excess_e_usd_e8s}`,
+      );
 
       const a64b = usdE8sToCkBtcFloor(q64b.a_usd_e8s);
-      const b64b = 6_500n * 1_000_000n;
+      const b64b = 5_500n * 1_000_000n;
       const loan64b = unwrapOk(
         await env.lending.originate_self_financed_loan(
           pledge64b,
