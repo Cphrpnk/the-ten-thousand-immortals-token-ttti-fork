@@ -892,7 +892,8 @@ function LotCard({
 }) {
   const countdown = useCountdown(auction?.closes_at_ns);
   const total = auction ? totalLotE8s(auction) : vaultE8s + remainderE8s;
-  const canOpen = phaseActive && !paused && !auction && total > 0n && !opening;
+  const canOpen =
+    phaseActive && mintClosed && !paused && !auction && total > 0n && !opening;
 
   return (
     <Card className={CARD_CLASS} data-ocid="auction.lot">
@@ -916,14 +917,18 @@ function LotCard({
           {auction
             ? `Lot #${auction.id.toString()}`
             : total > 0n
-              ? "Next lot is ready"
+              ? mintClosed
+                ? "Next lot is ready"
+                : "Next lot waits for the mint to close"
               : "No lot yet"}
         </CardTitle>
         <CardDescription>
           {auction
             ? "Sealed bids stay hidden until the countdown ends. The highest price wins; ties go to the larger bid value, then the earlier bid."
             : total > 0n
-              ? "Returned TTI and the primary-mint remainder are ready to be offered as one sealed-bid lot."
+              ? mintClosed
+                ? "Returned TTI and the primary-mint remainder are ready to be offered as one sealed-bid lot."
+                : "Returned TTI is accumulating in the vault. The first auction opens only after the primary mint closes, and its lot includes the mint remainder."
               : "Returned TTI accumulates in the vault when holders redeem or when the protocol seizes collateral. The mint remainder joins the first lot."}
         </CardDescription>
       </CardHeader>
@@ -1028,6 +1033,14 @@ function LotCard({
             Auctions are gated until Phase 2 · Auctions.
           </p>
         )}
+        {phaseActive && !mintClosed && total > 0n && (
+          <p
+            className="text-sm text-warning"
+            data-ocid="auction.lot.mint_open_note"
+          >
+            Auctions open after the primary mint closes.
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -1104,6 +1117,8 @@ export function AuctionPage() {
   const vaultE8s = config?.returned_tti_vault_e8s ?? 0n;
   const remainderE8s = config?.primary_mint_remainder_e8s ?? 0n;
   const mintClosed = config?.primary_mint_closed ?? false;
+  const auctionsEnabled = phaseActive && mintClosed;
+  const remainingMintableE8s = reserve.data?.remainingMintableE8s ?? 0n;
   const paused = config?.paused ?? false;
   const list = auctions.data ?? [];
 
@@ -1227,11 +1242,25 @@ export function AuctionPage() {
             </Alert>
           )}
 
-          {phaseActive && openLot && (
+          {phaseActive && !mintClosed && (
+            <Alert data-ocid="auction.mint_open_notice">
+              <Clock3 className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle>
+                Auctions open after the primary mint closes
+              </AlertTitle>
+              <AlertDescription>
+                {formatTti(remainingMintableE8s)} of the 10,000 TTI cap is still
+                open to mint. Returned TTI accumulates in the vault; the first
+                lot opens once the mint closes and includes the mint remainder.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {auctionsEnabled && openLot && (
             <SealedBidForm
               key={openLot.id.toString()}
               auction={openLot}
-              phaseActive={phaseActive}
+              phaseActive={auctionsEnabled}
               paused={paused}
             />
           )}
