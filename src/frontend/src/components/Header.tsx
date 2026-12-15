@@ -229,8 +229,6 @@ export function Header() {
             size="sm"
             className="px-3 sm:px-4"
             ocid="header.buy_ttti_button"
-            auctionWhenMintEnded
-            auctionOcid="header.auction_button"
           />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
