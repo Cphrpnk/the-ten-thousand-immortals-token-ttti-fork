@@ -65,6 +65,11 @@ pub fn open_returned_tti_auction() -> Result<u64, ProtocolError> {
             return Err(ProtocolPhase::Phase2Auctions)
                 .map_err(|_| ProtocolError::PhaseNotActive("Phase 2 Auctions not active".into()));
         }
+        if !st.config.primary_mint_closed {
+            return Err(ProtocolError::WindowClosed(
+                "primary mint is still open; auctions start after it closes".into(),
+            ));
+        }
         if let Some(active_id) = st.active_tti_auction_id {
             if let Some(a) = st.returned_tti_auctions.get(&active_id) {
                 if a.status == TtiAuctionStatus::Open {
@@ -216,6 +221,11 @@ pub async fn place_sealed_bid(
         if st.config.phase < ProtocolPhase::Phase2Auctions {
             return Err(ProtocolError::PhaseNotActive(
                 "Phase 2 Auctions not active".into(),
+            ));
+        }
+        if !st.config.primary_mint_closed {
+            return Err(ProtocolError::WindowClosed(
+                "primary mint is still open; auctions start after it closes".into(),
             ));
         }
         if !valuation::xrc_fresh(&st, deposit_asset, now_ns) {

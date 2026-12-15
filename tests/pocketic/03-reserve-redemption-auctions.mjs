@@ -62,9 +62,128 @@ export async function run() {
       console.log("  [PASS] T-31 Phase-1 redemption cap <= $10k");
     }
 
-    // T-32: Phase-2 payout (`95% of b`, raising `b'` for remaining holders)
+    // I-36: the Phase 2 flag does not open auctions before the primary mint closes.
     {
       await env.activatePhase2();
+      env.reserve.setIdentity(env.gov);
+      unwrapErr(
+        await env.reserve.open_returned_tti_auction(),
+        "WindowClosed",
+        "I-36: open_returned_tti_auction blocked while primary mint is open",
+      );
+      console.log("  [PASS] I-36 Returned-TTI auction blocked while primary mint is open");
+    }
+
+    // T-57: Deferred Conversion Queue (`b` includes `a_transit`, slice-by-slice conversion via ckBTC/ICP)
+    {
+      // Open ckBTC/ICP pool (deep enough that queued slices stay inside the 150 bps guard)
+      const btcAmt = 10n * E8S;
+      const icpAmt = 100_000n * E8S;
+      await env.approveLedger(env.ledgers.CkBtc, env.dave, env.ids.dexCoreId, btcAmt + 10_000n);
+      await env.approveLedger(env.ledgers.Icp, env.dave, env.ids.dexCoreId, icpAmt + 100_000n);
+      env.dex.setIdentity(env.dave);
+      unwrapOk(await env.dex.deposit(ASSETS.CkBtc, btcAmt, nextTxKey(env.dave.getPrincipal(), await env.nowNs())));
+      unwrapOk(await env.dex.deposit(ASSETS.Icp, icpAmt, nextTxKey(env.dave.getPrincipal(), await env.nowNs())));
+      unwrapOk(
+        await env.dex.mint_is_with_5050_netted_zap(
+          ASSETS.CkBtc,
+          ASSETS.Icp,
+          btcAmt,
+          icpAmt,
+          0n,
+          nextTxKey(env.dave.getPrincipal(), await env.nowNs()),
+        ),
+      );
+
+      // Turn auto_convert OFF -> mint ICP -> holds ICP passively -> turn auto_convert ON -> run_deferred_conversion
+      env.reserve.setIdentity(env.gov);
+      unwrapOk(await env.reserve.governance_toggle_auto_convert(false));
+      await env.mintPathA(env.alice, "Icp", "CkUsdc", E8S);
+      const qBefore = await env.reserve.get_conversion_queue();
+      assert.ok(qBefore.some((x) => "Icp" in x.asset && x.a_liquid > 0n), "T-57: passive ICP held in queue");
+
+      env.reserve.setIdentity(env.gov);
+      unwrapOk(await env.reserve.governance_toggle_auto_convert(true));
+      let runs = 0;
+      while (runs < 10) {
+        const res = unwrapOk(await env.reserve.run_deferred_conversion(), "T-57 run_deferred_conversion");
+        runs += 1;
+        const qNow = await env.reserve.get_conversion_queue();
+        const remIcp = qNow.find((x) => "Icp" in x.asset)?.a_liquid ?? 0n;
+        if (remIcp === 0n) break;
+        assert.ok(res.length > 0);
+      }
+      const qAfter = await env.reserve.get_conversion_queue();
+      const remIcpAfter = qAfter.find((x) => "Icp" in x.asset)?.a_liquid ?? 0n;
+      assert.equal(remIcpAfter, 0n, "T-57: deferred conversion queue drained ICP into ckBTC");
+      console.log("  [PASS] T-57 Deferred Conversion Queue impact-bounded slices");
+    }
+
+    // T-44: Stale XRC degradation (advance > xrc_max_age_ns without refresh)
+    {
+      await env.activatePhase3();
+      const cfg = await env.reserve.get_config();
+      // Take the XRC mock offline so the refresh timers cannot keep the cache warm, then let it expire.
+      await env.pic.stopCanister({ canisterId: env.ids.xrcMockId, sender: env.gov.getPrincipal() });
+      await env.advanceTimeNs(cfg.xrc_max_age_ns + 5_000_000_000n, { refreshXrc: false });
+
+      // Mint must reject with OracleStaleOrUnavailable
+      env.reserve.setIdentity(env.alice);
+      unwrapErr(
+        await env.reserve.mint_tti_pooled_path_a(
+          ASSETS.CkBtc,
+          ASSETS.CkUsdc,
+          10_000_000n,
+          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
+        ),
+        "OracleStaleOrUnavailable",
+        "T-44: Path A mint rejects when XRC stale",
+      );
+
+      // Redemption must reject when XRC stale
+      unwrapErr(
+        await env.reserve.redeem_tti(
+          10_000_000n,
+          ASSETS.CkBtc,
+          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
+        ),
+        "OracleStaleOrUnavailable",
+        "T-44: redeem_tti rejects when XRC stale",
+      );
+
+      // Raw-basket burn (`OutZapMode::RawBasket`) MUST SUCCEED even when XRC is stale!
+      await env.advanceTimeNs(EPOCH_NS + 1_000_000_000n, { refreshXrc: false });
+      const aliceIs = await env.balanceOf("Is", env.alice.getPrincipal());
+      const smallBurn = aliceIs / 20n;
+      await env.approveLedger(env.ledgers.Is, env.alice, env.ids.dexCoreId, smallBurn);
+      env.dex.setIdentity(env.alice);
+      const rawOut = unwrapOk(
+        await env.dex.burn_global_is(
+          smallBurn,
+          { RawBasket: null },
+          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
+        ),
+        "T-44: RawBasket burn succeeds while XRC stale",
+      );
+      assert.ok(rawOut.length > 0);
+      await env.pic.startCanister({ canisterId: env.ids.xrcMockId, sender: env.gov.getPrincipal() });
+      await env.refreshAllXrc();
+      console.log("  [PASS] T-44 Stale XRC degradation & RawBasket continuity");
+    }
+
+    // T-56 precondition: close the primary mint exactly at the cap so this vault-only lot has no mint remainder.
+    {
+      const remaining = await env.reserve.remaining_mintable_e8s();
+      assert.ok(remaining > 0n, "T-56: mint still open before close");
+      await env.mintPathA(env.alice, "CkBtc", "CkUsdc", remaining);
+      const cfg = await env.reserve.get_config();
+      assert.equal(cfg.primary_mint_closed, true, "T-56: primary mint closed at the cap");
+      assert.equal(cfg.primary_mint_remainder_e8s, 0n, "T-56: exact cap leaves no mint remainder");
+      console.log("  [PASS] T-56 Primary mint closed exactly at cap");
+    }
+
+    // T-32: Phase-2 payout (`95% of b`, raising `b'` for remaining holders)
+    {
       const bBefore = await env.reserve.get_intrinsic_b();
       await env.approveLedger(env.ledgers.Tti, env.bob, env.ids.reserveCoreId, E8S + TTI_FEE * 2n);
       env.reserve.setIdentity(env.bob);
@@ -186,102 +305,6 @@ export async function run() {
       console.log("  [PASS] T-55 Sealed auction settlement & tie-breaking");
     }
 
-    // T-57: Deferred Conversion Queue (`b` includes `a_transit`, slice-by-slice conversion via ckBTC/ICP)
-    {
-      // Open ckBTC/ICP pool (deep enough that queued slices stay inside the 150 bps guard)
-      const btcAmt = 10n * E8S;
-      const icpAmt = 100_000n * E8S;
-      await env.approveLedger(env.ledgers.CkBtc, env.dave, env.ids.dexCoreId, btcAmt + 10_000n);
-      await env.approveLedger(env.ledgers.Icp, env.dave, env.ids.dexCoreId, icpAmt + 100_000n);
-      env.dex.setIdentity(env.dave);
-      unwrapOk(await env.dex.deposit(ASSETS.CkBtc, btcAmt, nextTxKey(env.dave.getPrincipal(), await env.nowNs())));
-      unwrapOk(await env.dex.deposit(ASSETS.Icp, icpAmt, nextTxKey(env.dave.getPrincipal(), await env.nowNs())));
-      unwrapOk(
-        await env.dex.mint_is_with_5050_netted_zap(
-          ASSETS.CkBtc,
-          ASSETS.Icp,
-          btcAmt,
-          icpAmt,
-          0n,
-          nextTxKey(env.dave.getPrincipal(), await env.nowNs()),
-        ),
-      );
-
-      // Turn auto_convert OFF -> mint ICP -> holds ICP passively -> turn auto_convert ON -> run_deferred_conversion
-      env.reserve.setIdentity(env.gov);
-      unwrapOk(await env.reserve.governance_toggle_auto_convert(false));
-      await env.mintPathA(env.alice, "Icp", "CkUsdc", E8S);
-      const qBefore = await env.reserve.get_conversion_queue();
-      assert.ok(qBefore.some((x) => "Icp" in x.asset && x.a_liquid > 0n), "T-57: passive ICP held in queue");
-
-      env.reserve.setIdentity(env.gov);
-      unwrapOk(await env.reserve.governance_toggle_auto_convert(true));
-      let runs = 0;
-      while (runs < 10) {
-        const res = unwrapOk(await env.reserve.run_deferred_conversion(), "T-57 run_deferred_conversion");
-        runs += 1;
-        const qNow = await env.reserve.get_conversion_queue();
-        const remIcp = qNow.find((x) => "Icp" in x.asset)?.a_liquid ?? 0n;
-        if (remIcp === 0n) break;
-        assert.ok(res.length > 0);
-      }
-      const qAfter = await env.reserve.get_conversion_queue();
-      const remIcpAfter = qAfter.find((x) => "Icp" in x.asset)?.a_liquid ?? 0n;
-      assert.equal(remIcpAfter, 0n, "T-57: deferred conversion queue drained ICP into ckBTC");
-      console.log("  [PASS] T-57 Deferred Conversion Queue impact-bounded slices");
-    }
-
-    // T-44: Stale XRC degradation (advance > xrc_max_age_ns without refresh)
-    {
-      await env.activatePhase3();
-      const cfg = await env.reserve.get_config();
-      // Take the XRC mock offline so the refresh timers cannot keep the cache warm, then let it expire.
-      await env.pic.stopCanister({ canisterId: env.ids.xrcMockId, sender: env.gov.getPrincipal() });
-      await env.advanceTimeNs(cfg.xrc_max_age_ns + 5_000_000_000n, { refreshXrc: false });
-
-      // Mint must reject with OracleStaleOrUnavailable
-      env.reserve.setIdentity(env.alice);
-      unwrapErr(
-        await env.reserve.mint_tti_pooled_path_a(
-          ASSETS.CkBtc,
-          ASSETS.CkUsdc,
-          10_000_000n,
-          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
-        ),
-        "OracleStaleOrUnavailable",
-        "T-44: Path A mint rejects when XRC stale",
-      );
-
-      // Redemption must reject when XRC stale
-      unwrapErr(
-        await env.reserve.redeem_tti(
-          10_000_000n,
-          ASSETS.CkBtc,
-          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
-        ),
-        "OracleStaleOrUnavailable",
-        "T-44: redeem_tti rejects when XRC stale",
-      );
-
-      // Raw-basket burn (`OutZapMode::RawBasket`) MUST SUCCEED even when XRC is stale!
-      await env.advanceTimeNs(EPOCH_NS + 1_000_000_000n, { refreshXrc: false });
-      const aliceIs = await env.balanceOf("Is", env.alice.getPrincipal());
-      const smallBurn = aliceIs / 20n;
-      await env.approveLedger(env.ledgers.Is, env.alice, env.ids.dexCoreId, smallBurn);
-      env.dex.setIdentity(env.alice);
-      const rawOut = unwrapOk(
-        await env.dex.burn_global_is(
-          smallBurn,
-          { RawBasket: null },
-          nextTxKey(env.alice.getPrincipal(), await env.nowNs()),
-        ),
-        "T-44: RawBasket burn succeeds while XRC stale",
-      );
-      assert.ok(rawOut.length > 0);
-      await env.pic.startCanister({ canisterId: env.ids.xrcMockId, sender: env.gov.getPrincipal() });
-      await env.refreshAllXrc();
-      console.log("  [PASS] T-44 Stale XRC degradation & RawBasket continuity");
-    }
   } finally {
     await env.tearDown();
   }
