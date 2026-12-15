@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useBuyFunnel } from "../../hooks/useBuyFunnel";
-import { useV24Health } from "../../hooks/useV24";
+import { useReserveConfig } from "../../hooks/useV24";
 import { LAYOUT_TEXT } from "../../i18n/common/layout";
 import { useDict } from "../../i18n/core";
 import { SETUP_TEXT } from "../../i18n/pages/setup";
@@ -51,7 +51,7 @@ export function BuyTttiButton({
   auctionOcid = "buy_ttti.auction_link",
 }: BuyTttiButtonProps) {
   const { startBuy } = useBuyFunnel();
-  const { data: v24Health } = useV24Health();
+  const { data: reserveData } = useReserveConfig();
   const t = useDict(SETUP_TEXT);
   const layoutText = useDict(LAYOUT_TEXT);
 
@@ -65,9 +65,9 @@ export function BuyTttiButton({
     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
   );
 
-  const mintEnded = Boolean(
-    v24Health?.dex && !("Phase1Launch" in v24Health.dex.phase),
-  );
+  // The mint has ended only when the primary mint actually closes (remaining
+  // supply below MIN_MINT) — not merely because governance advanced the phase.
+  const mintEnded = Boolean(reserveData?.reserveConfig.primary_mint_closed);
 
   if (auctionWhenMintEnded && mintEnded) {
     return (
