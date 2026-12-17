@@ -6,8 +6,9 @@ import {
   useV24AdminMutations,
 } from "../../../hooks/useV24Admin";
 import { useLanguage } from "../../../i18n/core";
-import { formatUnits, formatUsdE8 } from "../../../lib/token";
+import { formatUnits, formatUsdE8, parseUnits } from "../../../lib/token";
 import { V24_ASSETS, assetKindKey, pairKeyString } from "../../../lib/v24";
+import { AmountSlider } from "../../AmountSlider";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import {
@@ -17,6 +18,8 @@ import {
   CardHeader,
   CardTitle,
 } from "../../ui/card";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import {
   Table,
   TableBody,
@@ -42,16 +45,30 @@ export function V24DexAndReserveOps({
     claimCreatorFees,
     runDeferredConversion,
     openReturnedTtiAuction,
+    openSeizedIsAuction,
     processRedemptionQueue,
   } = useV24AdminMutations();
 
   const [auditTab, setAuditTab] = useState<"dex" | "reserve" | "lending">(
     "dex",
   );
+  const [seizedAmountText, setSeizedAmountText] = useState("");
+  const [seizedDurationMin, setSeizedDurationMin] = useState("10");
 
   const cov = snapshot.acquisitionCoverage;
   const seizure = snapshot.seizureStats;
   const rQueue = snapshot.redemptionQueue;
+  const seizedAmount = parseUnits(seizedAmountText, 8);
+  const seizedDurationMins = Number(seizedDurationMin);
+  const seizedDurationNs =
+    Number.isFinite(seizedDurationMins) && seizedDurationMins > 0
+      ? BigInt(Math.round(seizedDurationMins)) * 60n * 1_000_000_000n
+      : undefined;
+  const canOpenSeizedIs =
+    seizedAmount !== null &&
+    seizedAmount > 0n &&
+    seizure !== null &&
+    seizedAmount <= seizure.reserve_free_is;
 
   return (
     <div className="space-y-6">
@@ -457,6 +474,106 @@ export function V24DexAndReserveOps({
                       Requires Phase2Auctions+
                     </span>
                   )}
+              </div>
+            )}
+
+            {isGovernance && (
+              <div
+                className="space-y-3 rounded-lg border border-border bg-muted/20 p-3"
+                data-ocid="admin.seized_is.panel"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium text-foreground">
+                    Open Seized-IS Auction
+                  </p>
+                  <span className="font-mono text-muted-foreground">
+                    Available ReserveFreeIS:{" "}
+                    {seizure
+                      ? `${formatUnits(seizure.reserve_free_is, 8, 4, lang)} IS`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-[160px] flex-1 space-y-1">
+                    <Label htmlFor="admin-seized-is-amount">IS amount</Label>
+                    <Input
+                      id="admin-seized-is-amount"
+                      inputMode="decimal"
+                      value={seizedAmountText}
+                      onChange={(event) =>
+                        setSeizedAmountText(event.target.value)
+                      }
+                      placeholder="0.00"
+                      className="h-9 border-gold bg-background/60 font-mono"
+                      data-ocid="admin.seized_is.amount_input"
+                    />
+                  </div>
+                  <div className="w-28 space-y-1">
+                    <Label htmlFor="admin-seized-is-duration">
+                      Duration (min)
+                    </Label>
+                    <Input
+                      id="admin-seized-is-duration"
+                      inputMode="numeric"
+                      value={seizedDurationMin}
+                      onChange={(event) =>
+                        setSeizedDurationMin(event.target.value)
+                      }
+                      placeholder="10"
+                      className="h-9 border-gold bg-background/60 font-mono"
+                      data-ocid="admin.seized_is.duration_input"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={openSeizedIsAuction.isPending || !canOpenSeizedIs}
+                    onClick={() => {
+                      if (seizedAmount === null) return;
+                      void openSeizedIsAuction
+                        .mutateAsync({
+                          amountIs: seizedAmount,
+                          durationNs: seizedDurationNs,
+                        })
+                        .then((id) => {
+                          toast.success(
+                            `Opened seized-IS auction #${id.toString()}.`,
+                          );
+                          setSeizedAmountText("");
+                        })
+                        .catch((e: Error) => toast.error(e.message));
+                    }}
+                    data-ocid="admin.seized_is.open_button"
+                  >
+                    {openSeizedIsAuction.isPending
+                      ? "Opening..."
+                      : "Open Seized-IS Auction"}
+                  </Button>
+                </div>
+                <AmountSlider
+                  valueText={seizedAmountText}
+                  onChangeText={setSeizedAmountText}
+                  decimals={8}
+                  max={seizure?.reserve_free_is}
+                  disabled={openSeizedIsAuction.isPending}
+                  label="Seized-IS lot size"
+                  formatValue={(value) =>
+                    `${formatUnits(value, 8, 4, lang)} IS`
+                  }
+                  ocid="admin.seized_is.amount_slider"
+                />
+                <p className="text-muted-foreground">
+                  Draws only from ReserveFreeIS. The floor is 95% of
+                  V_IS_recoverable; settlement is in non-TTI Core assets and TTI
+                  bids are banned. Empty duration uses the 24h default.
+                </p>
+                {seizure && seizure.reserve_free_is === 0n && (
+                  <p className="text-muted-foreground">
+                    No ReserveFreeIS yet — defaults (3% fee) and expired
+                    defaults fund it.
+                  </p>
+                )}
               </div>
             )}
           </CardContent>

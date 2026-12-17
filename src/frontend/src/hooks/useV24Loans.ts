@@ -163,6 +163,10 @@ function invalidateLending(queryClient: ReturnType<typeof useQueryClient>) {
     "walletBalance",
     "v24EscrowBalances",
     "v24IndexTransactions",
+    "v24SeizureStats",
+    "v24SeizedIsAuctions",
+    "v24GuaranteeSnapshot",
+    "v24AuditEvents",
   ]) {
     void queryClient.invalidateQueries({ queryKey: [key] });
   }
@@ -462,6 +466,21 @@ export function useV24CheckLoanHealthMutation() {
         throw new Error("lending-core canister is not configured.");
       }
       return unwrapDexResult(await lendingCore.check_loan_health(loanId));
+    },
+    onSuccess: () => invalidateLending(queryClient),
+  });
+}
+
+export function useV24LiquidateOrSeizeLoanMutation() {
+  const { lendingCore, principal } = useV24();
+  const queryClient = useQueryClient();
+
+  return useMutation<bigint, Error, bigint>({
+    mutationFn: async (loanId) => {
+      if (!lendingCore || !principal) {
+        throw new Error("Sign in first.");
+      }
+      return unwrapDexResult(await lendingCore.liquidate_or_seize_loan(loanId));
     },
     onSuccess: () => invalidateLending(queryClient),
   });
