@@ -6,7 +6,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { AuctionStatusView } from "../declarations/v24";
+import type {
+  AuctionStatusView,
+  SeizedIsAuction,
+  SeizureVaultStatsView,
+} from "../declarations/v24";
 import {
   type BidDepositAsset,
   NON_TTI_CORE_KEYS,
@@ -21,6 +25,8 @@ const AUCTION_LIST_LIMIT = 12n;
 
 const AUCTION_KEYS = {
   list: "v24Auctions",
+  seizedIs: "v24SeizedIsAuctions",
+  seizureStats: "v24SeizureStats",
   claimable: "v24Claimable",
 } as const;
 
@@ -35,11 +41,14 @@ function isMissingAuctionListMethod(err: unknown): boolean {
 function invalidateAuctionState(queryClient: QueryClient) {
   for (const key of [
     AUCTION_KEYS.list,
+    AUCTION_KEYS.seizedIs,
+    AUCTION_KEYS.seizureStats,
     AUCTION_KEYS.claimable,
     "v24ReserveConfig",
     "v24Valuation",
     "v24PoolsData",
     "v24Health",
+    "v24LoansSnapshot",
     "walletBalance",
   ]) {
     void queryClient.invalidateQueries({ queryKey: [key] });
@@ -216,6 +225,106 @@ export function useClaimAuctionRefundMutation() {
       }
       return unwrapDexResult(
         await reserveCore.retry_claim(assetKindFromKey(assetKey)),
+      );
+    },
+    onSuccess: () => invalidateAuctionState(queryClient),
+  });
+}
+
+/** Seized-IS auctions (Phase 3): ReserveFreeIS lots, floors and highest bids. */
+export function useV24SeizedIsAuctions(enabled = true) {
+  const { reserveCore, config } = useV24();
+
+  return useQuery<SeizedIsAuction[]>({
+    queryKey: [AUCTION_KEYS.seizedIs, config?.canisters["reserve-core"]],
+    queryFn: async () => {
+      if (!reserveCore) return [];
+      return reserveCore.list_seized_is_auctions();
+    },
+    enabled: !!reserveCore && enabled,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
+  });
+}
+
+/** Reserve seizure vault balances, including the ReserveFreeIS available to auction. */
+export function useV24SeizureStats(enabled = true) {
+  const { reserveCore, config } = useV24();
+
+  return useQuery<SeizureVaultStatsView>({
+    queryKey: [AUCTION_KEYS.seizureStats, config?.canisters["reserve-core"]],
+    queryFn: async () => {
+      if (!reserveCore) {
+        throw new Error("reserve-core actor unavailable.");
+      }
+      return reserveCore.get_seizure_vault_stats();
+    },
+    enabled: !!reserveCore && enabled,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+  });
+}
+
+export interface BidSeizedIsAuctionInput {
+  auctionId: bigint;
+  asset: BidDepositAsset;
+  amount: bigint;
+  fee: bigint;
+}
+
+/** Approves a non-TTI Core asset and places the highest bid on a seized-IS lot. */
+export function useBidSeizedIsAuctionMutation() {
+  const { reserveCore, config, principal, getLedgerActor } = useV24();
+  const queryClient = useQueryClient();
+
+  return useMutation<null, Error, BidSeizedIsAuctionInput>({
+    mutationFn: async (input) => {
+      if (!reserveCore || !config || !principal) {
+        throw new Error("Sign in with Internet Identity first.");
+      }
+      const reserveCanisterId = config.canisters["reserve-core"];
+      if (!reserveCanisterId) {
+        throw new Error("reserve-core canister ID is not configured.");
+      }
+      const ledgerId = resolveLedgerId(config, input.asset);
+      if (!ledgerId) {
+        throw new Error(
+          `${V24_ASSETS[input.asset].symbol} ledger is not configured.`,
+        );
+      }
+      const meta = V24_ASSETS[input.asset];
+      await ensureSpenderAllowance({
+        getLedgerActor,
+        owner: principal,
+        ledgerId,
+        spender: Principal.fromText(reserveCanisterId),
+        neededAmount: input.amount,
+        fee: input.fee,
+        symbol: meta.symbol,
+        decimals: meta.decimals,
+      });
+      return unwrapDexResult(
+        await reserveCore.bid_seized_is_auction(
+          input.auctionId,
+          assetKindFromKey(input.asset),
+          input.amount,
+        ),
+      );
+    },
+    onSuccess: () => invalidateAuctionState(queryClient),
+  });
+}
+
+/** Permissionless settlement of a closed seized-IS lot. */
+export function useSettleSeizedIsAuctionMutation() {
+  const { reserveCore } = useV24();
+  const queryClient = useQueryClient();
+
+  return useMutation<null, Error, bigint>({
+    mutationFn: async (auctionId) => {
+      if (!reserveCore) throw new Error("reserve-core actor unavailable.");
+      return unwrapDexResult(
+        await reserveCore.settle_seized_is_auction(auctionId),
       );
     },
     onSuccess: () => invalidateAuctionState(queryClient),

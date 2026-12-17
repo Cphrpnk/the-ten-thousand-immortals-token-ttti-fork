@@ -287,6 +287,10 @@ export function useV24AdminMutations() {
       queryClient.invalidateQueries({ queryKey: ["v24AssetRegistry"] }),
       queryClient.invalidateQueries({ queryKey: ["v24PoolsData"] }),
       queryClient.invalidateQueries({ queryKey: ["v24AuditEvents"] }),
+      queryClient.invalidateQueries({ queryKey: ["v24SeizedIsAuctions"] }),
+      queryClient.invalidateQueries({ queryKey: ["v24SeizureStats"] }),
+      queryClient.invalidateQueries({ queryKey: ["v24LoansSnapshot"] }),
+      queryClient.invalidateQueries({ queryKey: ["v24ReserveConfig"] }),
     ]);
   };
 
@@ -611,6 +615,19 @@ export function useV24AdminMutations() {
     onSuccess: invalidateAll,
   });
 
+  const openSeizedIsAuction = useMutation({
+    mutationFn: async (params: { amountIs: bigint; durationNs?: bigint }) => {
+      if (!reserveCore) throw new Error("reserve-core actor unavailable");
+      return unwrapDexResult(
+        await reserveCore.open_seized_is_auction(
+          params.amountIs,
+          params.durationNs !== undefined ? [params.durationNs] : [],
+        ),
+      );
+    },
+    onSuccess: invalidateAll,
+  });
+
   const processRedemptionQueue = useMutation({
     mutationFn: async (maxItems: bigint) => {
       if (!reserveCore) throw new Error("reserve-core actor unavailable");
@@ -642,6 +659,7 @@ export function useV24AdminMutations() {
     announceDelisting,
     executeDelisting,
     openReturnedTtiAuction,
+    openSeizedIsAuction,
     processRedemptionQueue,
   };
 }

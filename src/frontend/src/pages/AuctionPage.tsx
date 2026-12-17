@@ -16,6 +16,7 @@ import {
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AmountSlider } from "../components/AmountSlider";
+import { SeizedIsAuctionsSection } from "../components/auction/v24/SeizedIsAuctionsSection";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -1269,6 +1270,8 @@ export function AuctionPage() {
             awaitingSettlement.map((auction) => (
               <SettlementCard key={auction.id.toString()} auction={auction} />
             ))}
+
+          <SeizedIsAuctionsSection />
 
           {principalText && (
             <MyBidsCard auctions={list} principalText={principalText} />

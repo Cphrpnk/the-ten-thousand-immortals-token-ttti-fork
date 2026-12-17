@@ -59,6 +59,7 @@ import {
   useV24DepositCollateralMutation,
   useV24DepositIsEscrowMutation,
   useV24JoinMachineMutation,
+  useV24LiquidateOrSeizeLoanMutation,
   useV24LoansSnapshot,
   useV24OriginateLoanMutation,
   useV24OriginateSelfFinancedLoanMutation,
@@ -136,6 +137,7 @@ function LoanCardItem({
 
   const checkHealth = useV24CheckLoanHealthMutation();
   const repayLoan = useV24RepayLoanMutation();
+  const liquidateLoan = useV24LiquidateOrSeizeLoanMutation();
 
   const isSelfFinanced = "SelfFinanced" in loan.kind;
   const repayAmtUnits = parseUnits(repayText, V24_ASSETS[repayAsset].decimals);
@@ -146,6 +148,20 @@ function LoanCardItem({
       setHealthView(h);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Health check failed.");
+    }
+  };
+
+  const handleLiquidate = async () => {
+    try {
+      const defaultId = await liquidateLoan.mutateAsync(loan.id);
+      toast.success(
+        `Loan #${loan.id.toString()} liquidated / seized (default #${defaultId.toString()}).`,
+      );
+      setHealthView(null);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Liquidation / seizure failed.",
+      );
     }
   };
 
@@ -226,12 +242,29 @@ function LoanCardItem({
         </div>
 
         {healthView && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs font-mono">
-            <span>LTV: {(Number(healthView.ltv_bps) / 100).toFixed(2)}%</span>
-            <span>
-              Collateral: {formatUsdE8(healthView.collateral_usd_e8s)}
-            </span>
-            <span>Debt: {formatUsdE8(healthView.total_debt_usd_e8s)}</span>
+          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>LTV: {(Number(healthView.ltv_bps) / 100).toFixed(2)}%</span>
+              <span>
+                Collateral: {formatUsdE8(healthView.collateral_usd_e8s)}
+              </span>
+              <span>Debt: {formatUsdE8(healthView.total_debt_usd_e8s)}</span>
+              {healthView.liquidatable && (
+                <span className="text-destructive">Liquidatable</span>
+              )}
+            </div>
+            {healthView.liquidatable && (
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={!operational || liquidateLoan.isPending}
+                onClick={() => void handleLiquidate()}
+                data-ocid={`loans.loan.${loan.id.toString()}.liquidate_button`}
+              >
+                {liquidateLoan.isPending ? "Seizing..." : "Liquidate / Seize"}
+              </Button>
+            )}
           </div>
         )}
 
